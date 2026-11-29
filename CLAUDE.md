@@ -71,9 +71,7 @@ alongside s12, never instead of it. Definition: `docs/research/qullamaggie-backt
 - Portfolio trio (`PortfolioManager`, `PortfolioSignalSelector`, `PortfolioAnalytics`):
   [docs/service.md](docs/service.md).
 - Packages are **singular** snake_case (`service/`, `repository/`).
-- To locate a symbol, trace callers or gauge a change's blast radius, use the `codegraph_explore`
-  MCP tool (or the `codegraph explore` CLI) before grep or reading files one by one. For library
-  docs use the context7 MCP rather than guessing.
+- For library docs use the context7 MCP rather than guessing.
 
 ## Database
 
