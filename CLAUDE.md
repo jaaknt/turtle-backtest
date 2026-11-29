@@ -118,6 +118,7 @@ user made earlier.
 
 ## Git
 
-Trunk-based: commit directly to `main`, no branches or pull requests. Push only when asked; use the
-`commit-push` skill. Enable the check-only pre-commit hook once per clone:
+Trunk-based: commit directly to `main`, no branches or pull requests. The `commit-push` skill
+commits and pushes in one step, so invoking it counts as asking for the push; outside it, push only
+when asked. Enable the check-only pre-commit hook once per clone:
 `git config core.hooksPath .githooks` (an unexplained green commit means it's off).
