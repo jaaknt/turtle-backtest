@@ -355,6 +355,19 @@ def _win_rate(values: Sequence[float]) -> float | None:
     return sum(v > 0 for v in non_zero) / len(non_zero) if non_zero else None
 
 
+def _benchmark_fit(values: Sequence[float], benchmark: DailyReturns | None, stdev: float | None) -> tuple[float | None, float | None]:
+    """(beta, correlation) against `benchmark`: both None without one, with fewer than 2 returns or a
+    flat benchmark; correlation also None for a flat series (falsy `stdev`)."""
+    if benchmark is None or len(values) < 2:
+        return None, None
+    var_b = statistics.variance(benchmark.values)
+    if var_b <= 0:
+        return None, None
+    beta = statistics.covariance(values, benchmark.values) / var_b
+    correlation = statistics.correlation(values, benchmark.values) if stdev else None
+    return beta, correlation
+
+
 def compute_daily_metrics(r: DailyReturns, benchmark: DailyReturns | None = None) -> DailyMetrics:
     """
     Compute every equity-curve metric of one daily return series, as quantstats does.
@@ -374,18 +387,14 @@ def compute_daily_metrics(r: DailyReturns, benchmark: DailyReturns | None = None
         raise ValueError("daily metrics need at least one return")
     if benchmark is not None and benchmark.dates != r.dates:
         raise ValueError("the benchmark's returns must be on the same dates as the series'")
-    n = len(values)
     total = _compound(values)
     cagr = compute_daily_cagr(values)
-    stdev = statistics.stdev(values) if n > 1 else None
+    stdev = statistics.stdev(values) if len(values) > 1 else None
     sortino = compute_daily_sortino(values)
     drawdowns = drawdown_periods(r)
     max_dd = min((p.depth for p in drawdowns), default=0.0)
     months = [m.value for m in monthly_returns(r)]
-    beta = correlation = None
-    if benchmark is not None and n > 1 and (var_b := statistics.variance(benchmark.values)) > 0:
-        beta = statistics.covariance(values, benchmark.values) / var_b
-        correlation = statistics.correlation(values, benchmark.values) if stdev else None
+    beta, correlation = _benchmark_fit(values, benchmark, stdev)
     return DailyMetrics(
         cumulative_return=total,
         cagr=cagr,
