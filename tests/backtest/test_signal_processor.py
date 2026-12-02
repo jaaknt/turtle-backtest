@@ -407,7 +407,7 @@ class TestSignalProcessor:
         entry_date = date(2024, 1, 16)
         exit_date = date(2024, 1, 20)
 
-        benchmarks = processor._calculate_benchmark_returns(entry_date, exit_date)
+        benchmarks = processor.calculate_benchmark_returns(entry_date, exit_date)
 
         assert isinstance(benchmarks, list)
         assert len(benchmarks) == 2
@@ -433,11 +433,11 @@ class TestSignalProcessor:
 
         mock_bars_history.get_bars_pl.side_effect = bars_by_ticker
 
-        processor._calculate_benchmark_returns(date(2024, 1, 16), date(2024, 1, 20))
+        processor.calculate_benchmark_returns(date(2024, 1, 16), date(2024, 1, 20))
         assert mock_bars_history.get_bars_pl.call_count == 2  # one fetch per ticker
 
         # A second signal with a later, still-covered date range should hit the cache, not refetch.
-        processor._calculate_benchmark_returns(date(2024, 1, 17), date(2024, 1, 21))
+        processor.calculate_benchmark_returns(date(2024, 1, 17), date(2024, 1, 21))
         assert mock_bars_history.get_bars_pl.call_count == 2
 
     def test_calculate_benchmark_returns_refetches_when_range_extends_earlier(
@@ -453,15 +453,36 @@ class TestSignalProcessor:
 
         mock_bars_history.get_bars_pl.side_effect = bars_by_ticker
 
-        processor._calculate_benchmark_returns(date(2024, 1, 16), date(2024, 1, 20))
+        processor.calculate_benchmark_returns(date(2024, 1, 16), date(2024, 1, 20))
         assert mock_bars_history.get_bars_pl.call_count == 2
 
         # An earlier entry_date falls outside the cached range and must trigger a widened refetch.
-        processor._calculate_benchmark_returns(date(2024, 1, 10), date(2024, 1, 20))
+        processor.calculate_benchmark_returns(date(2024, 1, 10), date(2024, 1, 20))
         assert mock_bars_history.get_bars_pl.call_count == 4
 
         spy_calls = [c for c in mock_bars_history.get_bars_pl.call_args_list if c.args[0] == "SPY"]
         assert spy_calls[-1].args[1] == date(2024, 1, 10)
+
+    def test_calculate_benchmark_returns_widening_earlier_keeps_cached_end(
+        self,
+        mock_bars_history: Mock,
+        exit_strategy: Mock,
+        bars_by_ticker: Callable[..., pl.DataFrame],
+    ) -> None:
+        """Test that widening the cache to an earlier start never shrinks its end."""
+        processor = SignalProcessor(
+            max_holding_period=30, bars_history=mock_bars_history, exit_strategy=exit_strategy, benchmark_tickers=["SPY"]
+        )
+
+        mock_bars_history.get_bars_pl.side_effect = bars_by_ticker
+
+        processor.calculate_benchmark_returns(date(2024, 1, 16), date(2024, 3, 1))  # cached to 2024-03-31
+        processor.calculate_benchmark_returns(date(2024, 1, 10), date(2024, 1, 20))  # widen start only
+        assert mock_bars_history.get_bars_pl.call_args.args[2] == date(2024, 3, 31)
+
+        # A range inside the original end must still hit the cache.
+        processor.calculate_benchmark_returns(date(2024, 1, 16), date(2024, 3, 1))
+        assert mock_bars_history.get_bars_pl.call_count == 2
 
     def test_run_full_integration(
         self,

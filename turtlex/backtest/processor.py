@@ -93,7 +93,7 @@ class SignalProcessor:
         logger.debug(f"Exit calculated: {exit.date} at ${exit.price} ({exit.reason})")
 
         # Step 4: Calculate benchmark returns
-        benchmarks = self._calculate_benchmark_returns(entry.date, exit.date)
+        benchmarks = self.calculate_benchmark_returns(entry.date, exit.date)
         logger.debug(f"Benchmark returns calculated: {[(b.ticker, b.return_pct) for b in benchmarks]}")
 
         # Create and return FutureTrade
@@ -192,14 +192,15 @@ class SignalProcessor:
 
         return trade
 
-    def _calculate_benchmark_returns(self, entry_date: date, exit_date: date) -> list[Benchmark]:
+    def calculate_benchmark_returns(self, entry_date: date, exit_date: date) -> list[Benchmark]:
         """
-        Calculate benchmark returns for configured tickers over the same period.
+        Calculate benchmark returns for configured tickers over a period: a position's holding
+        period, or the whole backtest range for the summary.
         Uses opening price at entry date and closing price at exit date.
 
         Args:
-            entry_date: Position entry date
-            exit_date: Position exit date
+            entry_date: Period start (a position's entry date, or the backtest start date)
+            exit_date: Period end (a position's exit date, or the backtest end date)
 
         Returns:
             List of Benchmark objects with returns for each benchmark
@@ -232,16 +233,18 @@ class SignalProcessor:
             DataFrame of bars covering at least [entry_date, exit_date]
         """
         cached = self._benchmark_cache.get(ticker)
+        # Pad the end so later signals with slightly later exit dates can reuse this fetch too.
+        padded_end = exit_date + timedelta(days=self.max_holding_period)
         if cached is not None:
             df, cached_start, cached_end = cached
             if cached_start <= entry_date and exit_date <= cached_end:
                 return df
+            # Widening never shrinks below what the cache already covered.
             fetch_start = min(cached_start, entry_date)
+            fetch_end = max(cached_end, padded_end)
         else:
             fetch_start = entry_date
-
-        # Pad the end so later signals with slightly later exit dates can reuse this fetch too.
-        fetch_end = exit_date + timedelta(days=self.max_holding_period)
+            fetch_end = padded_end
 
         df = self.bars_history.get_bars_pl(ticker, fetch_start, fetch_end, self.time_frame_unit)
         self._benchmark_cache[ticker] = (df, fetch_start, fetch_end)

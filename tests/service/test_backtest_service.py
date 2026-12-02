@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from typing import cast
 from unittest.mock import Mock
 
 import pytest
@@ -85,3 +86,14 @@ class TestBacktestServiceRun:
 
         with pytest.raises(ValueError, match="No trading signals found"):
             service.run(self.START, self.END, None)
+
+    def test_run_summary_benchmarks_the_full_backtest_period(self) -> None:
+        signals_by_ticker = {"AAA.US": [Signal(ticker="AAA.US", date=self.START, ranking=80)]}
+        service, _, _ = self._make_service(["AAA.US"], signals_by_ticker)
+        signal_processor = cast(Mock, service.signal_processor)
+        signal_processor.run.return_value = make_trade("AAA.US", 100.0, 110.0)
+        signal_processor.calculate_benchmark_returns.return_value = []
+
+        service.run(self.START, self.END, None)
+
+        signal_processor.calculate_benchmark_returns.assert_called_once_with(self.START, self.END)

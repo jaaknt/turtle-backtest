@@ -2,7 +2,6 @@ import logging
 import math
 from datetime import date
 
-from turtlex.backtest.benchmark_utils import calculate_benchmark_list
 from turtlex.backtest.metrics import TradeMetrics, metrics_from_future_trades
 from turtlex.backtest.processor import SignalProcessor
 from turtlex.model import FutureTrade
@@ -64,13 +63,7 @@ class BacktestService:
             return
 
         # Calculate full-period benchmark returns (start_date to end_date)
-        benchmarks = calculate_benchmark_list(
-            start_date,
-            end_date,
-            self.signal_processor.benchmark_tickers,
-            self.signal_processor.bars_history,
-            self.signal_processor.time_frame_unit,
-        )
+        benchmarks = self.signal_processor.calculate_benchmark_returns(start_date, end_date)
         benchmark_map = {b.ticker: b for b in benchmarks}
         qqq = benchmark_map.get("QQQ.US")
         spy = benchmark_map.get("SPY.US")
