@@ -14,9 +14,7 @@ from pathlib import Path
 import polars as pl
 import sqlalchemy as sa
 
-from turtlex.common.report import config_table
 from turtlex.config.settings import Settings
-from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
@@ -74,29 +72,22 @@ def build_table(label: str, trades: pl.DataFrame) -> list[str]:
 
 
 def main() -> None:
-    settings = Settings.from_toml()
-    bars_history = DailyBarsQueryRepository(engine=settings.engine)
-
-    print("Loading SPY regime …", flush=True)
-    bull_dates = qm.load_spy_regime(bars_history, cohorts.EVAL_START, cohorts.EVAL_END)
-
     print("Loading sector map …", flush=True)
-    sector_map = load_sector_map(settings.engine)
-    df, bars = cohorts.load_universe(bars_history, universe=ALL_SECTORS)
+    sector_map = load_sector_map(Settings.from_toml().engine)
 
-    config = config_table(CONFIG_ROWS)
-    print("\n" + config)
-
-    lines: list[str] = []
-    for arm in cohorts.STANDARD_ARMS:
-        print(f"  {arm.label} …", flush=True)
-        trades = cohorts.cohort_trades(df, bars, bull_dates, arm.sma_thresh)
+    def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
         sector = trades["symbol"].replace_strict(sector_map, default=UNKNOWN_SECTOR, return_dtype=pl.String)
-        table = build_table(arm.label, trades.with_columns(sector.alias("sector")))
-        lines.extend(table)
-        print("\n".join(table))
+        return build_table(arm.label, trades.with_columns(sector.alias("sector")))
 
-    cohorts.write_result(RESULT_PATH, "Qullamaggie Sector Cohort Analysis", config, lines)
+    cohorts.run_cohort_study(
+        cohorts.CohortSpec(
+            title="Qullamaggie Sector Cohort Analysis",
+            result_path=RESULT_PATH,
+            config_rows=CONFIG_ROWS,
+            tables=tables,
+            universe=ALL_SECTORS,
+        )
+    )
 
 
 if __name__ == "__main__":

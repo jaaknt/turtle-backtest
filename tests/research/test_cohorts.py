@@ -1,6 +1,7 @@
 """Tests for the shared cohort-study pipeline and the filter controls it adds to the research layer."""
 
 from datetime import date, timedelta
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -80,6 +81,35 @@ class TestLoadUniverse:
             cohorts.load_universe(repo, D0, universe=slab, end=end)
 
         load_bars.assert_called_once_with(repo, D0, end, slab)
+
+
+class TestRunCohortStudy:
+    def test_the_spec_shapes_the_bar_load(self) -> None:
+        """A `CohortSpec`'s universe and indicator step must reach the bar load, or a widened
+        study reads the baseline universe and a cohort column goes missing."""
+        spec = cohorts.CohortSpec(
+            title="t",
+            result_path=Path("unused.md"),
+            config_rows=[],
+            tables=lambda arm, trades: [],
+            add_indicators=lambda df: df,
+            universe=qm.Universe(min_market_cap=0),
+        )
+
+        class Loaded(Exception):
+            pass
+
+        with (
+            patch.object(cohorts, "Settings"),
+            patch.object(qm, "load_spy_regime"),
+            patch.object(cohorts, "load_universe", side_effect=Loaded) as load_universe,
+            pytest.raises(Loaded),
+        ):
+            cohorts.run_cohort_study(spec)
+
+        kwargs = load_universe.call_args.kwargs
+        assert kwargs["universe"] is spec.universe
+        assert kwargs["add_indicators"] is spec.add_indicators
 
 
 class TestForwardReturns:

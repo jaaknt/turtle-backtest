@@ -74,6 +74,8 @@ class CohortSpec:
             ranking input, where the gate would filter on the variable being measured
         add_indicators: Adds the study's own cohort column to the indicator frame
         preamble: Markdown placed between the run date and the configuration table
+        universe: Which stocks to load, for a study that widens the universe; the default
+            qualified universe when None
     """
 
     title: str
@@ -86,6 +88,7 @@ class CohortSpec:
     gated: bool = True
     add_indicators: Callable[[pl.DataFrame], pl.DataFrame] | None = None
     preamble: str = ""
+    universe: qm.Universe | None = None
 
 
 def config_rows(rows: dict[str, str | None]) -> list[tuple[str, str]]:
@@ -369,7 +372,7 @@ def run_cohort_study(spec: CohortSpec) -> None:
 
     print("Loading SPY regime …", flush=True)
     bull_dates = qm.load_spy_regime(bars_history, EVAL_START, EVAL_END)
-    df, bars = load_universe(bars_history, add_indicators=spec.add_indicators)
+    df, bars = load_universe(bars_history, add_indicators=spec.add_indicators, universe=spec.universe)
 
     config = config_table(spec.config_rows)
     print("\n" + config)
