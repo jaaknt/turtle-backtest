@@ -9,7 +9,7 @@ two excluded from the baseline universe.
 Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 """
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import polars as pl
@@ -22,7 +22,6 @@ from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
 UNKNOWN_SECTOR = "(unknown)"
-NO_SUCH_SECTOR = "__no_such_sector__"
 
 CONFIG_ROWS = cohorts.config_rows(
     {
@@ -41,14 +40,9 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 def load_all_sector_bars(bars_history: DailyBarsQueryRepository, start_date: date, end_date: date) -> pl.DataFrame:
     """Load the qualified universe without the sector exclusion, which is this study's whole point.
 
-    `qm.load_bars` hardcodes `EXCLUDED_SECTORS` into the SQL, so it cannot serve a study that
-    needs to see Communication Services and Real Estate. Only the universe predicate is widened
-    here — adjustment and unusable-bar handling still come from `qm.prepare_bars`, the same path
-    `qm.load_bars` uses.
-
-    `NO_SUCH_SECTOR` rather than `[]`: an empty list renders an always-true predicate that
-    retains NULL-sector names, which the production universe excludes. The sentinel keeps them
-    out, so the only difference from the baseline universe is the two restored sectors.
+    `qm.NO_SUCH_SECTOR` rather than no exclusion at all keeps NULL-sector names out, as the
+    production universe does, so the only difference from the baseline universe is the two
+    restored sectors.
 
     Args:
         bars_history: Repository for accessing historical bar data
@@ -58,13 +52,7 @@ def load_all_sector_bars(bars_history: DailyBarsQueryRepository, start_date: dat
     Returns:
         Frame of symbol, date, raw_close, adj_open, adj_close, adj_high, adj_low, volume.
     """
-    df = bars_history.get_qualified_universe_bars_pl(
-        start_date - timedelta(days=qm.WARMUP_DAYS),
-        end_date,
-        min_market_cap=qm.MIN_MARKET_CAP,
-        excluded_sectors=[NO_SUCH_SECTOR],
-    )
-    return qm.prepare_bars(df.rename({"close": "raw_close"}))
+    return qm.load_bars(bars_history, start_date, end_date, qm.Universe(excluded_sectors=(qm.NO_SUCH_SECTOR,)))
 
 
 def load_sector_map(engine: sa.Engine) -> dict[str, str]:

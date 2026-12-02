@@ -43,6 +43,11 @@ MARKET_SMA_WARMUP_DAYS = 300
 # Universe qualification — mirrors TickerQueryRepository.get_qullamaggie_qualified_symbols.
 MIN_MARKET_CAP = 1_500_000_000
 EXCLUDED_SECTORS = ("Communication Services", "Real Estate")
+# Excluding a sector no company has lifts the sector exclusion while keeping NULL-sector
+# names out: the universe query's `sector NOT IN (...)` is NULL for them, so they drop, as in
+# the production universe. An empty list would instead render an always-true predicate and
+# admit them.
+NO_SUCH_SECTOR = "__no_such_sector__"
 
 # Entry timing — a signal is entered on the next trading bar; if none appears within this
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
@@ -104,7 +109,7 @@ def load_trading_days(bars_history: DailyBarsQueryRepository, start_date: date, 
 
 @dataclass(frozen=True)
 class Universe:
-    """Which stocks `load_bars` reads, on top of the fixed sector exclusion.
+    """Which stocks `load_bars` reads.
 
     Attributes:
         min_market_cap: Inclusive market-cap floor; the universe's MIN_MARKET_CAP by default
@@ -112,11 +117,14 @@ class Universe:
             ``max_market_cap=MIN_MARKET_CAP`` it selects the stocks the default universe
             drops on the current market-cap snapshot alone
         symbols: Optional ticker codes to restrict the read to
+        excluded_sectors: Sectors to leave out; the production EXCLUDED_SECTORS by default,
+            ``(NO_SUCH_SECTOR,)`` to lift the exclusion
     """
 
     min_market_cap: int = MIN_MARKET_CAP
     max_market_cap: int | None = None
     symbols: list[str] | None = None
+    excluded_sectors: tuple[str, ...] = EXCLUDED_SECTORS
 
 
 def load_bars(
@@ -148,7 +156,7 @@ def load_bars(
         end_date,
         min_market_cap=universe.min_market_cap,
         max_market_cap=universe.max_market_cap,
-        excluded_sectors=list(EXCLUDED_SECTORS),
+        excluded_sectors=list(universe.excluded_sectors),
         symbols=universe.symbols,
     )
     return prepare_bars(df.rename({"close": "raw_close"}))

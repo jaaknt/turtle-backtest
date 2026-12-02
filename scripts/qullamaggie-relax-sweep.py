@@ -38,7 +38,7 @@ References: docs/research/qullamaggie-backtest-v4.md,
             docs/research/result-qullamaggie-cohorts-price.md
 """
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -66,17 +66,15 @@ MIN_NEG = 10
 # Loosest universe any variant asks for; loaded once, then narrowed per variant.
 LOOSEST_MCAP = 1_000_000_000
 
-# The universe query drops a company whose sector is NULL, because `sector NOT IN (...)`
-# is NULL for those rows — 21 names above the $1.0B floor. Excluding a sector no company
-# has keeps that behaviour wherever no real sector is being excluded: for the bar load,
-# and for the sect+CommRE variant, so re-admitting Communication Services and Real Estate
-# stays a one-dimension change instead of also pulling in every unknown-sector name.
+# `qm.NO_SUCH_SECTOR` keeps the 21 NULL-sector names above the $1.0B floor out wherever no
+# real sector is being excluded: for the bar load, and for the sect+CommRE variant, so
+# re-admitting Communication Services and Real Estate stays a one-dimension change instead
+# of also pulling in every unknown-sector name.
 #
 # Note this moved the baseline relative to the pre-migration run of this study, which
 # used a symbol-metadata dict that coerced a NULL sector to "" and therefore admitted
 # those names into every variant. Excluding them matches the production universe, but
 # the baseline row is not comparable with the previous result-qullamaggie-relax-sweep.md.
-NO_SUCH_SECTOR = "__no_such_sector__"
 
 LABEL = "bk50d_s20_v2.0"
 
@@ -110,25 +108,16 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 def load_loosest_bars(bars_history: DailyBarsQueryRepository) -> pl.DataFrame:
     """Load bars for the LOOSEST universe (mcap >= 1.0B, no real sector excluded);
     per-variant universe constraints are applied later via the symbol lists, so the DB
-    is hit only once. Adjustment and unusable-bar handling come from qm.prepare_bars,
-    the same path qm.load_bars uses — only the universe predicate is widened here.
+    is hit only once.
 
-    `NO_SUCH_SECTOR` rather than `[]`: an empty list renders an always-true predicate
-    that retains NULL-sector names, which `universe()` would then drop anyway. Passing
-    the sentinel excludes them here too, so the bar frame and every variant's symbol
-    list agree on the universe.
+    `qm.NO_SUCH_SECTOR` keeps the NULL-sector names out here as `universe()` does, so the
+    bar frame and every variant's symbol list agree on the universe.
 
     Bars run past EVAL_END because a 366d hold needs forward data beyond the last
     signal date; `get_signals` bounds the signal window itself.
     """
-    fetch_start = EVAL_START - timedelta(days=qm.WARMUP_DAYS)
-    df = bars_history.get_qualified_universe_bars_pl(
-        fetch_start,
-        date.today(),
-        min_market_cap=LOOSEST_MCAP,
-        excluded_sectors=[NO_SUCH_SECTOR],
-    )
-    return qm.prepare_bars(df.rename({"close": "raw_close"}))
+    loosest = qm.Universe(min_market_cap=LOOSEST_MCAP, excluded_sectors=(qm.NO_SUCH_SECTOR,))
+    return qm.load_bars(bars_history, EVAL_START, date.today(), loosest)
 
 
 def get_signals(df: pl.DataFrame, bull_dates: set[date], allowed_syms: set[str], params: dict) -> pl.DataFrame:
@@ -276,7 +265,7 @@ def main() -> None:
         if key not in universe_cache:
             qualified = ticker_repo.get_qullamaggie_qualified_symbols(
                 min_market_cap=int(key[0]),
-                excluded_sectors=[NO_SUCH_SECTOR] if key[1] else None,
+                excluded_sectors=[qm.NO_SUCH_SECTOR] if key[1] else None,
             )
             universe_cache[key] = valid_syms & set(qualified)
         return universe_cache[key]
