@@ -54,13 +54,14 @@ from datetime import date, timedelta
 
 import numpy as np
 import polars as pl
-import sqlalchemy as sa
 
 from turtlex.backtest.metrics import compute_trade_metrics
 from turtlex.common.report import run_timestamp
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.repository.query.lightyear import LightyearQueryRepository
+from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.research import qullamaggie as qm
 
 DISPLAY_START = date(2026, 6, 1)
@@ -147,68 +148,25 @@ def build_cohort_table(
     return "\n".join(lines), means
 
 
-def load_holdings(engine: sa.Engine) -> list[dict]:
-    """Open Lightyear positions, marked to each symbol's latest raw close.
-
-    Buys and sells are netted per ticker and only open positions (Shares > 0) are kept.
-    Avg Price is the quantity-weighted mean over *buys* only, so a partial sell leaves the
-    cost basis unmoved, and it is the per-share `price` — the statement's fee and tax sit in
-    their own columns and are deliberately not folded in, so PL reads slightly better than
-    the realised result.
-
-    Curr Price is the raw close, not the adjusted one: the statement records the actual
-    fill price, so only the unadjusted series is comparable with it. Day Ratio, for Day
-    change %, is the latest adjusted close over the previous bar's (same close > 0 and
-    volume > 0 filter): adjusted, so a split or dividend on the latest bar is not read as a move.
+def load_holdings(lightyear: LightyearQueryRepository) -> list[dict]:
+    """Open Lightyear positions (see `LightyearQueryRepository.get_open_positions`), each with
+    the calendar days it has been held.
 
     Args:
-        engine: Sync engine used for the read
+        lightyear: Repository for the Lightyear portfolio reads
 
     Returns:
-        list[dict]: One row per open position, ordered by ticker code. `curr_price` is None
-            when the symbol has no usable bar in turtle.daily_bars; `day_ratio` is None when
-            it has fewer than two.
+        list[dict]: The open positions, each extended with `days`; None when the symbol has
+            no usable bar to date it against.
     """
-    sql = """
-        WITH holding AS (
-            SELECT ticker_code,
-                   SUM(CASE WHEN transaction_type = 'buy' THEN quantity ELSE -quantity END) AS shares,
-                   MIN(transacted_at) FILTER (WHERE transaction_type = 'buy')               AS entry_date,
-                   SUM(price * quantity) FILTER (WHERE transaction_type = 'buy')
-                     / SUM(quantity) FILTER (WHERE transaction_type = 'buy')                AS avg_price
-            FROM   turtle.lightyear_transaction
-            GROUP  BY ticker_code
-            HAVING SUM(CASE WHEN transaction_type = 'buy' THEN quantity ELSE -quantity END) > 0
-        ),
-        latest AS (
-            SELECT DISTINCT ON (symbol) symbol, close::float8 AS curr_price, date::date AS last_date,
-                   adjusted_close::float8
-                     / NULLIF(LAG(adjusted_close::float8) OVER (PARTITION BY symbol ORDER BY date), 0) AS day_ratio
-            FROM   turtle.daily_bars
-            WHERE  symbol IN (SELECT ticker_code FROM holding) AND close > 0 AND volume > 0
-            ORDER  BY symbol, date DESC
-        )
-        SELECT h.ticker_code, h.entry_date::date, h.avg_price::float8, h.shares::float8, l.curr_price, l.last_date,
-               l.day_ratio
-        FROM   holding h
-        LEFT   JOIN latest l ON l.symbol = h.ticker_code
-        ORDER  BY h.ticker_code
-    """
-    with engine.connect() as conn:
-        rows = conn.execute(sa.text(sql)).fetchall()
     return [
         {
-            "symbol": r[0],
-            "entry_date": r[1],
-            "avg_price": float(r[2]),
-            "shares": float(r[3]),
-            "curr_price": r[4],
-            "day_ratio": r[6],
+            **p,
             # Calendar days held. The prompt writes this as `Entry date - Last date`, which is
             # negative; a holding period reads as a positive count, so the operands are swapped.
-            "days": (r[5] - r[1]).days if r[5] is not None else None,
+            "days": (p["last_date"] - p["entry_date"]).days if p["last_date"] is not None else None,
         }
-        for r in rows
+        for p in lightyear.get_open_positions()
     ]
 
 
@@ -304,39 +262,17 @@ def format_holdings_table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def load_benchmark_return(engine: sa.Engine, symbol: str) -> tuple[float, date, date]:
+def load_benchmark_return(bars_history: DailyBarsQueryRepository, symbol: str) -> tuple[float, date, date]:
     """Raw-close buy-and-hold return for `symbol` from the first available date >= DISPLAY_START
     through the latest available date <= DISPLAY_END (no dividend reinvestment, matching how
     Entry $/Curr Price/Change % are computed for the signal tickers)."""
-    sql = """
-        SELECT date::date, close::float8
-        FROM   turtle.daily_bars
-        WHERE  symbol = :symbol AND date >= :start AND date <= :end
-        ORDER  BY date
-    """
-    with engine.connect() as conn:
-        rows = conn.execute(sa.text(sql), {"symbol": symbol, "start": DISPLAY_START, "end": DISPLAY_END}).fetchall()
-    start_date, start_close = rows[0][0], float(rows[0][1])
-    end_date, end_close = rows[-1][0], float(rows[-1][1])
+    bars = bars_history.get_bars_pl(symbol, DISPLAY_START, DISPLAY_END)
+    if bars.is_empty():
+        raise ValueError(f"no {symbol} bars between {DISPLAY_START} and {DISPLAY_END}; the benchmark return needs at least one")
+    start_date, start_close = bars["date"][0], float(bars["close"][0])
+    end_date, end_close = bars["date"][-1], float(bars["close"][-1])
     ret = (end_close / start_close - 1.0) * 100.0
     return ret, start_date, end_date
-
-
-def load_sectors(engine: sa.Engine) -> dict[str, str]:
-    """Sector per ticker, for the Sector column of the signal and holdings tables.
-
-    Args:
-        engine: Sync engine used for the read
-
-    Returns:
-        dict[str, str]: Ticker code -> sector name. `qm.load_bars` joins turtle.company and filters
-            on sector, so its symbols are normally all present — but that is a second read on a
-            second connection, so a concurrent snapshot-company refresh can drop one. A held
-            ticker outside the bars universe may be missing too. Both render as "--".
-    """
-    sql = "SELECT ticker_code, sector FROM turtle.company WHERE sector IS NOT NULL"
-    with engine.connect() as conn:
-        return {r[0]: r[1] for r in conn.execute(sa.text(sql)).fetchall()}
 
 
 def add_report_columns(df: pl.DataFrame) -> pl.DataFrame:
@@ -372,7 +308,11 @@ def main() -> None:
     bull_dates = qm.load_spy_regime(bars_history, CANDIDATE_START, DISPLAY_END)
 
     print("Loading bars …", flush=True)
-    sectors = load_sectors(settings.engine)
+    # Sector per ticker, for the Sector column of the signal and holdings tables. `qm.load_bars`
+    # joins turtle.company and filters on sector, so its symbols are normally all present — but
+    # this is a second read on a second connection, so a concurrent snapshot-company refresh can
+    # drop one. A held ticker outside the bars universe may be missing too. Both render as "--".
+    sectors = TickerQueryRepository(settings.engine).get_sectors()
     df = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END)
 
     print("Computing indicators …", flush=True)
@@ -486,7 +426,7 @@ def main() -> None:
     print(ranking_output)
 
     print("Loading current investments …", flush=True)
-    holdings = load_holdings(settings.engine)
+    holdings = load_holdings(LightyearQueryRepository(settings.engine))
     held = [h["symbol"] for h in holdings]
     holding_sig = candidate_sig.filter(pl.col("symbol").is_in(held)).select("symbol", "date", "ranking")
     # held stocks the universe dropped because today's market cap is under the floor
@@ -508,8 +448,8 @@ def main() -> None:
 
     print("Loading benchmark returns …", flush=True)
     mean_of_means = float(np.mean(cohort_means)) if cohort_means else float("nan")
-    spy_ret, spy_start_d, spy_end_d = load_benchmark_return(settings.engine, "SPY.US")
-    qqq_ret, qqq_start_d, qqq_end_d = load_benchmark_return(settings.engine, "QQQ.US")
+    spy_ret, spy_start_d, spy_end_d = load_benchmark_return(bars_history, "SPY.US")
+    qqq_ret, qqq_start_d, qqq_end_d = load_benchmark_return(bars_history, "QQQ.US")
     bench_lines = [
         f"mean(Mean%) across cohorts:  {mean_of_means:>+7.1f}%",
         f"SPY.US buy-and-hold:         {spy_ret:>+7.1f}%   ({spy_start_d} → {spy_end_d})",

@@ -31,12 +31,12 @@ Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 from pathlib import Path
 
 import polars as pl
-import sqlalchemy as sa
 
 from turtlex.common.report import config_table
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
@@ -89,34 +89,14 @@ PREAMBLE = (
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-market-cap.md"
 
 
-def load_market_caps(engine: sa.Engine) -> dict[str, int]:
-    """Map ticker code to its (current) market cap for every US common stock we might load.
-
-    Args:
-        engine: SQLAlchemy engine for the trading database
-
-    Returns:
-        `{symbol: market_cap}`; symbols missing a cap are absent and get no cohort.
-    """
-    sql = """
-        SELECT t.code, c.market_cap
-        FROM   turtle.company c
-        JOIN   turtle.ticker  t ON t.code = c.ticker_code
-        WHERE  t.country = 'USA' AND t.type = 'Common Stock'
-          AND  c.sector NOT IN ('Communication Services', 'Real Estate')
-          AND  c.market_cap > 0
-    """
-    with engine.connect() as conn:
-        return {r[0]: int(r[1]) for r in conn.execute(sa.text(sql)).fetchall()}
-
-
 def main() -> None:
     setup_logging()
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
 
     print("Loading market caps …", flush=True)
-    caps = load_market_caps(settings.engine)
+    # Symbols missing a cap are absent and get no cohort.
+    caps = TickerQueryRepository(settings.engine).get_market_caps()
     print(f"  {len(caps)} symbols with a market cap", flush=True)
 
     print("Loading SPY regime …", flush=True)

@@ -174,3 +174,21 @@ class TickerQueryRepository:
         stmt = select(c.c.ticker_code, c.c.sector).where(c.c.sector.is_not(None))
         with self._engine.connect() as conn:
             return {row.ticker_code: row.sector for row in conn.execute(stmt).fetchall()}
+
+    def get_market_caps(self) -> dict[str, int]:
+        """Return the market cap of every company that has a positive one.
+
+        Generated SQL (PostgreSQL)::
+
+            SELECT turtle.company.ticker_code, turtle.company.market_cap
+            FROM turtle.company
+            WHERE turtle.company.market_cap > 0
+
+        Returns:
+            dict[str, int]: Ticker code -> market cap in USD, from the current company
+            snapshot. A ticker with no company row, or a null or non-positive cap, is absent.
+        """
+        c = company_table
+        stmt = select(c.c.ticker_code, c.c.market_cap).where(c.c.market_cap > 0)
+        with self._engine.connect() as conn:
+            return {row.ticker_code: int(row.market_cap) for row in conn.execute(stmt).fetchall()}

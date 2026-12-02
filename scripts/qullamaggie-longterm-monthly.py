@@ -22,7 +22,6 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-import sqlalchemy as sa
 
 from turtlex.backtest.metrics import compute_trade_metrics
 from turtlex.common.report import run_timestamp
@@ -50,21 +49,14 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 # ── Benchmarks (study-specific) ───────────────────────────────────────────────
 
 
-def load_benchmark_yearly_returns(engine: sa.Engine, symbol: str) -> dict[int, float]:
+def load_benchmark_yearly_returns(bars_history: DailyBarsQueryRepository, symbol: str) -> dict[int, float]:
     """Calendar-year close-to-close return for a benchmark ticker, in percent.
 
     Kept local: the shared signal layer loads the qualified stock universe, not index proxies.
     """
-    sql = """
-        SELECT date::date, close::float8
-        FROM   turtle.daily_bars
-        WHERE  symbol = :symbol AND date >= :start AND date <= :end
-        ORDER  BY date
-    """
-    with engine.connect() as conn:
-        rows = conn.execute(sa.text(sql), {"symbol": symbol, "start": EVAL_START, "end": EVAL_END}).fetchall()
+    bars = bars_history.get_bars_pl(symbol, EVAL_START, EVAL_END)
     by_year: dict[int, list[float]] = {}
-    for d, c in rows:
+    for d, c in bars.select("date", "close").iter_rows():
         by_year.setdefault(d.year, []).append(float(c))
     return {y: (v[-1] / v[0] - 1.0) * 100.0 for y, v in by_year.items() if len(v) > 1}
 
@@ -153,8 +145,8 @@ def main() -> None:
     bull_dates = qm.load_spy_regime(bars_history, EVAL_START, EVAL_END)
 
     print("Loading benchmark returns …", flush=True)
-    qqq_yearly = load_benchmark_yearly_returns(settings.engine, "QQQ.US")
-    spy_yearly = load_benchmark_yearly_returns(settings.engine, "SPY.US")
+    qqq_yearly = load_benchmark_yearly_returns(bars_history, "QQQ.US")
+    spy_yearly = load_benchmark_yearly_returns(bars_history, "SPY.US")
 
     df, bars = cohorts.load_universe(bars_history, EVAL_START)
 

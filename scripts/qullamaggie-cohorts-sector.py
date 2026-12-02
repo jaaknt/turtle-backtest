@@ -12,10 +12,10 @@ Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 from pathlib import Path
 
 import polars as pl
-import sqlalchemy as sa
 
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
+from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
@@ -38,24 +38,6 @@ CONFIG_ROWS = cohorts.config_rows(
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-sector.md"
 
 
-# ── Sector map (study-specific) ───────────────────────────────────────────────
-
-
-def load_sector_map(engine: sa.Engine) -> dict[str, str]:
-    """Map each qualified ticker to its company sector, the dimension this study cohorts on."""
-    sql = """
-        SELECT t.code, c.sector
-        FROM   turtle.ticker t
-        JOIN   turtle.company c ON c.ticker_code = t.code
-        WHERE  t.country = 'USA'
-          AND  t.type    = 'Common Stock'
-          AND  c.market_cap >= 1500000000
-    """
-    with engine.connect() as conn:
-        rows = conn.execute(sa.text(sql)).fetchall()
-    return {r[0]: (r[1] if r[1] else UNKNOWN_SECTOR) for r in rows}
-
-
 def build_table(label: str, trades: pl.DataFrame) -> list[str]:
     """One row per sector, alphabetical with unknown last, then ALL and the production universe.
 
@@ -75,7 +57,8 @@ def build_table(label: str, trades: pl.DataFrame) -> list[str]:
 def main() -> None:
     setup_logging()
     print("Loading sector map …", flush=True)
-    sector_map = load_sector_map(Settings.from_toml().engine)
+    # Sector is the dimension this study cohorts on; a ticker with no sector lands in UNKNOWN_SECTOR.
+    sector_map = TickerQueryRepository(Settings.from_toml().engine).get_sectors()
 
     def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
         sector = trades["symbol"].replace_strict(sector_map, default=UNKNOWN_SECTOR, return_dtype=pl.String)

@@ -1,5 +1,6 @@
 """Tests for TickerQueryRepository sync ticker list reads."""
 
+from decimal import Decimal
 from unittest.mock import MagicMock
 
 from turtlex.repository.query.ticker import TickerQueryRepository
@@ -98,3 +99,27 @@ def test_ticker_query_get_sectors_maps_code_to_sector() -> None:
 def test_ticker_query_get_sectors_empty() -> None:
     repo = TickerQueryRepository(_make_engine_mock([]))
     assert repo.get_sectors() == {}
+
+
+def test_ticker_query_get_market_caps_maps_code_to_int_cap() -> None:
+    rows = [
+        MagicMock(ticker_code="AAPL.US", market_cap=Decimal("3000000000000")),
+        MagicMock(ticker_code="DUOL.US", market_cap=9_000_000_000),
+    ]
+    repo = TickerQueryRepository(_make_engine_mock(rows))
+    caps = repo.get_market_caps()
+    assert caps == {"AAPL.US": 3_000_000_000_000, "DUOL.US": 9_000_000_000}
+    assert all(type(cap) is int for cap in caps.values())
+
+
+def test_ticker_query_get_market_caps_empty() -> None:
+    repo = TickerQueryRepository(_make_engine_mock([]))
+    assert repo.get_market_caps() == {}
+
+
+def test_ticker_query_get_market_caps_keeps_only_positive_caps() -> None:
+    engine = _make_engine_mock([])
+    TickerQueryRepository(engine).get_market_caps()
+
+    sql = str(engine.connect.return_value.execute.call_args.args[0])
+    assert "turtle.company.market_cap >" in sql
