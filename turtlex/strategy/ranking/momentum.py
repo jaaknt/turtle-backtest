@@ -2,16 +2,16 @@ from datetime import date
 
 import polars as pl
 
-from turtlex.strategy.ranking.base import RankingStrategy
+from turtlex.strategy.ranking.base import ChangeBand, RankingStrategy
 
 # (price_ceiling, score) — stocks priced above 1000 default to score 1
 _PRICE_BANDS = [(10.0, 20), (20.0, 16), (60.0, 12), (240.0, 8), (1000.0, 4)]
 
-# (lookback_bars, pct_change_floor, pct_change_ceiling) passed to _ranking_col_change
+# Scoring bands passed to _ranking_col_change
 _EMA_PARAMS = {
-    "1month": (21, 0.00, 0.10),
-    "3month": (66, -0.05, 0.20),
-    "6month": (131, -0.10, 0.30),
+    "1month": ChangeBand(21, 0.00, 0.10),
+    "3month": ChangeBand(66, -0.05, 0.20),
+    "6month": ChangeBand(131, -0.10, 0.30),
 }
 
 
@@ -95,6 +95,6 @@ class MomentumRanking(RankingStrategy):
             return 0
 
         price_ranking = self._price_to_ranking(closing_price)
-        ema200_ranking = sum(self._ranking_col_change(filtered_df, "ema_200", *p) for p in _EMA_PARAMS.values())
+        ema200_ranking = sum(self._ranking_col_change(filtered_df, "ema_200", band) for band in _EMA_PARAMS.values())
         period_high_ranking = self._ranking_period_high(filtered_df)
         return price_ranking + ema200_ranking + period_high_ranking

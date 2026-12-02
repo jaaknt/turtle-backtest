@@ -1,8 +1,24 @@
 import math
 from abc import ABC, abstractmethod
 from datetime import date
+from typing import NamedTuple
 
 import polars as pl
+
+
+class ChangeBand(NamedTuple):
+    """A percentage-change scoring band for `RankingStrategy._ranking_col_change`.
+
+    Attributes:
+        lookback: Window length in rows, the last row included; the change is measured from
+            row ``[-lookback]``, so over ``lookback - 1`` bars
+        floor: Change at or below which the score is 0
+        ceiling: Change at or above which the score is the maximum
+    """
+
+    lookback: int
+    floor: float
+    ceiling: float
 
 
 class RankingStrategy(ABC):
@@ -38,12 +54,15 @@ class RankingStrategy(ABC):
         return int(max_score * ((value - floor) / (ceiling - floor)))
 
     @staticmethod
-    def _ranking_col_change(filtered_df: pl.DataFrame, col: str, neg_idx: int, floor: float, ceiling: float) -> int:
+    def _ranking_col_change(filtered_df: pl.DataFrame, col: str, band: ChangeBand) -> int:
         """Rank percentage change of a column over a lookback period."""
-        if filtered_df.height < neg_idx:
+        if filtered_df.height < band.lookback:
             return 0
         current = filtered_df[col][-1]
-        past = filtered_df[col][-neg_idx]
-        if current is None or past is None or past <= 0:
+        past = filtered_df[col][-band.lookback]
+        if current is None or past is None:
             return 0
-        return RankingStrategy._linear_rank((current - past) / past, floor, ceiling)
+        # A change from a non-positive base has no meaningful percentage
+        if past <= 0:
+            return 0
+        return RankingStrategy._linear_rank((current - past) / past, band.floor, band.ceiling)
