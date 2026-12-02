@@ -897,12 +897,14 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
   - `Shares` - total number shares `turtle.lightyear_transaction` calculated over same ticker buys and sells
   - `Curr Price` - the symbol's latest **raw** close in `turtle.daily_bars`; the statement records the
     actual fill price, so only the unadjusted series is comparable with `Avg Price`
+  - `Day change %` - `(latest adjusted close / previous adjusted close − 1) × 100`, the move on the
+    latest bar; adjusted so a split or dividend on that bar does not read as a move
   - `Change %` - `(Curr Price / Avg Price − 1) × 100`
   - `PL` - `(Curr Price − Avg Price) × Shares` Profit/Loss of current investment, in dollars
   - A `TOTAL` row closes the table with portfolio cost, value, change and PL — the "value" this bullet asks for
 
   ```text
-  Symbol │ Sector │ Signal date │ Entry date │ Days │ Ranking │ Avg Price │ Shares │ Curr Price │ Change % │ PL
+  Symbol │ Sector │ Signal date │ Entry date │ Days │ Ranking │ Avg Price │ Shares │ Curr Price │ Day change % │ Change % │ PL
   ```
 
 - Compare also mean(Mean%) with SPY.US and QQQ.US return for the whole period. Exclude LC.US and other suspicious data points.

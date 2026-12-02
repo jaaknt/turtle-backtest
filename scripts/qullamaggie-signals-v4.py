@@ -25,7 +25,8 @@ turtlex.research.qullamaggie (parity-tested against QullamaggieStrategy); TR% an
 added on top, since only this report shows them.
 
 Entry $/Curr Price/Change % use the raw (unadjusted) close, the real tradeable price, matching
-the qm.MIN_PRICE/MAX_PRICE convention; indicators run on adjusted prices.
+the qm.MIN_PRICE/MAX_PRICE convention; indicators run on adjusted prices, and so does the holdings'
+Day change %, so a split or dividend on the latest bar is not read as a move.
 
 Ranking is the 0-100 QullamaggieRanking score (turtlex/strategy/ranking/qullamaggie.py) on the
 entry date's indicators. Two cohort tables are reported: Change % by %abv SMA50 bucket, and
@@ -155,14 +156,17 @@ def load_holdings(engine: sa.Engine) -> list[dict]:
     the realised result.
 
     Curr Price is the raw close, not the adjusted one: the statement records the actual
-    fill price, so only the unadjusted series is comparable with it.
+    fill price, so only the unadjusted series is comparable with it. Day Ratio, for Day
+    change %, is the latest adjusted close over the previous bar's (same close > 0 and
+    volume > 0 filter): adjusted, so a split or dividend on the latest bar is not read as a move.
 
     Args:
         engine: Sync engine used for the read
 
     Returns:
         list[dict]: One row per open position, ordered by ticker code. `curr_price` is None
-            when the symbol has no usable bar in turtle.daily_bars.
+            when the symbol has no usable bar in turtle.daily_bars; `day_ratio` is None when
+            it has fewer than two.
     """
     sql = """
         WITH holding AS (
@@ -176,12 +180,15 @@ def load_holdings(engine: sa.Engine) -> list[dict]:
             HAVING SUM(CASE WHEN transaction_type = 'buy' THEN quantity ELSE -quantity END) > 0
         ),
         latest AS (
-            SELECT DISTINCT ON (symbol) symbol, close::float8 AS curr_price, date::date AS last_date
+            SELECT DISTINCT ON (symbol) symbol, close::float8 AS curr_price, date::date AS last_date,
+                   adjusted_close::float8
+                     / NULLIF(LAG(adjusted_close::float8) OVER (PARTITION BY symbol ORDER BY date), 0) AS day_ratio
             FROM   turtle.daily_bars
             WHERE  symbol IN (SELECT ticker_code FROM holding) AND close > 0 AND volume > 0
             ORDER  BY symbol, date DESC
         )
-        SELECT h.ticker_code, h.entry_date::date, h.avg_price::float8, h.shares::float8, l.curr_price, l.last_date
+        SELECT h.ticker_code, h.entry_date::date, h.avg_price::float8, h.shares::float8, l.curr_price, l.last_date,
+               l.day_ratio
         FROM   holding h
         LEFT   JOIN latest l ON l.symbol = h.ticker_code
         ORDER  BY h.ticker_code
@@ -195,6 +202,7 @@ def load_holdings(engine: sa.Engine) -> list[dict]:
             "avg_price": float(r[2]),
             "shares": float(r[3]),
             "curr_price": r[4],
+            "day_ratio": r[6],
             # Calendar days held. The prompt writes this as `Entry date - Last date`, which is
             # negative; a holding period reads as a positive count, so the operands are swapped.
             "days": (r[5] - r[1]).days if r[5] is not None else None,
@@ -253,10 +261,12 @@ def format_holdings_table(rows: list[dict]) -> str:
         return "No open positions in turtle.lightyear_transaction."
     hdr = (
         f"{'Symbol':<7}│ {'Sector':<23}│ {'Signal date':<12}│ {'Entry date':<11}│ {'Days':>5} │ {'Ranking':>7} │ "
-        f"{'Avg Price':>10} │ {'Shares':>10} │ {'Curr Price':>10} │ {'Change %':>9} │ {'PL':>12}"
+        f"{'Avg Price':>10} │ {'Shares':>10} │ {'Curr Price':>10} │ {'Day change %':>12} │ {'Change %':>9} │ {'PL':>12}"
     )
     lines = [hdr, "─" * len(hdr)]
     total_cost = total_value = 0.0
+    # Day change % for the TOTAL row: today's value over yesterday's, positions with a day ratio only
+    day_value = day_prev_value = 0.0
     for r in rows:
         total_cost += r["avg_price"] * r["shares"]
         signal_date = f"{str(r['signal_date']):<12}" if r["signal_date"] is not None else f"{'--':<12}"
@@ -268,18 +278,27 @@ def format_holdings_table(rows: list[dict]) -> str:
             f"{r['avg_price']:>10.2f} │ {r['shares']:>10.4f} │ "
         )
         if r["curr_price"] is None:
-            lines.append(head + f"{'--':>10} │ {'--':>9} │ {'--':>12}")
+            lines.append(head + f"{'--':>10} │ {'--':>12} │ {'--':>9} │ {'--':>12}")
             continue
         curr = float(r["curr_price"])
         total_value += curr * r["shares"]
+        if r["day_ratio"] is not None:
+            ratio = float(r["day_ratio"])
+            day_value += curr * r["shares"]
+            day_prev_value += curr / ratio * r["shares"]
+            day_chg = f"{(ratio - 1.0) * 100.0:>+11.1f}%"
+        else:
+            day_chg = f"{'--':>12}"
         chg = (curr / r["avg_price"] - 1.0) * 100.0
         pl = (curr - r["avg_price"]) * r["shares"]
-        lines.append(head + f"{curr:>10.2f} │ {chg:>+8.1f}% │ {pl:>+12.2f}")
+        lines.append(head + f"{curr:>10.2f} │ {day_chg} │ {chg:>+8.1f}% │ {pl:>+12.2f}")
     lines.append("─" * len(hdr))
     total_chg = (total_value / total_cost - 1.0) * 100.0 if total_cost else float("nan")
+    total_day_chg = f"{(day_value / day_prev_value - 1.0) * 100.0:>+11.1f}%" if day_prev_value else f"{'--':>12}"
     lines.append(
         f"{'TOTAL':<7}│ {'':<23}│ {'':<12}│ {'':<11}│ {'':>5} │ {'':>7} │ "
-        f"{total_cost:>10.2f} │ {'':>10} │ {total_value:>10.2f} │ {total_chg:>+8.1f}% │ {total_value - total_cost:>+12.2f}"
+        f"{total_cost:>10.2f} │ {'':>10} │ {total_value:>10.2f} │ {total_day_chg} │ {total_chg:>+8.1f}% │ "
+        f"{total_value - total_cost:>+12.2f}"
     )
     return "\n".join(lines)
 
