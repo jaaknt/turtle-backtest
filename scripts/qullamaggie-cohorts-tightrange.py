@@ -18,6 +18,7 @@ from pathlib import Path
 
 import polars as pl
 
+from turtlex.config.logging import setup_logging
 from turtlex.research import cohorts
 
 # Each variant: (pct_above_sma50 threshold, tight_range cap reported as its reference row).
@@ -97,4 +98,5 @@ SPEC = cohorts.CohortSpec(
 
 
 if __name__ == "__main__":
+    setup_logging()
     cohorts.run_cohort_study(SPEC)

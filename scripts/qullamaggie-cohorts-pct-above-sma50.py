@@ -19,6 +19,7 @@ from pathlib import Path
 
 import polars as pl
 
+from turtlex.config.logging import setup_logging
 from turtlex.research import cohorts
 
 # Current threshold caps shown as reference rows
@@ -66,4 +67,5 @@ SPEC = cohorts.CohortSpec(
 
 
 if __name__ == "__main__":
+    setup_logging()
     cohorts.run_cohort_study(SPEC)

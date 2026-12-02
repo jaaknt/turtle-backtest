@@ -14,6 +14,7 @@ from pathlib import Path
 import polars as pl
 import sqlalchemy as sa
 
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
@@ -72,6 +73,7 @@ def build_table(label: str, trades: pl.DataFrame) -> list[str]:
 
 
 def main() -> None:
+    setup_logging()
     print("Loading sector map …", flush=True)
     sector_map = load_sector_map(Settings.from_toml().engine)
 

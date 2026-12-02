@@ -21,6 +21,7 @@ from pathlib import Path
 
 import polars as pl
 
+from turtlex.config.logging import setup_logging
 from turtlex.research import cohorts
 
 VOL_DRY_UP = 0.90
@@ -76,4 +77,5 @@ SPEC = cohorts.CohortSpec(
 
 
 if __name__ == "__main__":
+    setup_logging()
     cohorts.run_cohort_study(SPEC)

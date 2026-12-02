@@ -29,6 +29,7 @@ import numpy as np
 import polars as pl
 
 from turtlex.common.report import config_table
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
@@ -164,6 +165,7 @@ def run_window(bars_history: DailyBarsQueryRepository, eval_start: date, eval_en
 
 
 def main() -> None:
+    setup_logging()
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
 

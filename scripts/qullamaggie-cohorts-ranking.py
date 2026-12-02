@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from turtlex.config.logging import setup_logging
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
@@ -113,4 +114,5 @@ SPEC = cohorts.CohortSpec(
 
 
 if __name__ == "__main__":
+    setup_logging()
     cohorts.run_cohort_study(SPEC)

@@ -36,6 +36,7 @@ import polars as pl
 
 from turtlex.backtest.metrics import compute_trade_metrics
 from turtlex.common.report import config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
@@ -276,6 +277,7 @@ def fmt_row(label: str, fill_pct: str, m: dict) -> str:
 
 
 def main() -> None:
+    setup_logging()
     settings = Settings.from_toml()
 
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
