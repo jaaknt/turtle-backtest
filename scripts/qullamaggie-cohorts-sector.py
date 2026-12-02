@@ -9,7 +9,6 @@ two excluded from the baseline universe.
 Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 """
 
-from datetime import date
 from pathlib import Path
 
 import polars as pl
@@ -23,6 +22,12 @@ from turtlex.research import qullamaggie as qm
 
 UNKNOWN_SECTOR = "(unknown)"
 
+# The qualified universe without the sector exclusion, which is this study's whole point.
+# `qm.NO_SUCH_SECTOR` rather than no exclusion at all keeps NULL-sector names out, as the
+# production universe does, so the only difference from the baseline universe is the two
+# restored sectors.
+ALL_SECTORS = qm.Universe(excluded_sectors=(qm.NO_SUCH_SECTOR,))
+
 CONFIG_ROWS = cohorts.config_rows(
     {
         "Cohort variable": "company GICS sector",
@@ -35,24 +40,6 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 
 
 # ── Sector map (study-specific) ───────────────────────────────────────────────
-
-
-def load_all_sector_bars(bars_history: DailyBarsQueryRepository, start_date: date, end_date: date) -> pl.DataFrame:
-    """Load the qualified universe without the sector exclusion, which is this study's whole point.
-
-    `qm.NO_SUCH_SECTOR` rather than no exclusion at all keeps NULL-sector names out, as the
-    production universe does, so the only difference from the baseline universe is the two
-    restored sectors.
-
-    Args:
-        bars_history: Repository for accessing historical bar data
-        start_date: First signal date; bars are fetched from `qm.WARMUP_DAYS` before it
-        end_date: Last date to load
-
-    Returns:
-        Frame of symbol, date, raw_close, adj_open, adj_close, adj_high, adj_low, volume.
-    """
-    return qm.load_bars(bars_history, start_date, end_date, qm.Universe(excluded_sectors=(qm.NO_SUCH_SECTOR,)))
 
 
 def load_sector_map(engine: sa.Engine) -> dict[str, str]:
@@ -95,7 +82,7 @@ def main() -> None:
 
     print("Loading sector map …", flush=True)
     sector_map = load_sector_map(settings.engine)
-    df, bars = cohorts.load_universe(bars_history, load=load_all_sector_bars)
+    df, bars = cohorts.load_universe(bars_history, universe=ALL_SECTORS)
 
     config = config_table(CONFIG_ROWS)
     print("\n" + config)

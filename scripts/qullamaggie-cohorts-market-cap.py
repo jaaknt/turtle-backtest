@@ -28,7 +28,6 @@ read exactly while halving peak memory.
 Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 """
 
-from functools import partial
 from pathlib import Path
 
 import polars as pl
@@ -132,7 +131,7 @@ def main() -> None:
         hi_txt = "inf" if slab_hi is None else f"{slab_hi / _B:g}B"
         print(f"\n=== slab {slab_lo / _B:g}B – {hi_txt} ===", flush=True)
         slab = qm.Universe(min_market_cap=slab_lo, max_market_cap=slab_hi)
-        df, bars = cohorts.load_universe(bars_history, load=partial(qm.load_bars, universe=slab))
+        df, bars = cohorts.load_universe(bars_history, universe=slab)
         if df.is_empty():
             print("  no bars in slab", flush=True)
             continue

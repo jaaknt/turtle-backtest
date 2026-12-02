@@ -327,7 +327,7 @@ def load_universe(
     bars_history: DailyBarsQueryRepository,
     start: date = EVAL_START,
     add_indicators: Callable[[pl.DataFrame], pl.DataFrame] | None = None,
-    load: Callable[[DailyBarsQueryRepository, date, date], pl.DataFrame] = qm.load_bars,
+    universe: qm.Universe | None = None,
     end: date | None = None,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Load the qualified universe from `start` to `end` and compute its indicators.
@@ -339,14 +339,15 @@ def load_universe(
         bars_history: Repository for accessing historical bar data
         start: First signal date; `qm.load_bars` adds the indicator warmup before it
         add_indicators: The study's own indicator step, run after `qm.add_indicators`
-        load: Bar loader with `qm.load_bars`'s signature, for a study that widens the universe
+        universe: Which stocks to load, for a study that widens the universe; the default
+            qualified universe when None
         end: Last bar date to load; today when None
 
     Returns:
         (indicator frame, entry-resolution frame of symbol, date, adj_open).
     """
     print("Loading bars …", flush=True)
-    df = load(bars_history, start, end or date.today())
+    df = qm.load_bars(bars_history, start, end or date.today(), universe)
     print("Computing indicators …", flush=True)
     # Project down to the columns qm.resolve_entries reads before building the indicator
     # frame, so the full-width bar frame is released rather than held alongside it.

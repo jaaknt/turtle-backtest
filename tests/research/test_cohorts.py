@@ -1,11 +1,13 @@
 """Tests for the shared cohort-study pipeline and the filter controls it adds to the research layer."""
 
 from datetime import date, timedelta
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import polars as pl
 import pytest
 
+from turtlex.repository.query.daily_bars import UNIVERSE_BARS_SCHEMA
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
 
@@ -62,6 +64,22 @@ class TestGetSignalsControls:
         assert qm.get_signals(df, bull, D0)["date"].to_list() == [D0]
         excluded_first = qm.get_signals(df, bull, D0, extra=[pl.col("avg_vol_10") > 1.0])
         assert excluded_first["date"].to_list() == [second]
+
+
+class TestLoadUniverse:
+    def test_the_universe_reaches_load_bars(self) -> None:
+        """A study that widens the universe passes a `Universe`; the bar read must honour it."""
+        repo = MagicMock()
+        repo.get_qualified_universe_bars_pl.return_value = pl.DataFrame(schema=UNIVERSE_BARS_SCHEMA)
+        slab = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, excluded_sectors=(qm.NO_SUCH_SECTOR,))
+        end = D0 + timedelta(days=30)
+
+        # How `load_bars` maps a `Universe` onto the repository is test_qullamaggie_load_bars'
+        # concern; this only checks that `load_universe` hands it the right arguments.
+        with patch.object(qm, "load_bars", wraps=qm.load_bars) as load_bars:
+            cohorts.load_universe(repo, D0, universe=slab, end=end)
+
+        load_bars.assert_called_once_with(repo, D0, end, slab)
 
 
 class TestForwardReturns:
