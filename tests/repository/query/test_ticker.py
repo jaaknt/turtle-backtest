@@ -123,3 +123,12 @@ def test_ticker_query_get_market_caps_keeps_only_positive_caps() -> None:
 
     sql = str(engine.connect.return_value.execute.call_args.args[0])
     assert "turtle.company.market_cap >" in sql
+
+
+def test_ticker_query_qualified_symbols_keep_null_sectors_out_when_no_sector_is_excluded() -> None:
+    """An empty exclusion still leaves companies with no sector out."""
+    engine = _make_engine_mock([])
+    TickerQueryRepository(engine).get_qullamaggie_qualified_symbols(excluded_sectors=[])
+
+    sql = str(engine.connect.return_value.execute.call_args.args[0])
+    assert "turtle.company.sector IS NOT NULL" in sql

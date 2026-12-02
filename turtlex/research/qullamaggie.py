@@ -43,11 +43,6 @@ MARKET_SMA_WARMUP_DAYS = 300
 # Universe qualification — mirrors TickerQueryRepository.get_qullamaggie_qualified_symbols.
 MIN_MARKET_CAP = 1_500_000_000
 EXCLUDED_SECTORS = ("Communication Services", "Real Estate")
-# Excluding a sector no company has lifts the sector exclusion while keeping NULL-sector
-# names out: the universe query's `sector NOT IN (...)` is NULL for them, so they drop, as in
-# the production universe. An empty list would instead render an always-true predicate and
-# admit them.
-NO_SUCH_SECTOR = "__no_such_sector__"
 
 # Entry timing — a signal is entered on the next trading bar; if none appears within this
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
@@ -118,7 +113,7 @@ class Universe:
             drops on the current market-cap snapshot alone
         symbols: Optional ticker codes to restrict the read to
         excluded_sectors: Sectors to leave out; the production EXCLUDED_SECTORS by default,
-            ``(NO_SUCH_SECTOR,)`` to lift the exclusion
+            ``()`` to lift the exclusion. A company with no sector is always left out
     """
 
     min_market_cap: int = MIN_MARKET_CAP

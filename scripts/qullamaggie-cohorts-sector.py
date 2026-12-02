@@ -22,10 +22,9 @@ from turtlex.research import qullamaggie as qm
 UNKNOWN_SECTOR = "(unknown)"
 
 # The qualified universe without the sector exclusion, which is this study's whole point.
-# `qm.NO_SUCH_SECTOR` rather than no exclusion at all keeps NULL-sector names out, as the
-# production universe does, so the only difference from the baseline universe is the two
-# restored sectors.
-ALL_SECTORS = qm.Universe(excluded_sectors=(qm.NO_SUCH_SECTOR,))
+# The universe query still leaves out NULL-sector names, as the production universe does, so
+# the only difference from the baseline universe is the two restored sectors.
+ALL_SECTORS = qm.Universe(excluded_sectors=())
 
 CONFIG_ROWS = cohorts.config_rows(
     {

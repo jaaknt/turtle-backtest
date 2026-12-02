@@ -232,3 +232,11 @@ def test_get_qualified_universe_bars_pl_restricts_to_symbols(mock_engine: MagicM
     # The universe filters still apply alongside the symbol list.
     assert "sector" in str(query)
     assert "country" in str(query)
+
+
+def test_get_qualified_universe_bars_pl_keeps_null_sectors_out_when_no_sector_is_excluded(mock_engine: MagicMock) -> None:
+    """An empty exclusion still leaves companies with no sector out."""
+    with patch("turtlex.repository.query.daily_bars.pl.read_database", return_value=iter([_sample_universe_pl_df()])) as read_database:
+        _make_repo(mock_engine).get_qualified_universe_bars_pl(date(2024, 1, 2), date(2024, 1, 3), excluded_sectors=[])
+
+    assert "turtle.company.sector IS NOT NULL" in str(read_database.call_args.kwargs["query"])

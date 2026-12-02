@@ -117,7 +117,8 @@ class DailyBarsQueryRepository:
                 whole universe at once can read it in market-cap slabs. Market cap is a
                 per-symbol attribute and the studies' per-symbol logic never crosses symbols,
                 so slabbed reads reproduce a single wide read exactly.
-            excluded_sectors: Sectors to exclude; defaults to Communication Services and Real Estate
+            excluded_sectors: Sectors to exclude; defaults to Communication Services and Real Estate.
+                An empty list lifts the exclusion. A company with no sector is always left out
             symbols: Optional ticker codes to restrict the read to, still subject to every filter
                 above — for a caller that needs a few named symbols on the universe's terms
 
@@ -139,6 +140,9 @@ class DailyBarsQueryRepository:
                     t.c.type == COMMON_STOCK_TYPE,
                     c.c.market_cap >= min_market_cap,
                     *([c.c.market_cap < max_market_cap] if max_market_cap is not None else []),
+                    # Explicit, not left to `NOT IN`: that drops a NULL sector only while the
+                    # list is non-empty, and renders always-true for an empty one.
+                    c.c.sector.is_not(None),
                     c.c.sector.not_in(excluded_sectors),
                     *([b.c.symbol.in_(symbols)] if symbols is not None else []),
                     b.c.date >= start_date,

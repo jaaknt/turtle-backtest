@@ -67,8 +67,8 @@ MIN_NEG = 10
 # Loosest universe any variant asks for; loaded once, then narrowed per variant.
 LOOSEST_MCAP = 1_000_000_000
 
-# `qm.NO_SUCH_SECTOR` keeps the 21 NULL-sector names above the $1.0B floor out wherever no
-# real sector is being excluded: for the bar load, and for the sect+CommRE variant, so
+# The universe queries leave out the 21 NULL-sector names above the $1.0B floor even where no
+# sector is being excluded: for the bar load, and for the sect+CommRE variant, so
 # re-admitting Communication Services and Real Estate stays a one-dimension change instead
 # of also pulling in every unknown-sector name.
 #
@@ -107,17 +107,17 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 
 
 def load_loosest_bars(bars_history: DailyBarsQueryRepository) -> pl.DataFrame:
-    """Load bars for the LOOSEST universe (mcap >= 1.0B, no real sector excluded);
+    """Load bars for the LOOSEST universe (mcap >= 1.0B, no sector excluded);
     per-variant universe constraints are applied later via the symbol lists, so the DB
     is hit only once.
 
-    `qm.NO_SUCH_SECTOR` keeps the NULL-sector names out here as `universe()` does, so the
-    bar frame and every variant's symbol list agree on the universe.
+    NULL-sector names drop here as in `universe()`, so the bar frame and every variant's
+    symbol list agree on the universe.
 
     Bars run past EVAL_END because a 366d hold needs forward data beyond the last
     signal date; `get_signals` bounds the signal window itself.
     """
-    loosest = qm.Universe(min_market_cap=LOOSEST_MCAP, excluded_sectors=(qm.NO_SUCH_SECTOR,))
+    loosest = qm.Universe(min_market_cap=LOOSEST_MCAP, excluded_sectors=())
     return qm.load_bars(bars_history, EVAL_START, date.today(), loosest)
 
 
@@ -267,7 +267,7 @@ def main() -> None:
         if key not in universe_cache:
             qualified = ticker_repo.get_qullamaggie_qualified_symbols(
                 min_market_cap=int(key[0]),
-                excluded_sectors=[qm.NO_SUCH_SECTOR] if key[1] else None,
+                excluded_sectors=[] if key[1] else None,
             )
             universe_cache[key] = valid_syms & set(qualified)
         return universe_cache[key]

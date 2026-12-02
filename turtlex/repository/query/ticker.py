@@ -122,13 +122,15 @@ class TickerQueryRepository:
             WHERE turtle.ticker.country = 'USA'
               AND turtle.ticker.type = 'Common Stock'
               AND turtle.company.market_cap >= :min_market_cap
+              AND turtle.company.sector IS NOT NULL
               AND turtle.company.sector NOT IN (:excluded_sectors)
             ORDER BY turtle.ticker.code
 
         Args:
             min_market_cap: Minimum company market cap in USD
             excluded_sectors: Company sectors to exclude (default:
-                Communication Services and Real Estate)
+                Communication Services and Real Estate). An empty list lifts the
+                exclusion. A company with no sector is always left out
             limit: Optional maximum number of symbols to return
 
         Returns:
@@ -146,6 +148,9 @@ class TickerQueryRepository:
                     t.c.country == "USA",
                     t.c.type == COMMON_STOCK_TYPE,
                     c.c.market_cap >= min_market_cap,
+                    # Explicit, not left to `NOT IN`: that drops a NULL sector only while the
+                    # list is non-empty, and renders always-true for an empty one.
+                    c.c.sector.is_not(None),
                     c.c.sector.not_in(excluded_sectors),
                 )
             )

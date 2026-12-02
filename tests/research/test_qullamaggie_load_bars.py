@@ -44,7 +44,7 @@ def test_universe_fields_reach_the_repository() -> None:
         min_market_cap=0,
         max_market_cap=research.MIN_MARKET_CAP,
         symbols=["A.US"],
-        excluded_sectors=(research.NO_SUCH_SECTOR,),
+        excluded_sectors=(),
     )
 
     research.load_bars(repo, START, END, universe)
@@ -54,6 +54,6 @@ def test_universe_fields_reach_the_repository() -> None:
         END,
         min_market_cap=0,
         max_market_cap=research.MIN_MARKET_CAP,
-        excluded_sectors=[research.NO_SUCH_SECTOR],
+        excluded_sectors=[],
         symbols=["A.US"],
     )

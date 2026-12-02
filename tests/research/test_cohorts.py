@@ -72,7 +72,7 @@ class TestLoadUniverse:
         """A study that widens the universe passes a `Universe`; the bar read must honour it."""
         repo = MagicMock()
         repo.get_qualified_universe_bars_pl.return_value = pl.DataFrame(schema=UNIVERSE_BARS_SCHEMA)
-        slab = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, excluded_sectors=(qm.NO_SUCH_SECTOR,))
+        slab = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, excluded_sectors=())
         end = D0 + timedelta(days=30)
 
         # How `load_bars` maps a `Universe` onto the repository is test_qullamaggie_load_bars'
