@@ -37,7 +37,7 @@ class TestPrintTradeSummary:
             ]
         )
 
-        PortfolioAnalytics().print_trade_summary(state)
+        PortfolioAnalytics(MagicMock()).print_trade_summary(state)
         out = capsys.readouterr().out
 
         assert "Trade Summary:" in out
@@ -50,7 +50,7 @@ class TestPrintTradeSummary:
         """All-winning trades have zero downside deviation, so the ratio has no value to print."""
         state = PortfolioState(future_trades=[make_trade("AAA", 100.0, 110.0), make_trade("BBB", 100.0, 105.0)])
 
-        PortfolioAnalytics().print_trade_summary(state)
+        PortfolioAnalytics(MagicMock()).print_trade_summary(state)
         out = capsys.readouterr().out
 
         assert "n/a" in out
@@ -61,13 +61,13 @@ class TestPrintTradeSummary:
         trades = [make_trade(f"T{i}", 100.0, 100.0 + i, holding_days=20 + i) for i in range(7)]
         state = PortfolioState(future_trades=trades)
 
-        PortfolioAnalytics().print_trade_summary(state)
+        PortfolioAnalytics(MagicMock()).print_trade_summary(state)
         out = capsys.readouterr().out
 
         assert f"{len(state.future_trades):>4}" in out
 
     def test_prints_nothing_without_trades(self, capsys: pytest.CaptureFixture[str]) -> None:
-        PortfolioAnalytics().print_trade_summary(PortfolioState())
+        PortfolioAnalytics(MagicMock()).print_trade_summary(PortfolioState())
 
         assert "Trade Summary" not in capsys.readouterr().out
 
@@ -79,7 +79,7 @@ class TestPrintTradeSummary:
         """Snapshots drive the equity curve; trades are summarized independently of it."""
         state = PortfolioState(future_trades=[make_trade("AAA", 100.0, 110.0)])
 
-        PortfolioAnalytics().generate_results(state, date(2024, 1, 1), date(2024, 3, 1), ohlcv_repo=None)  # type: ignore[arg-type]
+        PortfolioAnalytics(MagicMock()).generate_results(state, date(2024, 1, 1), date(2024, 3, 1))
 
         assert "Trade Summary" in capsys.readouterr().out
 
@@ -109,7 +109,7 @@ class TestEquityCurve:
         """The holiday snapshot is not a trading day, and both series share the remaining dates."""
         repo = self._repo_with_bars()
 
-        portfolio, benchmark = PortfolioAnalytics()._daily_returns(self._state(), self.START, self.END, repo, "SPY.US")
+        portfolio, benchmark = PortfolioAnalytics(repo, "SPY.US")._daily_returns(self._state(), self.START, self.END)
 
         repo.get_bars_pl.assert_called_once_with("SPY.US", self.START, self.END)
         assert benchmark is not None
@@ -124,18 +124,31 @@ class TestEquityCurve:
             {"date": [date(2024, 1, i) for i in range(2, 6)], "adjusted_close": [100.0, None, 0.0, 101.0]}
         )
 
-        portfolio, benchmark = PortfolioAnalytics()._daily_returns(self._state(), self.START, self.END, repo, "SPY.US")
+        portfolio, benchmark = PortfolioAnalytics(repo, "SPY.US")._daily_returns(self._state(), self.START, self.END)
 
         assert benchmark is not None
         assert portfolio.dates == benchmark.dates == [date(2024, 1, 5)]
         assert benchmark.values == pytest.approx([0.01])
+
+    def test_a_nan_benchmark_close_leaves_the_calendar(self) -> None:
+        """A NaN close would otherwise turn the benchmark's metrics and the portfolio's beta into nan."""
+        repo = MagicMock()
+        repo.get_bars_pl.return_value = pl.DataFrame(
+            {"date": [date(2024, 1, i) for i in range(2, 6)], "adjusted_close": [100.0, float("nan"), 102.0, 101.0]}
+        )
+
+        portfolio, benchmark = PortfolioAnalytics(repo, "SPY.US")._daily_returns(self._state(), self.START, self.END)
+
+        assert benchmark is not None
+        assert portfolio.dates == benchmark.dates == [date(2024, 1, 4), date(2024, 1, 5)]
+        assert benchmark.values == pytest.approx([0.02, 101.0 / 102.0 - 1])
 
     def test_without_benchmark_bars_the_portfolio_runs_on_every_snapshot_day(self) -> None:
         """The benchmark is dropped rather than faked when the symbol has no rows."""
         repo = MagicMock()
         repo.get_bars_pl.return_value = pl.DataFrame()
 
-        portfolio, benchmark = PortfolioAnalytics()._daily_returns(self._state(), self.START, self.END, repo, "NOPE.US")
+        portfolio, benchmark = PortfolioAnalytics(repo, "NOPE.US")._daily_returns(self._state(), self.START, self.END)
 
         assert benchmark is None
         assert portfolio.dates == [date(2024, 1, i) for i in range(2, 6)]
@@ -145,7 +158,7 @@ class TestEquityCurve:
         """The --benchmark-ticker flag has to survive the trip from the CLI to the query and the table."""
         repo = self._repo_with_bars()
 
-        PortfolioAnalytics().generate_results(self._state(), self.START, self.END, repo, benchmark_ticker="SPY.US")
+        PortfolioAnalytics(repo, benchmark_ticker="SPY.US").generate_results(self._state(), self.START, self.END)
         out = capsys.readouterr().out
 
         repo.get_bars_pl.assert_called_once_with("SPY.US", self.START, self.END)
@@ -158,7 +171,7 @@ class TestEquityCurve:
         repo = MagicMock()
         repo.get_bars_pl.return_value = pl.DataFrame()
 
-        PortfolioAnalytics().generate_results(self._state(), self.START, self.END, repo, benchmark_ticker="NOPE.US")
+        PortfolioAnalytics(repo, benchmark_ticker="NOPE.US").generate_results(self._state(), self.START, self.END)
         out = capsys.readouterr().out
 
         assert "Equity Curve" in out

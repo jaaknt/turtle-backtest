@@ -81,7 +81,7 @@ class PortfolioService:
             min_ranking=min_signal_ranking,
         )
 
-        self.analytics = PortfolioAnalytics()
+        self.analytics = PortfolioAnalytics(bars_history, benchmark_ticker=benchmark_ticker)
 
         # Initialize signal processor for shared calculations
         self.signal_processor = SignalProcessor(
@@ -300,13 +300,7 @@ class PortfolioService:
                 continue
 
     def _generate_results(self) -> None:
-        self.analytics.generate_results(
-            self.portfolio_manager.state,
-            self.start_date,
-            self.end_date,
-            self.bars_history,
-            benchmark_ticker=self.benchmark_ticker,
-        )
+        self.analytics.generate_results(self.portfolio_manager.state, self.start_date, self.end_date)
 
     def _save_trade_to_csv(self, trades: list[FutureTrade]) -> None:
         """
