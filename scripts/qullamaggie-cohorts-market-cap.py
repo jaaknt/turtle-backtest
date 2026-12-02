@@ -28,7 +28,6 @@ read exactly while halving peak memory.
 Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 """
 
-from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
 
@@ -111,30 +110,6 @@ def load_market_caps(engine: sa.Engine) -> dict[str, int]:
         return {r[0]: int(r[1]) for r in conn.execute(sa.text(sql)).fetchall()}
 
 
-def load_slab(bars_history: DailyBarsQueryRepository, start_date: date, end_date: date, *, lo: int, hi: int | None) -> pl.DataFrame:
-    """Load one market-cap slab of the universe, with no market-cap floor.
-
-    Mirrors `qm.load_bars`, which cannot be reused because it hardcodes the 1.5B floor.
-
-    Args:
-        bars_history: Repository for accessing historical bar data
-        start_date: First signal date; bars are fetched from `qm.WARMUP_DAYS` before it
-        end_date: Last date to load
-        lo: Smallest market cap in the slab
-        hi: Market cap the slab stops below, or None for no ceiling
-
-    Returns:
-        The slab's prepared bars, as `qm.load_bars` returns them.
-    """
-    raw = bars_history.get_qualified_universe_bars_pl(
-        start_date - timedelta(days=qm.WARMUP_DAYS),
-        end_date,
-        min_market_cap=lo,
-        max_market_cap=hi,
-    )
-    return qm.prepare_bars(raw.rename({"close": "raw_close"}))
-
-
 def main() -> None:
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
@@ -156,7 +131,8 @@ def main() -> None:
     for slab_lo, slab_hi in SLABS:
         hi_txt = "inf" if slab_hi is None else f"{slab_hi / _B:g}B"
         print(f"\n=== slab {slab_lo / _B:g}B – {hi_txt} ===", flush=True)
-        df, bars = cohorts.load_universe(bars_history, load=partial(load_slab, lo=slab_lo, hi=slab_hi))
+        slab = qm.Universe(min_market_cap=slab_lo, max_market_cap=slab_hi)
+        df, bars = cohorts.load_universe(bars_history, load=partial(qm.load_bars, universe=slab))
         if df.is_empty():
             print("  no bars in slab", flush=True)
             continue
