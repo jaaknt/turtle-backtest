@@ -20,6 +20,7 @@ from datetime import date, timedelta
 import polars as pl
 
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.repository.tables import EXCLUDED_SECTORS as EXCLUDED_SECTORS  # re-exported as qm.EXCLUDED_SECTORS
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 
 # Filter thresholds — must stay in lockstep with QullamaggieStrategy's class attributes.
@@ -42,7 +43,6 @@ MARKET_SMA_WARMUP_DAYS = 300
 
 # Universe qualification — mirrors TickerQueryRepository.get_qullamaggie_qualified_symbols.
 MIN_MARKET_CAP = 1_500_000_000
-EXCLUDED_SECTORS = ("Communication Services", "Real Estate")
 
 # Entry timing — a signal is entered on the next trading bar; if none appears within this
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.

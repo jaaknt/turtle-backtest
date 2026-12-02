@@ -7,6 +7,7 @@ from sqlalchemy.sql.elements import ClauseElement
 
 from turtlex.common.enums import TimeFrameUnit
 from turtlex.repository.query.daily_bars import LOAD_BATCH_ROWS, UNIVERSE_BARS_SCHEMA, DailyBarsQueryRepository
+from turtlex.repository.tables import EXCLUDED_SECTORS
 
 
 @pytest.fixture
@@ -169,6 +170,7 @@ def test_get_qualified_universe_bars_pl_applies_default_filters(mock_engine: Mag
     assert "sector" in sql
     assert "country" in sql
     assert "type" in sql
+    assert list(EXCLUDED_SECTORS) in read_database.call_args.kwargs["query"].compile().params.values()
 
 
 def test_get_qualified_universe_bars_pl_honours_overrides(mock_engine: MagicMock) -> None:

@@ -148,3 +148,6 @@ signal_table = Table(
 # Reference values for ticker-table contents, shared by query and ingest repos
 US_EXCHANGES = ["NASDAQ", "NYSE", "NYSE ARCA", "NYSE MKT"]
 COMMON_STOCK_TYPE = "Common Stock"
+
+# Company sectors the Qullamaggie universe leaves out by default
+EXCLUDED_SECTORS = ("Communication Services", "Real Estate")

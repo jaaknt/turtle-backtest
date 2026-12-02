@@ -127,8 +127,8 @@ class QullamaggieStrategy(TradingStrategy):
             limit: Optional maximum number of symbols to return
 
         Returns:
-            list[str]: US common stocks with market cap >= 1.5B, excluding
-            Communication Services and Real Estate sectors
+            list[str]: US common stocks with market cap >= 1.5B, excluding the
+            `EXCLUDED_SECTORS` sectors (turtlex/repository/tables.py)
         """
         return ticker_repo.get_qullamaggie_qualified_symbols(limit=limit)
 

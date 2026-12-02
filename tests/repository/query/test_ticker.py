@@ -4,6 +4,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock
 
 from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.repository.tables import EXCLUDED_SECTORS
 
 
 def _make_engine_mock(rows: list[MagicMock]) -> MagicMock:
@@ -132,3 +133,11 @@ def test_ticker_query_qualified_symbols_keep_null_sectors_out_when_no_sector_is_
 
     sql = str(engine.connect.return_value.execute.call_args.args[0])
     assert "turtle.company.sector IS NOT NULL" in sql
+
+
+def test_ticker_query_qualified_symbols_exclude_the_shared_sectors_by_default() -> None:
+    engine = _make_engine_mock([])
+    TickerQueryRepository(engine).get_qullamaggie_qualified_symbols()
+
+    params = engine.connect.return_value.execute.call_args.args[0].compile().params
+    assert list(EXCLUDED_SECTORS) in params.values()

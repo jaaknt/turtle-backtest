@@ -4,6 +4,7 @@ from sqlalchemy import Engine, and_, select
 
 from turtlex.repository.tables import (
     COMMON_STOCK_TYPE,
+    EXCLUDED_SECTORS,
     US_EXCHANGES,
     company_table,
     ticker_group_table,
@@ -128,16 +129,16 @@ class TickerQueryRepository:
 
         Args:
             min_market_cap: Minimum company market cap in USD
-            excluded_sectors: Company sectors to exclude (default:
-                Communication Services and Real Estate). An empty list lifts the
-                exclusion. A company with no sector is always left out
+            excluded_sectors: Company sectors to exclude (default: `EXCLUDED_SECTORS`,
+                repository/tables.py). An empty list lifts the exclusion. A company with
+                no sector is always left out
             limit: Optional maximum number of symbols to return
 
         Returns:
             list[str]: Ticker codes in "TICKER.US" format, ordered by code
         """
         if excluded_sectors is None:
-            excluded_sectors = ["Communication Services", "Real Estate"]
+            excluded_sectors = list(EXCLUDED_SECTORS)
         t = ticker_table
         c = company_table
         stmt = (
