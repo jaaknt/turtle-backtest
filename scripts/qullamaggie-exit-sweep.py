@@ -51,6 +51,7 @@ import polars as pl
 
 from turtlex.backtest.metrics import compute_daily_cagr, compute_daily_sortino, compute_trade_metrics
 from turtlex.common.report import run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -829,6 +830,7 @@ def robustness_matrix(bars_history: DailyBarsQueryRepository) -> tuple[list[str]
 
 
 def main() -> None:
+    setup_logging()
     if qm.MIN_RANKING != REF_MIN_RANKING:
         raise ValueError(
             f"qm.MIN_RANKING is {qm.MIN_RANKING} but the REF_* baseline was run at R>={REF_MIN_RANKING}; "

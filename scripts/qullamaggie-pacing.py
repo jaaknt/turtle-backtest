@@ -44,6 +44,7 @@ from pathlib import Path
 import numpy as np
 
 from turtlex.common.report import config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.research import qullamaggie as qm
 from turtlex.research import ranking_lab as rl
 from turtlex.research.portfolio_replay import INIT_EQUITY, POS_FRACTION, Market, run_sim
@@ -93,6 +94,7 @@ def vintage_stats(entries: list[date]) -> tuple[int, float]:
 
 def main() -> None:
     """Sweep the monthly intake cap across horizons and start dates, and write the report."""
+    setup_logging()
     signals, prices, calendar = rl.load_cache()
     sig = signals[CONFIG].sort(["date", "symbol"])
     scores = rl.raw_scores(sig, rl.load_spec(BASELINE_SPEC))

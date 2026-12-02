@@ -58,6 +58,7 @@ import sqlalchemy as sa
 
 from turtlex.backtest.metrics import compute_trade_metrics
 from turtlex.common.report import run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -361,6 +362,7 @@ def add_report_columns(df: pl.DataFrame) -> pl.DataFrame:
 
 
 def main() -> None:
+    setup_logging()
     run_start = time.perf_counter()
     settings = Settings.from_toml()
 

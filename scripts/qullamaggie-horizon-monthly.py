@@ -43,8 +43,10 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from turtlex.cli.common import add_logging_args
 from turtlex.common.cli import iso_date_type
 from turtlex.common.report import config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -441,11 +443,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--start-date", type=iso_date_type, default=EVAL_START, help="first signal date (YYYY-MM-DD)")
     parser.add_argument("--end-date", type=iso_date_type, default=EVAL_END, help="last signal date (YYYY-MM-DD)")
     parser.add_argument("--output", type=Path, default=RESULT_PATH, help="markdown result path")
+    add_logging_args(parser)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    setup_logging(args.verbose)
     eval_start, eval_end, result_path = args.start_date, args.end_date, args.output
     if eval_end <= eval_start:
         raise ValueError(f"--end-date {eval_end} must be after --start-date {eval_start}")

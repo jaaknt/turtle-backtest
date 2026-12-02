@@ -26,6 +26,7 @@ import sqlalchemy as sa
 
 from turtlex.backtest.metrics import compute_trade_metrics
 from turtlex.common.report import run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
@@ -143,6 +144,7 @@ def build_yearly_stats_table(
 
 
 def main() -> None:
+    setup_logging()
     settings = Settings.from_toml()
 
     bars_history = DailyBarsQueryRepository(engine=settings.engine)

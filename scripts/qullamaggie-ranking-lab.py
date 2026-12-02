@@ -57,7 +57,9 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from turtlex.cli.common import add_logging_args
 from turtlex.common.report import run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
@@ -695,7 +697,9 @@ def main() -> None:
         help="baseline spec to judge against (default: the shipped production bands)",
     )
     parser.add_argument("--no-portfolio", action="store_true", help="skip the portfolio replay; the verdict cannot be an acceptance")
+    add_logging_args(parser)
     args = parser.parse_args()
+    setup_logging(args.verbose)
 
     if args.build_cache:
         build_cache()

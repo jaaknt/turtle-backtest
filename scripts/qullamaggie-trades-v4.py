@@ -29,6 +29,7 @@ import numpy as np
 import polars as pl
 
 from turtlex.common.report import run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -42,6 +43,7 @@ RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qulla
 
 
 def main() -> None:
+    setup_logging()
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
 

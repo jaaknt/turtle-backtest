@@ -53,8 +53,10 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from turtlex.cli.common import add_logging_args
 from turtlex.common.cli import iso_date_type
 from turtlex.common.report import config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -167,6 +169,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--start-date", type=iso_date_type, default=EVAL_START, help="evaluation window start (YYYY-MM-DD)")
     parser.add_argument("--end-date", type=iso_date_type, default=EVAL_END, help="evaluation window end (YYYY-MM-DD)")
     parser.add_argument("--output", type=Path, default=RESULT_PATH, help="markdown result path")
+    add_logging_args(parser)
     return parser.parse_args()
 
 
@@ -546,6 +549,7 @@ def load_window(bars_history: DailyBarsQueryRepository, window: Window) -> tuple
 
 def main() -> None:
     args = parse_args()
+    setup_logging(args.verbose)
     if args.start_date >= args.end_date:
         raise ValueError(f"--start-date {args.start_date} must be before --end-date {args.end_date}")
     window = Window(args.start_date, args.end_date)

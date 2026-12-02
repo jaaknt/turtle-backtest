@@ -42,6 +42,7 @@ import numpy as np
 import polars as pl
 
 from turtlex.backtest.metrics import compute_daily_cagr, compute_daily_sortino
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
@@ -213,6 +214,7 @@ def top_k(signals: list[dict], score_key: str, n_keep: int, rng: np.random.Gener
 
 
 def main() -> None:
+    setup_logging()
     settings = Settings.from_toml()
     repo = DailyBarsQueryRepository(engine=settings.engine)
     rng = np.random.default_rng(SEED)

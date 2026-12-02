@@ -29,8 +29,10 @@ import numpy as np
 import polars as pl
 
 from turtlex.backtest.metrics import TradeMetrics, compute_trade_metrics
+from turtlex.cli.common import add_logging_args
 from turtlex.common.cli import iso_date_type
 from turtlex.common.report import REPORT_TIMEZONE, config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
@@ -261,6 +263,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--start-date", type=iso_date_type, default=EVAL_START, help="evaluation window start (YYYY-MM-DD)")
     parser.add_argument("--end-date", type=iso_date_type, default=EVAL_END, help="evaluation window end (YYYY-MM-DD)")
     parser.add_argument("--output", type=Path, default=RESULT_PATH, help="markdown result path")
+    add_logging_args(parser)
     return parser.parse_args()
 
 
@@ -459,6 +462,7 @@ def print_history_row(ref: Reference | None, window: Window) -> None:
 
 def main() -> None:
     args = parse_args()
+    setup_logging(args.verbose)
     window = Window(args.start_date, args.end_date)
     if window.end <= window.start:
         raise ValueError(f"--end-date {window.end} must be after --start-date {window.start}")
