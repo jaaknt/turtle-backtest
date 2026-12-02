@@ -14,6 +14,7 @@ had not happened yet as of the signal date.
 """
 
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 import polars as pl
@@ -101,13 +102,28 @@ def load_trading_days(bars_history: DailyBarsQueryRepository, start_date: date, 
     return sorted(spy["date"].to_list())
 
 
+@dataclass(frozen=True)
+class Universe:
+    """Which stocks `load_bars` reads, on top of the fixed sector exclusion.
+
+    Attributes:
+        min_market_cap: Inclusive market-cap floor; the universe's MIN_MARKET_CAP by default
+        max_market_cap: Optional exclusive market-cap ceiling — with ``min_market_cap=0`` and
+            ``max_market_cap=MIN_MARKET_CAP`` it selects the stocks the default universe
+            drops on the current market-cap snapshot alone
+        symbols: Optional ticker codes to restrict the read to
+    """
+
+    min_market_cap: int = MIN_MARKET_CAP
+    max_market_cap: int | None = None
+    symbols: list[str] | None = None
+
+
 def load_bars(
     bars_history: DailyBarsQueryRepository,
     start_date: date,
     end_date: date,
-    min_market_cap: int = MIN_MARKET_CAP,
-    max_market_cap: int | None = None,
-    symbols: list[str] | None = None,
+    universe: Universe | None = None,
 ) -> pl.DataFrame:
     """Load adjusted daily bars for the whole qualified universe in one query.
 
@@ -116,11 +132,7 @@ def load_bars(
         start_date: First date signals may be emitted for; bars are fetched from
             ``WARMUP_DAYS`` before this so indicators are warm
         end_date: Last date to load
-        min_market_cap: Inclusive market-cap floor; the universe's MIN_MARKET_CAP by default
-        max_market_cap: Optional exclusive market-cap ceiling — with ``min_market_cap=0`` and
-            ``max_market_cap=MIN_MARKET_CAP`` it selects the stocks the default universe
-            drops on the current market-cap snapshot alone
-        symbols: Optional ticker codes to restrict the read to
+        universe: Which stocks to read; the default qualified universe when None
 
     Returns:
         Frame of symbol, date, raw_close, adj_open, adj_close, adj_high, adj_low, volume. A
@@ -129,14 +141,15 @@ def load_bars(
         caller that then filters on `date` must get an empty result rather than a
         `ColumnNotFoundError`.
     """
+    universe = universe or Universe()
     fetch_start = start_date - timedelta(days=WARMUP_DAYS)
     df = bars_history.get_qualified_universe_bars_pl(
         fetch_start,
         end_date,
-        min_market_cap=min_market_cap,
-        max_market_cap=max_market_cap,
+        min_market_cap=universe.min_market_cap,
+        max_market_cap=universe.max_market_cap,
         excluded_sectors=list(EXCLUDED_SECTORS),
-        symbols=symbols,
+        symbols=universe.symbols,
     )
     return prepare_bars(df.rename({"close": "raw_close"}))
 
@@ -305,7 +318,23 @@ def get_signals(
     ).sort(["symbol", "date"])
     if candidates.is_empty():
         return candidates
+    return candidates.filter(_cooldown_mask(candidates, start_date)).sort(["date", "symbol"])
 
+
+def _cooldown_mask(candidates: pl.DataFrame, start_date: date) -> pl.Series:
+    """Mark the candidates that survive the per-symbol cooldown and fall on or after `start_date`.
+
+    A candidate within `COOLDOWN_DAYS` of its symbol's last accepted trigger is suppressed and
+    does not restart the cooldown. Warmup-window triggers still start one, so they can suppress
+    an early in-range candidate, but are not themselves kept.
+
+    Args:
+        candidates: Filtered candidates sorted by (symbol, date)
+        start_date: Earliest date a signal may be emitted for
+
+    Returns:
+        Boolean mask aligned with `candidates`' rows.
+    """
     keep: list[bool] = []
     last_trigger: dict[str, date] = {}
     for symbol, day in zip(candidates["symbol"].to_list(), candidates["date"].to_list(), strict=True):
@@ -315,7 +344,7 @@ def get_signals(
             continue
         last_trigger[symbol] = day
         keep.append(day >= start_date)
-    return candidates.filter(pl.Series(keep)).sort(["date", "symbol"])
+    return pl.Series(keep)
 
 
 def resolve_entries(signals: pl.DataFrame, bars: pl.DataFrame) -> pl.DataFrame:

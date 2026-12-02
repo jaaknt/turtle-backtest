@@ -488,7 +488,8 @@ def main() -> None:
     held = [h["symbol"] for h in holdings]
     holding_sig = candidate_sig.filter(pl.col("symbol").is_in(held)).select("symbol", "date", "ranking")
     # held stocks the universe dropped because today's market cap is under the floor
-    below_cap = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, symbols=held)
+    below_floor = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, symbols=held)
+    below_cap = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, below_floor)
     outside = sorted(below_cap["symbol"].unique().to_list())
     if outside:
         below_cap_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(below_cap), bull_dates, CANDIDATE_START, BASE_SMA_T))
