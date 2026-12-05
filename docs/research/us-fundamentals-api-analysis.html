@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Stocks Quarterly Revenue &amp; Market Cap — API &amp; Backfill Analysis</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-card: #161e2e;
+      --bg-hover: #1d273b;
+      --border: #253147;
+      --border-strong: #334463;
+      --text: #e6edf7;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.13);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.13);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.13);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --code-bg: #0a0e16;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.1);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.1);
+      --code-bg: #0f172a;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 22px 72px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 26px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 780px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06131f;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    /* Context pills */
+    .constraints-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .constraint-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .constraint-pill .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    .constraint-pill .val {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Section headings */
+    .section {
+      margin-top: 36px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+    .section-desc {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Verdict cards */
+    .verdict-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-blue { background: var(--accent-soft); color: var(--accent); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-purple { background: var(--purple-soft); color: var(--purple); }
+    .badge-neutral { background: var(--bg-hover); color: var(--text-muted); }
+
+    .card h3 { margin: 2px 0 0; font-size: 17px; }
+    .price-tag {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .price-tag span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .card p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+    .mini-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .mini-list li { margin-bottom: 4px; }
+
+    /* Interactive Controls */
+    .controls-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .control-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .pill-toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+    .pill-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill-toggle button.active {
+      background: var(--accent);
+      color: #06131f;
+    }
+    .chip-filter {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip-filter.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 980px;
+    }
+    thead th {
+      text-align: left;
+      padding: 13px 14px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    thead th:hover { color: var(--accent); }
+    tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody tr.dimmed { opacity: 0.48; }
+    .provider-name { font-weight: 700; font-size: 14px; display: block; }
+    .provider-sub { font-size: 12px; color: var(--text-muted); }
+    .cost-cell { font-weight: 700; white-space: nowrap; }
+    .cost-sub { font-size: 11.5px; color: var(--text-muted); font-weight: 400; display: block; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .deep-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .deep-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      margin-top: 12px;
+      font-size: 13.5px;
+    }
+    .callout-amber {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .callout-green {
+      background: var(--green-soft);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .callout-blue {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .callout strong { display: block; margin-bottom: 4px; }
+
+    /* Code block */
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+    }
+    .copy-btn {
+      border: 1px solid #334155;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: #fff; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    /* Gotchas accordion / checklist */
+    .gotcha-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .gotcha-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      transition: border-color 0.15s;
+    }
+    .gotcha-item.checked { border-color: var(--green); opacity: 0.78; }
+    .gotcha-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .gotcha-head input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+    .gotcha-title { font-weight: 700; font-size: 14px; }
+    .gotcha-body {
+      margin: 8px 0 0 26px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Backfill cost simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .sim-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .sim-card .sim-title { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+    .sim-card .sim-num { font-size: 26px; font-weight: 800; margin: 6px 0 4px; color: var(--accent); }
+    .sim-card .sim-note { font-size: 12px; color: var(--text-dim); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media print {
+      .actions, .controls-panel, .copy-btn { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, .table-wrap, .gotcha-item { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">turtle-backtest &middot; Data Architecture Research</div>
+        <h1>US Stocks Quarterly Revenue &amp; Market Cap API Analysis</h1>
+        <p class="subtitle">
+          Evaluating free, low-cost (&le;$50/mo), and 1-month backfill strategies to add point-in-time quarterly Revenue and Market Cap to your PostgreSQL US equities backtester alongside your existing EODHD $19.99/mo OHLCV feed.
+        </p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="themeBtn" title="Toggle Light/Dark theme">Toggle Theme</button>
+        <button class="btn" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <!-- PROJECT CONSTRAINTS -->
+    <section class="constraints-bar">
+      <div class="constraint-pill">
+        <div class="label">Existing Stack</div>
+        <div class="val">EODHD $19.99/mo (OHLCV + Delisted) &middot; Postgres + Polars</div>
+      </div>
+      <div class="constraint-pill">
+        <div class="label">Target Metrics</div>
+        <div class="val">Quarterly Revenue (Q1&ndash;Q4) &amp; Quarterly Market Cap</div>
+      </div>
+      <div class="constraint-pill">
+        <div class="label">History Minimum</div>
+        <div class="val">&ge; 5 Years (10&ndash;25+ yrs preferred for Hetzner DB)</div>
+      </div>
+      <div class="constraint-pill">
+        <div class="label">Budget Ceiling</div>
+        <div class="val">&le; $50/mo extra (or 1-month backfill + free/rare refresh)</div>
+      </div>
+    </section>
+
+    <!-- EXECUTIVE VERDICT CARDS -->
+    <section class="section" style="margin-top: 0;">
+      <div class="section-header">
+        <div>
+          <h2>Executive Verdict &mdash; Top 4 Strategies</h2>
+          <p class="section-desc">Key insight: Because <code>turtle.daily_bars</code> already stores unadjusted <code>close</code> from EODHD, you can get Market Cap either directly OR via <code>unadjusted_close &times; raw_shares_outstanding</code>.</p>
+        </div>
+      </div>
+
+      <div class="verdict-grid">
+        <article class="card highlight">
+          <span class="badge badge-green">Best Overall &middot; Backtesting Gold Standard</span>
+          <h3>Sharadar SF1 (Nasdaq Data Link)</h3>
+          <div class="price-tag">$19&ndash;$39 <span>/ mo (5yr / 10yr / 28yr)</span></div>
+          <p>Purpose-built for survivorship-bias-free US quant backtesting. Beats every API under $50/mo on quality, speed, and PIT accuracy.</p>
+          <ul class="mini-list">
+            <li><strong>16,000+ US tickers</strong> (~10,000+ delisted) + ADRs</li>
+            <li>True PIT <code>ARQ</code> (filing date indexed), standalone Q1&ndash;Q4 revenue</li>
+            <li>Direct <strong>Market Cap</strong> + clean split-handled share counts</li>
+            <li>Single bulk ZIP/CSV download (&lt;5 min backfill)</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <span class="badge badge-purple">Best Ultra-Low-Cost Strategy</span>
+          <h3>1-Month Sharadar Backfill + SEC EDGAR</h3>
+          <div class="price-tag">$39 once <span>then $0/mo (or $39/yr refresh)</span></div>
+          <p>Subscribe 1 month to Sharadar Full History ($39) to bulk-load 28 years of clean active + delisted history, then track new quarters via free SEC EDGAR or annual $39 refresh.</p>
+          <ul class="mini-list">
+            <li>Solves historical delisted &amp; Q4 math cleanly upfront</li>
+            <li>Zero monthly burn after initial load</li>
+            <li>12-month cost: <strong>$39 total</strong> vs $468 recurring</li>
+            <li><em>Note ToS:</em> static local snapshot only, no redistribution</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <span class="badge badge-blue">Best $0 Forever &middot; Zero License Risk</span>
+          <h3>SEC EDGAR Bulk + EODHD Close</h3>
+          <div class="price-tag">$0 <span>/ mo forever (public domain)</span></div>
+          <p>Download nightly <code>companyfacts.zip</code> (~1.5 GB) via <code>edgartools</code> or Polars, extract quarterly Revenue + Shares, multiply by <code>daily_bars.close</code>.</p>
+          <ul class="mini-list">
+            <li>15+ years (since ~2009), includes delisted domestic filers</li>
+            <li>True PIT <code>filed</code> date on every XBRL fact</li>
+            <li>No API rate limits when reading bulk ZIP locally</li>
+            <li><strong>Trade-off:</strong> 2&ndash;4 days engineering (Q4 math, tag drift, ADRs)</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <span class="badge badge-amber">Lowest Code Effort &middot; 1-Month Option</span>
+          <h3>EODHD Fundamentals (1-Month Burst)</h3>
+          <div class="price-tag">$59.99 <span>one-time (over $50 if recurring)</span></div>
+          <p>Zero ticker-mapping headaches: uses exact <code>turtle.ticker</code> codes (active + delisted post-2018) and extends your existing <code>EodhdApiClient</code>.</p>
+          <ul class="mini-list">
+            <li>100k calls/day &divide; 10/ticker = <strong>10k tickers/day</strong> (2&ndash;3d backfill)</li>
+            <li>Includes quarterly <code>totalRevenue</code>, <code>filing_date</code>, <code>outstandingShares</code></li>
+            <li><strong>Catch:</strong> native <code>historical-market-cap</code> only starts July 2021 (weekly) &mdash; derive from shares &times; close instead</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE COMPARISON MATRIX -->
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>Interactive Provider Comparison Matrix</h2>
+          <p class="section-desc">Filter by your constraints or click any column header to sort. All pricing verified against current 2025/2026 personal tiers.</p>
+        </div>
+      </div>
+
+      <div class="controls-panel">
+        <div class="control-group">
+          <span class="control-label">Billing View:</span>
+          <div class="pill-toggle" id="billingMode">
+            <button class="active" data-mode="monthly">Monthly Cost</button>
+            <button data-mode="onetime">1-Month Backfill</button>
+            <button data-mode="annual">1-Year Total</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Max Budget: <strong id="budgetVal">$60</strong></span>
+          <input type="range" id="budgetSlider" min="0" max="200" step="10" value="60" />
+        </div>
+
+        <div class="control-group" id="filterChips">
+          <button class="chip-filter" data-filter="pit">True PIT Filing Date</button>
+          <button class="chip-filter" data-filter="delisted">Delisted Included</button>
+          <button class="chip-filter" data-filter="bulk">Bulk Download</button>
+          <button class="chip-filter" data-filter="min5y">&ge;5 Yr History</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="providerTable">
+          <thead>
+            <tr>
+              <th data-sort="name">Provider &#8597;</th>
+              <th data-sort="cost">Incremental Cost &#8597;</th>
+              <th data-sort="history">History Depth &#8597;</th>
+              <th>Quarterly Revenue</th>
+              <th>Market Cap Method</th>
+              <th>Delisted US</th>
+              <th>PIT Filing Date</th>
+              <th>Bulk / Backfill</th>
+              <th data-sort="effort">Eng. Effort &#8597;</th>
+              <th>Key Catch / Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 12-MONTH COST SIMULATOR -->
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>12-Month Total Cost Comparison (Incremental to EODHD $19.99/mo)</h2>
+          <p class="section-desc">Compare pure recurring subscriptions vs periodic 1-month backfill strategies for personal backtesting + quarterly refresh.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="control-group" style="margin-bottom: 6px;">
+          <span class="control-label">Desired History Horizon:</span>
+          <div class="pill-toggle" id="horizonToggle">
+            <button data-horizon="5">5 Years (Local Mirror)</button>
+            <button class="active" data-horizon="10">10+ Years (Hetzner)</button>
+            <button data-horizon="25">Full 25+ Years</button>
+          </div>
+        </div>
+        <div class="sim-grid" id="simGrid"></div>
+      </div>
+    </section>
+
+    <!-- TABBED DEEP DIVES -->
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>Architecture Deep Dives &amp; Integration Playbooks</h2>
+          <p class="section-desc">Concrete endpoints, data pipelines, and trade-offs tailored to <code>turtle-backtest</code>.</p>
+        </div>
+      </div>
+
+      <div class="tabs" id="deepTabs">
+        <button class="tab-btn active" data-tab="sharadar">1. Sharadar SF1 (Winner)</button>
+        <button class="tab-btn" data-tab="edgar">2. SEC EDGAR ($0 Hybrid)</button>
+        <button class="tab-btn" data-tab="eodhd">3. EODHD Fundamentals</button>
+        <button class="tab-btn" data-tab="others">4. FMP, SimFin, Tiingo &amp; Others</button>
+        <button class="tab-btn" data-tab="schema">5. Proposed Postgres Schema</button>
+      </div>
+
+      <!-- TAB 1: SHARADAR -->
+      <div class="tab-panel active" id="tab-sharadar">
+        <div class="deep-grid">
+          <div class="card">
+            <h3>Sharadar Core US Fundamentals (SF1) via Nasdaq Data Link</h3>
+            <p>Widely considered the highest value-per-dollar fundamentals dataset for individual US quant backtesters. Designed specifically to eliminate survivorship bias and look-ahead bias.</p>
+            <ul class="mini-list">
+              <li><strong>Pricing (Personal):</strong> 5yr = <strong>$19/mo</strong> ($199/yr) &middot; 10yr = <strong>$29/mo</strong> ($299/yr) &middot; Full since 1998 = <strong>$39/mo</strong> ($399/yr).</li>
+              <li><strong>Dimensions included:</strong> <code>ARQ</code> (As-Reported Quarterly, true PIT), <code>MRQ</code> (Most-Recent Restated Quarterly), <code>ART</code>/<code>MRT</code> (TTM). Use <code>ARQ</code> for backtesting!</li>
+              <li><strong>Target Fields:</strong> <code>revenue</code> (standalone Q1&ndash;Q4 already computed!), <code>marketcap</code> (pre-computed!), <code>sharesbas</code>, <code>shareswa</code>, <code>sharefactor</code>, <code>datekey</code> (actual SEC filing date), <code>reportperiod</code> (fiscal quarter end), <code>calendardate</code> (normalized quarter).</li>
+              <li><strong>Coverage:</strong> ~16,000+ US companies (~10,000+ delisted) + ADRs, with CIK and CUSIP in <code>SHARADAR/TICKERS</code> for clean joining against <code>turtle.ticker</code>.</li>
+              <li><strong>Backfill speed:</strong> 1 single ZIP/CSV export via <code>nasdaqdatalink.export_table('SHARADAR/SF1')</code>. Entire 28-year dataset loads into Postgres in &lt;5 minutes via Polars + <code>COPY</code>.</li>
+            </ul>
+            <div class="callout callout-amber">
+              <strong>1-Month Backfill &amp; ToS Reality Check</strong>
+              Sharadar&rsquo;s personal license grants API/download access during an active subscription and strictly prohibits redistribution or commercial use. While many individual quants download a static local archive during a 1-month subscription ($19&ndash;$39) and cancel, remember your copy freezes on cancel (no new filings or restatements). Either re-subscribe 1 month/year ($39/yr) or keep $19/mo active if running live weekly scans.
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Integration Blueprint (~0.5&ndash;1 Day Effort)</h3>
+            <div class="code-wrap">
+              <div class="code-head"><span>Python / Polars bulk load snippet</span><button class="copy-btn" data-copy="code-sharadar">Copy</button></div>
+              <pre id="code-sharadar">import nasdaqdatalink
+import polars as pl
+
+nasdaqdatalink.ApiConfig.api_key = "YOUR_KEY"
+
+# 1) Bulk-export full SF1 &amp; TICKERS tables as ZIP/CSV
+nasdaqdatalink.export_table(
+    "SHARADAR/SF1",
+    dimension="ARQ",  # As-Reported Quarterly (True PIT)
+    qopts={"columns": [
+        "ticker", "dimension", "calendardate",
+        "datekey", "reportperiod",
+        "revenue", "marketcap", "sharesbas", "sharefactor"
+    ]},
+    filename="sf1_arq.zip",
+)
+nasdaqdatalink.export_table("SHARADAR/TICKERS", filename="tickers.zip")
+
+# 2) Read cleanly in Polars &amp; upsert to turtle.quarterly_fundamentals
+df = pl.read_csv("sf1_arq.csv")
+# Join to turtle.daily_bars using:
+#   bar.date &gt;= fundamentals.filing_date (datekey)
+# No look-ahead bias!</pre>
+            </div>
+            <div class="callout callout-green">
+              <strong>Why it pairs so well with EODHD</strong>
+              Keep EODHD $19.99/mo for daily OHLCV (including delisted prices). Join Sharadar tickers to <code>turtle.ticker</code> via ticker symbol + active date range (or CUSIP/ISIN where available), giving you daily bars + exact quarterly PIT revenue &amp; market cap across 20+ years.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SEC EDGAR -->
+      <div class="tab-panel" id="tab-edgar">
+        <div class="deep-grid">
+          <div class="card">
+            <h3>SEC EDGAR Bulk (<code>companyfacts.zip</code>) + EODHD Close ($0 Forever)</h3>
+            <p>Official US SEC XBRL data is completely free, public domain (zero licensing restrictions on caching or long-term storage), updated nightly, and carries exact <code>filed</code> dates.</p>
+            <ul class="mini-list">
+              <li><strong>Bulk Archive:</strong> <code>https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip</code> (~1.5&ndash;2 GB). Contains one JSON per CIK for all XBRL filers since ~2009 (15+ years), including delisted domestic companies.</li>
+              <li><strong>Ticker Mapping:</strong> <code>https://www.sec.gov/files/company_tickers.json</code> maps active tickers to CIK. For delisted/renamed tickers, pair with SEC <code>submissions.zip</code> (which stores historical tickers per CIK!).</li>
+              <li><strong>Revenue Tags (priority fallback):</strong> <code>RevenueFromContractWithCustomerExcludingAssessedTax</code> &rarr; <code>Revenues</code> &rarr; <code>SalesRevenueNet</code> &rarr; <code>RevenueFromContractWithCustomerIncludingAssessedTax</code> &rarr; bank/insurer tags (<code>InterestAndDividendIncomeOperating</code>, <code>RevenuesNetOfInterestExpense</code>).</li>
+              <li><strong>Q4 Derivation Required:</strong> Companies file 10-Q for Q1/Q2/Q3 (both 3-month standalone and 6/9-month YTD frames) and 10-K for full-year FY. You must filter by duration (~80&ndash;100 days for Q1&ndash;Q3) and derive <code>Q4 = FY - (Q1 + Q2 + Q3)</code>.</li>
+              <li><strong>Market Cap Derivation:</strong> Pull <code>dei:EntityCommonStockSharesOutstanding</code> (exact share count on filing cover page, unadjusted) &times; your existing <code>turtle.daily_bars.close</code> (unadjusted!).</li>
+            </ul>
+            <div class="callout callout-amber">
+              <strong>Coverage Gaps &amp; Engineering Cost (2&ndash;4 Days)</strong>
+              1) <strong>Foreign ADRs (20-F/6-K):</strong> Foreign private issuers often file quarterly updates as non-XBRL 6-K HTML/PDFs, so quarterly revenue is missing or annual-only in XBRL.<br />
+              2) <strong>Multi-class stocks:</strong> Companies like GOOG/GOOGL or BRK.A/BRK.B report share counts per class; cover-page shares must be summed across classes or mapped carefully.<br />
+              3) <strong>Financials / REITs:</strong> Banks report net interest income + non-interest income rather than standard <code>Revenues</code>.
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Python Pipeline Sketch (<code>edgartools</code> / Direct ZIP)</h3>
+            <div class="code-wrap">
+              <div class="code-head"><span>Direct ZIP parsing + EODHD Market Cap</span><button class="copy-btn" data-copy="code-edgar">Copy</button></div>
+              <pre id="code-edgar">import json, zipfile
+from datetime import date
+
+REVENUE_TAGS = [
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "Revenues",
+    "SalesRevenueNet",
+    "RevenueFromContractWithCustomerIncludingAssessedTax",
+]
+
+def extract_standalone_quarters(facts_json: dict):
+    us_gaap = facts_json.get("facts", {}).get("us-gaap", {})
+    rows = []
+    for tag in REVENUE_TAGS:
+        units = us_gaap.get(tag, {}).get("units", {}).get("USD", [])
+        for item in units:
+            if item.get("form") not in ("10-Q", "10-K"):
+                continue
+            start = date.fromisoformat(item["start"])
+            end = date.fromisoformat(item["end"])
+            days = (end - start).days
+            # ~90d = standalone Q1-Q3; ~365d = FY (for Q4 = FY - Q1 - Q2 - Q3)
+            if 75 &lt;= days &lt;= 105 or 350 &lt;= days &lt;= 380:
+                rows.append({
+                    "tag": tag, "start": start, "end": end,
+                    "days": days, "val": item["val"],
+                    "filed": item["filed"], "form": item["form"],
+                })
+    return rows
+
+# Market Cap on filing/quarter date:
+#   market_cap = raw_shares_outstanding * daily_bars.close  # UNADJUSTED close!</pre>
+            </div>
+            <div class="callout callout-blue">
+              <strong>Pro Tip: <code>edgartools</code> library</strong>
+              <code>uv add edgartools</code> provides <code>download_edgar_data(facts=True)</code> + <code>use_local_storage()</code> to mirror the bulk SEC files locally and query structured facts offline with zero rate limits.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: EODHD -->
+      <div class="tab-panel" id="tab-eodhd">
+        <div class="deep-grid">
+          <div class="card">
+            <h3>EODHD Fundamentals Data Feed ($59.99/mo or 1-Month Burst)</h3>
+            <p>Since your codebase already has <code>EodhdApiClient</code>, <code>turtle.ticker</code>, and delisted EODHD symbols, upgrading EODHD for 1 month (or switching) has the lowest integration friction.</p>
+            <ul class="mini-list">
+              <li><strong>Pricing:</strong> Fundamentals Data Feed = <strong>$59.99/mo</strong> (no EOD included &mdash; pair with your $19.99 plan for 1 month = $59.99 extra, or upgrade to All-in-One at $99.99/mo = +$80/mo).</li>
+              <li><strong>Quarterly Revenue:</strong> <code>GET /api/fundamentals/{TICKER}.US?filter=Financials::Income_Statement::quarterly</code> &rarr; returns <code>totalRevenue</code>, <code>date</code> (period end), and <code>filing_date</code> (PIT!).</li>
+              <li><strong>Shares Outstanding:</strong> <code>filter=outstandingShares::quarterly</code> goes back to ~2005 for US equities. Multiply by your existing <code>turtle.daily_bars.close</code> (verify split-adjusted vs raw on a test set like AAPL/NVDA!).</li>
+              <li><strong>Backfill Speed:</strong> Each fundamentals call costs <strong>10 API units</strong> out of 100,000/day = <strong>10,000 tickers/day</strong>. Your full US active + delisted universe (~15k&ndash;25k symbols) completes in <strong>2&ndash;3 days</strong>.</li>
+            </ul>
+            <div class="callout callout-amber">
+              <strong>Two Critical EODHD Gotchas</strong>
+              1) <strong>Native Historical Market Cap is shallow:</strong> <code>/api/historical-market-cap/{ticker}</code> only provides <em>weekly</em> data starting <strong>July 9, 2021</strong>. For &gt;5 years or pre-2021 backtests (like your 2010&ndash;2020 studies!), you MUST derive market cap from <code>outstandingShares &times; price</code>.<br />
+              2) <strong>Pre-2018 Delisted Fundamentals:</strong> EODHD explicitly notes that fundamentals for delisted tickers are fully supported <em>after 2018</em>; pre-2018 delisted tickers generally have EOD prices only.
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Extending <code>turtlex/client/eodhd.py</code></h3>
+            <div class="code-wrap">
+              <div class="code-head"><span>Minimal filter call (10 API units / ticker)</span><button class="copy-btn" data-copy="code-eodhd">Copy</button></div>
+              <pre id="code-eodhd"># Single request pulls BOTH quarterly income + quarterly shares!
+# Cost: 10 API calls per ticker (10,000 tickers / day)
+
+GET https://eodhd.com/api/fundamentals/AAPL.US
+    ?api_token=YOUR_TOKEN
+    &amp;fmt=json
+    &amp;filter=General::CurrencyCode,
+            Financials::Income_Statement::quarterly,
+            outstandingShares::quarterly
+
+# Key fields returned per quarter:
+#   Income_Statement.quarterly[date].totalRevenue
+#   Income_Statement.quarterly[date].filing_date
+#   outstandingShares.quarterly[idx].shares   (raw)
+#   outstandingShares.quarterly[idx].sharesMln</pre>
+            </div>
+            <div class="callout callout-blue">
+              <strong>Verdict vs Sharadar</strong>
+              If you run backtests only from <strong>2019&ndash;2026</strong> and want the absolute fastest 1-month integration using your existing EODHD ticker codes, EODHD ($59.99 one-time) is very smooth. For <strong>2010&ndash;2026</strong> (matching your <code>2010-2015</code> / <code>2016-2020</code> studies in <code>docs/research/</code>), <strong>Sharadar SF1 ($39)</strong> is both cheaper AND far deeper on pre-2018 delisted tickers.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: OTHERS -->
+      <div class="tab-panel" id="tab-others">
+        <div class="verdict-grid">
+          <article class="card">
+            <span class="badge badge-amber">Viable for 5yr only</span>
+            <h3>Financial Modeling Prep (FMP)</h3>
+            <div class="price-tag">$29 <span>/ mo Starter ($69 Premium)</span></div>
+            <p>Very clean JSON API with direct <code>historical-market-capitalization</code> and <code>income-statement?period=quarter</code> (includes <code>fillingDate</code>).</p>
+            <ul class="mini-list">
+              <li><strong>Catch 1:</strong> Starter ($29/mo) enforces a strict <strong>5-year history cap</strong>. Going beyond 5 years needs Premium ($69/mo monthly, or $49/mo paid annually).</li>
+              <li><strong>Catch 2:</strong> No bulk download below Ultimate ($139&ndash;$149/mo); 20 GB/30d bandwidth cap on Starter; delisted historical market cap completeness is patchy.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="badge badge-amber">Good Bulk CSV &middot; Annual Billing</span>
+            <h3>SimFin (Free / Start / Basic)</h3>
+            <div class="price-tag">$0&ndash;$35 <span>/ mo (annual billing)</span></div>
+            <p>Super easy Python bulk CSV library (<code>simfin</code>) covering ~5,000 US stocks including delisted.</p>
+            <ul class="mini-list">
+              <li><strong>Catch 1:</strong> Free tier ($0, 5yr) has a <strong>1-year data lag</strong> &mdash; misses the most recent 4 quarters!</li>
+              <li><strong>Catch 2:</strong> As-reported PIT bulk files require Basic ($35/mo billed annually = $420 upfront), which costs more than Sharadar SF1 Full ($399/yr) with fewer tickers (~5k vs ~16k).</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="badge badge-blue">High Quality &middot; Quote Required</span>
+            <h3>Tiingo Fundamentals</h3>
+            <div class="price-tag">$30 + add-on <span>/ mo (email sales)</span></div>
+            <p>Excellent data engineering: 20+ years US + ADRs, <code>asReported=true</code> PIT, <code>permaTicker</code> for delisted stocks, and daily market cap endpoint.</p>
+            <ul class="mini-list">
+              <li><strong>Catch:</strong> Fundamentals is an add-on on top of Power ($30/mo) requiring contacting sales for full 5,500+ ticker unlock; usually lands at or above $50/mo total.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <span class="badge badge-red">Not Recommended Here</span>
+            <h3>Disqualified Options</h3>
+            <div class="price-tag">Save time <span>&mdash; skip these</span></div>
+            <ul class="mini-list">
+              <li><strong>Alpaca API ($0 Basic / $99 Algo Trader Plus):</strong> No fundamentals endpoints at all &mdash; no quarterly revenue, no market cap, and no shares outstanding (prices/bars, quotes, news &amp; corporate actions only).</li>
+              <li><strong>yfinance ($0):</strong> Hard-capped at ~4&ndash;5 quarters of revenue, no delisted stocks, no historical market cap.</li>
+              <li><strong>Massive / Polygon.io:</strong> Financials &amp; Ratios require Stocks Advanced (<strong>$199/mo</strong>).</li>
+              <li><strong>Alpha Vantage ($49.99/mo):</strong> No historical market cap (snapshot only), no <code>filing_date</code> (look-ahead bias!), slow per-ticker backfill.</li>
+              <li><strong>Finnhub ($50/mo):</strong> Per-ticker calls, quarterly/annual billing, less delisted/bulk value than Sharadar at higher cost.</li>
+              <li><strong>FinancialDatasets.ai:</strong> $200/mo Personal ($20 pack is only 1,000 requests).</li>
+              <li><strong>sec-api.io ($55/mo):</strong> Over $50 and still requires building Market Cap + Q4 logic yourself.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+
+      <!-- TAB 5: POSTGRES SCHEMA -->
+      <div class="tab-panel" id="tab-schema">
+        <div class="card">
+          <h3>Suggested Provider-Agnostic Table for <code>turtle-backtest</code></h3>
+          <p>Designed to drop cleanly into your <code>turtle</code> PostgreSQL schema (via Alembic raw SQL migration) so you can backfill from Sharadar (or EODHD) and optionally append new quarters from SEC EDGAR without changing any backtesting queries.</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>db/migrations/versions/xxxx_create_quarterly_fundamentals.sql</span><button class="copy-btn" data-copy="code-sql">Copy</button></div>
+            <pre id="code-sql">CREATE TABLE turtle.quarterly_fundamentals (
+    symbol                TEXT        NOT NULL,
+    fiscal_period_end     DATE        NOT NULL,  -- e.g. 2025-09-30 (reportperiod)
+    filing_date           DATE        NOT NULL,  -- TRUE PIT date: when market knew it (datekey / filed)
+    fiscal_year           SMALLINT    NOT NULL,
+    fiscal_quarter        SMALLINT    NOT NULL CHECK (fiscal_quarter BETWEEN 1 AND 4),
+    currency              TEXT        NOT NULL DEFAULT 'USD',
+    revenue               BIGINT,                -- Standalone quarter revenue (NOT YTD)
+    shares_outstanding    BIGINT,                -- Raw unadjusted shares (for close * shares)
+    market_cap            BIGINT,                -- Direct (Sharadar) or derived (unadj close * raw shares)
+    is_derived_q4         BOOLEAN     NOT NULL DEFAULT FALSE,
+    is_derived_market_cap BOOLEAN     NOT NULL DEFAULT FALSE,
+    source                TEXT        NOT NULL,  -- 'sharadar' | 'sec_edgar' | 'eodhd' | 'fmp'
+    ingested_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (symbol, fiscal_period_end, filing_date, source)
+);
+
+-- Fast point-in-time ASOF lookup for Polars / SQL backtesting:
+-- "Latest filing known strictly BEFORE or ON signal_date"
+CREATE INDEX idx_qf_symbol_filing
+    ON turtle.quarterly_fundamentals (symbol, filing_date DESC);</pre>
+          </div>
+          <div class="callout callout-green">
+            <strong>Zero Look-Ahead Bias Join Pattern (Polars <code>join_asof</code>)</strong>
+            In your research scripts (e.g. <code>turtlex/research/</code>), sort both bars and fundamentals by date and run <code>bars.join_asof(fundamentals, left_on="date", right_on="filing_date", by="symbol", strategy="backward")</code>. Using <code>filing_date</code> (never <code>fiscal_period_end</code>!) guarantees signals only see revenue &amp; market cap that were actually public on the breakout day.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOTCHAS CHECKLIST -->
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>Backtesting Data Gotchas Checklist</h2>
+          <p class="section-desc">Interactive checklist of the 7 silent bugs that corrupt quarterly revenue &amp; market cap backtests. Click items to check off as you design your ingest.</p>
+        </div>
+      </div>
+      <div class="gotcha-list" id="gotchaList"></div>
+    </section>
+
+    <footer>
+      <span>Generated for <strong>turtle-backtest</strong> &middot; Standalone single-file HTML artifact (no external dependencies)</span>
+      <span>Verify provider checkout terms before subscribing; pricing reflects current 2025&ndash;2026 personal tiers.</span>
+    </footer>
+  </div>
+
+  <script>
+    const PROVIDERS = [
+      {
+        name: "Sharadar SF1 (5yr)",
+        sub: "Nasdaq Data Link &middot; Personal",
+        monthly: 19,
+        onetime: 19,
+        annual: 199,
+        historyNum: 5,
+        historyLabel: "5 years",
+        revenue: "Direct Q1&ndash;Q4 (ARQ + MRQ)",
+        mcap: "Direct + Shares &times; Close",
+        delisted: true,
+        delistedLabel: "Yes (~10k+ delisted)",
+        pit: true,
+        pitLabel: "Gold (ARQ datekey)",
+        bulk: true,
+        bulkLabel: "Single ZIP (<5 min)",
+        effortNum: 1,
+        effortLabel: "Low (0.5&ndash;1d)",
+        catch: "Best &le;$20/mo PIT choice; 1-mo snapshot freezes after cancel."
+      },
+      {
+        name: "Sharadar SF1 (Full 28yr)",
+        sub: "Nasdaq Data Link &middot; Personal",
+        monthly: 39,
+        onetime: 39,
+        annual: 399,
+        historyNum: 28,
+        historyLabel: "28 yrs (1998+)",
+        revenue: "Direct Q1&ndash;Q4 (ARQ + MRQ)",
+        mcap: "Direct + Shares &times; Close",
+        delisted: true,
+        delistedLabel: "Yes (~10k+ delisted)",
+        pit: true,
+        pitLabel: "Gold (ARQ datekey)",
+        bulk: true,
+        bulkLabel: "Single ZIP (<5 min)",
+        effortNum: 1,
+        effortLabel: "Low (0.5&ndash;1d)",
+        catch: "Top overall pick &le;$50/mo &amp; ideal $39 1-month backfill."
+      },
+      {
+        name: "SEC EDGAR + EODHD Close",
+        sub: "Official companyfacts.zip + edgartools",
+        monthly: 0,
+        onetime: 0,
+        annual: 0,
+        historyNum: 16,
+        historyLabel: "15+ yrs (2009+)",
+        revenue: "XBRL (must derive Q4)",
+        mcap: "Derived (Shares &times; EODHD close)",
+        delisted: true,
+        delistedLabel: "Yes (domestic CIKs)",
+        pit: true,
+        pitLabel: "True PIT (filed date)",
+        bulk: true,
+        bulkLabel: "1.5 GB ZIP (~20 min)",
+        effortNum: 3,
+        effortLabel: "High (2&ndash;4d)",
+        catch: "$0 forever, public domain; ADRs/6-K gaps &amp; XBRL parsing work."
+      },
+      {
+        name: "EODHD Fundamentals Feed",
+        sub: "Add-on to your $19.99 EOD plan",
+        monthly: 60,
+        onetime: 60,
+        annual: 720,
+        historyNum: 20,
+        historyLabel: "20 yrs (delisted 2018+)",
+        revenue: "Direct Q1&ndash;Q4 (totalRevenue)",
+        mcap: "Shares &times; Close (API only 2021+)",
+        delisted: true,
+        delistedLabel: "Post-2018 only",
+        pit: true,
+        pitLabel: "Yes (filing_date)",
+        bulk: false,
+        bulkLabel: "10k tickers/day (2&ndash;3d)",
+        effortNum: 1,
+        effortLabel: "Low (0.5&ndash;1d)",
+        catch: "Zero symbol mapping; >$50 recurring, weak pre-2018 delisted."
+      },
+      {
+        name: "FMP Starter",
+        sub: "Financial Modeling Prep",
+        monthly: 29,
+        onetime: 29,
+        annual: 264,
+        historyNum: 5,
+        historyLabel: "5 yrs (hard cap)",
+        revenue: "Direct Q1&ndash;Q4",
+        mcap: "Direct endpoint + Shares",
+        delisted: false,
+        delistedLabel: "Partial / patchy",
+        pit: true,
+        pitLabel: "Yes (fillingDate)",
+        bulk: false,
+        bulkLabel: "300 rpm (~70m, 20GB cap)",
+        effortNum: 2,
+        effortLabel: "Low-Med (1d)",
+        catch: "Strict 5-yr ceiling; no bulk CSV; weaker delisted market cap."
+      },
+      {
+        name: "FMP Premium",
+        sub: "Financial Modeling Prep",
+        monthly: 69,
+        onetime: 69,
+        annual: 588,
+        historyNum: 30,
+        historyLabel: "30+ years",
+        revenue: "Direct Q1&ndash;Q4",
+        mcap: "Direct endpoint + Shares",
+        delisted: false,
+        delistedLabel: "Partial / patchy",
+        pit: true,
+        pitLabel: "Yes (fillingDate)",
+        bulk: false,
+        bulkLabel: "750 rpm (~30m, 50GB cap)",
+        effortNum: 2,
+        effortLabel: "Low-Med (1d)",
+        catch: "$49/mo only if paid annually; Sharadar Full is cheaper &amp; cleaner."
+      },
+      {
+        name: "SimFin Free",
+        sub: "Bulk CSV / Python SDK",
+        monthly: 0,
+        onetime: 0,
+        annual: 0,
+        historyNum: 5,
+        historyLabel: "5 yrs (1-yr lag!)",
+        revenue: "Direct Q1&ndash;Q4 CSV",
+        mcap: "Derived (Shares &times; Close)",
+        delisted: true,
+        delistedLabel: "Yes (~5k tickers)",
+        pit: false,
+        pitLabel: "Restated (no PIT)",
+        bulk: true,
+        bulkLabel: "Bulk CSV (<2 min)",
+        effortNum: 1,
+        effortLabel: "Low (0.5d)",
+        catch: "1-year delay on Free bulk files kills live scanning &amp; last 4 Qs."
+      },
+      {
+        name: "SimFin Basic",
+        sub: "Bulk CSV (annual billing)",
+        monthly: 35,
+        onetime: 420,
+        annual: 420,
+        historyNum: 15,
+        historyLabel: "15 years",
+        revenue: "Direct Q1&ndash;Q4 (as-reported)",
+        mcap: "Derived ratios + Shares",
+        delisted: true,
+        delistedLabel: "Yes (~5k tickers)",
+        pit: true,
+        pitLabel: "Yes (as-reported)",
+        bulk: true,
+        bulkLabel: "Bulk CSV (<2 min)",
+        effortNum: 1,
+        effortLabel: "Low (0.5d)",
+        catch: "Annual billing ($420); fewer tickers than Sharadar Full ($399)."
+      },
+      {
+        name: "Tiingo Fundamentals",
+        sub: "Power $30 + Custom Add-on",
+        monthly: 55,
+        onetime: 55,
+        annual: 600,
+        historyNum: 20,
+        historyLabel: "20+ years",
+        revenue: "Direct Q1&ndash;Q4 (asReported)",
+        mcap: "Direct daily endpoint",
+        delisted: true,
+        delistedLabel: "Yes (permaTicker)",
+        pit: true,
+        pitLabel: "Yes (asReported=true)",
+        bulk: false,
+        bulkLabel: "Per-ticker REST",
+        effortNum: 2,
+        effortLabel: "Med (1&ndash;2d)",
+        catch: "Add-on price requires emailing sales; likely &ge;$50/mo total."
+      },
+      {
+        name: "Finnhub Fundamental",
+        sub: "US Market Pack",
+        monthly: 50,
+        onetime: 150,
+        annual: 600,
+        historyNum: 20,
+        historyLabel: "10&ndash;30 years",
+        revenue: "Standardized Q1&ndash;Q4",
+        mcap: "Direct historical endpoint",
+        delisted: false,
+        delistedLabel: "Limited",
+        pit: true,
+        pitLabel: "Yes (filing dates)",
+        bulk: false,
+        bulkLabel: "300 rpm per-ticker",
+        effortNum: 2,
+        effortLabel: "Med (1&ndash;2d)",
+        catch: "Billed quarterly/annually; no bulk ZIP; weaker delisted coverage."
+      },
+      {
+        name: "Alpha Vantage Paid",
+        sub: "75 req/min Tier",
+        monthly: 50,
+        onetime: 50,
+        annual: 499,
+        historyNum: 15,
+        historyLabel: "15+ years",
+        revenue: "Direct Q1&ndash;Q4",
+        mcap: "Snapshot only (derive via BS)",
+        delisted: false,
+        delistedLabel: "Weak",
+        pit: false,
+        pitLabel: "No (fiscalDateEnding only)",
+        bulk: false,
+        bulkLabel: "75 rpm (~4.5 hrs)",
+        effortNum: 2,
+        effortLabel: "Med (1&ndash;2d)",
+        catch: "No filing_date (look-ahead bias!) &amp; no historical market cap."
+      },
+      {
+        name: "Massive (ex-Polygon.io)",
+        sub: "Stocks Advanced required",
+        monthly: 199,
+        onetime: 199,
+        annual: 1910,
+        historyNum: 20,
+        historyLabel: "20+ years",
+        revenue: "Direct Q1&ndash;Q4",
+        mcap: "Shares &times; Price",
+        delisted: true,
+        delistedLabel: "Yes",
+        pit: true,
+        pitLabel: "Yes (filing_date)",
+        bulk: false,
+        bulkLabel: "Unlimited REST",
+        effortNum: 2,
+        effortLabel: "Med (1d)",
+        catch: "Financials gated behind $199/mo tier (4&times; over budget)."
+      },
+      {
+        name: "yfinance (Yahoo Finance)",
+        sub: "Unofficial scraper",
+        monthly: 0,
+        onetime: 0,
+        annual: 0,
+        historyNum: 1,
+        historyLabel: "~1 yr (4&ndash;5 Qs)",
+        revenue: "Last 4&ndash;5 quarters only",
+        mcap: "Current snapshot only",
+        delisted: false,
+        delistedLabel: "No",
+        pit: false,
+        pitLabel: "No",
+        bulk: false,
+        bulkLabel: "Throttled / fragile",
+        effortNum: 2,
+        effortLabel: "Low (fails reqs)",
+        catch: "Disqualified: fails 5-yr minimum, no delisted, no hist. mcap."
+      },
+      {
+        name: "Alpaca Market Data API",
+        sub: "Basic $0 (IEX) / Algo Trader+ $99",
+        monthly: 0,
+        onetime: 0,
+        annual: 0,
+        historyNum: 0,
+        historyLabel: "0 yrs (7+ yrs bars only)",
+        revenue: "Not available",
+        mcap: "Not available (no shares)",
+        delisted: false,
+        delistedLabel: "No fundamentals",
+        pit: false,
+        pitLabel: "N/A",
+        bulk: false,
+        bulkLabel: "200 rpm (bars/actions only)",
+        effortNum: 3,
+        effortLabel: "N/A (unsupported)",
+        catch: "Disqualified: OHLCV, news &amp; corporate actions only &mdash; zero fundamentals, revenue, shares, or market cap endpoints."
+      }
+    ];
+
+    const GOTCHAS = [
+      {
+        title: "1. Split-Adjustment Trap when Deriving Market Cap",
+        body: "NEVER multiply unadjusted raw shares outstanding by EODHD <code>adjusted_close</code>! After a 10:1 split (e.g. NVDA), historical <code>adjusted_close</code> is 10&times; smaller while historical SEC share count is unadjusted, causing historical Market Cap to be off by 10&times; (or 100&times; after multiple splits). Always pair <strong>raw shares &times; <code>daily_bars.close</code> (unadjusted)</strong>, OR split-adjusted shares &times; split-only adjusted close."
+      },
+      {
+        title: "2. Point-in-Time Look-Ahead Bias (filing_date vs fiscal_period_end)",
+        body: "A company's Q4 ends Dec 31, but the 10-K is typically filed in late February (45&ndash;60 days later). Joining fundamentals on <code>fiscal_period_end</code> leaks future revenue growth into January breakout signals. Always join with <code>signal_date &gt;= filing_date</code> (Sharadar <code>datekey</code>, SEC <code>filed</code>, EODHD <code>filing_date</code>)."
+      },
+      {
+        title: "3. Q4 Revenue Is Missing from Raw SEC 10-K Filings",
+        body: "SEC 10-Q filings report 3-month standalone revenue for Q1, Q2, and Q3, plus 6M/9M YTD. The annual 10-K only reports full-year (12M) revenue. For SEC EDGAR DIY pipelines, you must compute <code>Q4 = FY - (Q1 + Q2 + Q3)</code> and validate fiscal year changes or restatements so Q4 never goes negative."
+      },
+      {
+        title: "4. Multi-Class Shares (GOOG/GOOGL, BRK.A/BRK.B, META)",
+        body: "SEC cover pages often list shares per share class separately. If you multiply GOOGL's price by Class A shares alone, you understate Alphabet's Market Cap by ~50%. Sharadar's <code>marketcap</code> handles multi-class totals automatically; SEC DIY pipelines must sum all economic share classes per CIK."
+      },
+      {
+        title: "5. Ticker Reuse &amp; Delisted Symbol Mapping",
+        body: "EODHD covers delisted tickers, but tickers get recycled over 10&ndash;20 years (e.g., <code>FB</code>, <code>SUN</code>, <code>C</code>). When joining external fundamentals (Sharadar/SEC) to <code>turtle.daily_bars</code>, match on ticker + active date window (or CUSIP/CIK) rather than ticker string alone."
+      },
+      {
+        title: "6. Foreign Private Issuers / ADRs (20-F &amp; 6-K)",
+        body: "Non-US companies listed on NYSE/NASDAQ (e.g., BABA, TSM, NVO, SHOP) file 20-F/6-K instead of 10-K/10-Q, often reporting in CNY/TWD/DKK/CAD and omitting quarterly XBRL. Convert non-USD revenue using FX rates (or flag currency) and expect sparse SEC XBRL quarterly coverage for ADRs compared to Sharadar/EODHD."
+      },
+      {
+        title: "7. Restatements &amp; Calendar Alignment",
+        body: "A company may restate Q2 2024 revenue in Q2 2025. For backtesting, use <strong>As-Reported (ARQ)</strong> values (what a trader saw on the breakout date), not retroactively restated numbers (MRQ), unless you intentionally want restated fundamentals."
+      }
+    ];
+
+    // State
+    let billingMode = "monthly";
+    let maxBudget = 60;
+    let activeFilters = new Set();
+    let sortKey = "cost";
+    let sortAsc = true;
+
+    function getCost(p) {
+      if (billingMode === "onetime") return p.onetime;
+      if (billingMode === "annual") return p.annual;
+      return p.monthly;
+    }
+
+    function formatCost(p) {
+      const val = getCost(p);
+      if (val === 0) return { main: "$0", sub: "Free forever" };
+      if (billingMode === "monthly") {
+        return { main: `$${val}/mo`, sub: `$${p.annual}/yr if annual` };
+      }
+      if (billingMode === "onetime") {
+        const note = p.onetime > p.monthly ? "Min billing cycle" : "1-month backfill";
+        return { main: `$${val} once`, sub: note };
+      }
+      return { main: `$${val}/yr`, sub: `~$${Math.round(val / 12)}/mo eff.` };
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      let rows = PROVIDERS.slice();
+
+      rows.sort((a, b) => {
+        let va, vb;
+        if (sortKey === "cost") { va = getCost(a); vb = getCost(b); }
+        else if (sortKey === "history") { va = a.historyNum; vb = b.historyNum; }
+        else if (sortKey === "effort") { va = a.effortNum; vb = b.effortNum; }
+        else { va = a.name.toLowerCase(); vb = b.name.toLowerCase(); }
+        if (va < vb) return sortAsc ? -1 : 1;
+        if (va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      tbody.innerHTML = rows.map(p => {
+        const costObj = formatCost(p);
+        const effBudget = billingMode === "annual" ? maxBudget * 12 : maxBudget;
+        const overBudget = getCost(p) > effBudget;
+        const failsFilter =
+          (activeFilters.has("pit") && !p.pit) ||
+          (activeFilters.has("delisted") && !p.delisted) ||
+          (activeFilters.has("bulk") && !p.bulk) ||
+          (activeFilters.has("min5y") && p.historyNum < 5);
+
+        const dimClass = (overBudget || failsFilter) ? "dimmed" : "";
+        const delistedBadge = p.delisted
+          ? `<span class="badge badge-green">${p.delistedLabel}</span>`
+          : `<span class="badge badge-red">${p.delistedLabel}</span>`;
+        const pitBadge = p.pit
+          ? `<span class="badge badge-blue">${p.pitLabel}</span>`
+          : `<span class="badge badge-red">${p.pitLabel}</span>`;
+        const effortBadge = p.effortNum === 1
+          ? `<span class="badge badge-green">${p.effortLabel}</span>`
+          : p.effortNum === 2
+            ? `<span class="badge badge-amber">${p.effortLabel}</span>`
+            : `<span class="badge badge-purple">${p.effortLabel}</span>`;
+
+        return `
+          <tr class="${dimClass}">
+            <td><span class="provider-name">${p.name}</span><span class="provider-sub">${p.sub}</span></td>
+            <td class="cost-cell">${costObj.main}<span class="cost-sub">${costObj.sub}</span></td>
+            <td><strong>${p.historyLabel}</strong></td>
+            <td>${p.revenue}</td>
+            <td>${p.mcap}</td>
+            <td>${delistedBadge}</td>
+            <td>${pitBadge}</td>
+            <td>${p.bulk ? "<strong>Bulk</strong> &middot; " : ""}${p.bulkLabel}</td>
+            <td>${effortBadge}</td>
+            <td style="color: var(--text-muted); font-size: 12.5px;">${p.catch}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderSimulator(horizon) {
+      const grid = document.getElementById("simGrid");
+      const shPrice = horizon === 5 ? 19 : horizon === 10 ? 29 : 39;
+      const shAnnual = horizon === 5 ? 199 : horizon === 10 ? 299 : 399;
+      const fmpCost = horizon === 5 ? "$264&ndash;$348/yr" : "$588&ndash;$828/yr";
+      const fmpNote = horizon === 5
+        ? "FMP Starter ($29/mo or $22/mo annual). Strict 5-yr cap."
+        : "Requires FMP Premium ($69/mo or $49/mo annual) for &gt;5 yrs.";
+
+      const cards = [
+        {
+          title: "1. SEC EDGAR + EODHD Close (DIY)",
+          num: "$0 / yr",
+          note: "Public domain, 15+ yrs, true PIT. Pay with 2&ndash;4 days Python work (Q4 math, ADRs, multi-class)."
+        },
+        {
+          title: `2. Sharadar SF1 (${horizon === 25 ? "Full" : horizon + "yr"}) — 1-Mo Backfill + Annual Refresh`,
+          num: `$${shPrice} / yr`,
+          note: `1-month bulk export once/year ($${shPrice}) or pair with $0 SEC EDGAR between refreshes. Cleanest ROI.`
+        },
+        {
+          title: `3. Sharadar SF1 (${horizon === 25 ? "Full" : horizon + "yr"}) — Always-On`,
+          num: `$${shAnnual} / yr`,
+          note: `$${shPrice}/mo recurring (or $${shAnnual}/yr annual). Daily updates, full PIT &amp; 10k+ delisted, zero XBRL headaches.`
+        },
+        {
+          title: "4. EODHD Fundamentals — 1-Mo Burst",
+          num: "$60 once",
+          note: "Matches turtle.ticker 1:1. Great for 2018&ndash;2026; weaker pre-2018 delisted than Sharadar ($39)."
+        },
+        {
+          title: `5. FMP (${horizon === 5 ? "Starter" : "Premium"}) — Always-On`,
+          num: fmpCost,
+          note: fmpNote
+        }
+      ];
+
+      grid.innerHTML = cards.map(c => `
+        <div class="sim-card">
+          <div class="sim-title">${c.title}</div>
+          <div class="sim-num">${c.num}</div>
+          <div class="sim-note">${c.note}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderGotchas() {
+      const list = document.getElementById("gotchaList");
+      list.innerHTML = GOTCHAS.map((g, i) => `
+        <div class="gotcha-item" id="gotcha-${i}">
+          <label class="gotcha-head">
+            <input type="checkbox" data-idx="${i}" />
+            <span class="gotcha-title">${g.title}</span>
+          </label>
+          <p class="gotcha-body">${g.body}</p>
+        </div>
+      `).join("");
+
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener("change", e => {
+          document.getElementById(`gotcha-${e.target.dataset.idx}`).classList.toggle("checked", e.target.checked);
+        });
+      });
+    }
+
+    // Event bindings
+    document.getElementById("billingMode").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      document.querySelectorAll("#billingMode button").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      billingMode = e.target.dataset.mode;
+      const slider = document.getElementById("budgetSlider");
+      document.getElementById("budgetVal").textContent =
+        billingMode === "annual" ? `$${slider.value * 12}/yr` : `$${slider.value}`;
+      renderTable();
+    });
+
+    document.getElementById("budgetSlider").addEventListener("input", e => {
+      maxBudget = Number(e.target.value);
+      document.getElementById("budgetVal").textContent =
+        billingMode === "annual" ? `$${maxBudget * 12}/yr` : `$${maxBudget}`;
+      renderTable();
+    });
+
+    document.getElementById("filterChips").addEventListener("click", e => {
+      if (!e.target.classList.contains("chip-filter")) return;
+      const f = e.target.dataset.filter;
+      if (activeFilters.has(f)) {
+        activeFilters.delete(f);
+        e.target.classList.remove("active");
+      } else {
+        activeFilters.add(f);
+        e.target.classList.add("active");
+      }
+      renderTable();
+    });
+
+    document.querySelectorAll("#providerTable thead th[data-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) sortAsc = !sortAsc;
+        else { sortKey = key; sortAsc = true; }
+        renderTable();
+      });
+    });
+
+    document.getElementById("horizonToggle").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      document.querySelectorAll("#horizonToggle button").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      renderSimulator(Number(e.target.dataset.horizon));
+    });
+
+    document.getElementById("deepTabs").addEventListener("click", e => {
+      if (!e.target.classList.contains("tab-btn")) return;
+      document.querySelectorAll("#deepTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      e.target.classList.add("active");
+      document.getElementById(`tab-${e.target.dataset.tab}`).classList.add("active");
+    });
+
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const text = document.getElementById(btn.dataset.copy).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = orig), 1400);
+        } catch {
+          btn.textContent = "Select & Copy";
+        }
+      });
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    // Initial render
+    renderTable();
+    renderSimulator(10);
+    renderGotchas();
+  </script>
+</body>
+</html>
