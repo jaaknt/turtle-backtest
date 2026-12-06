@@ -597,7 +597,7 @@
             <li>Solves historical delisted &amp; Q4 math cleanly upfront</li>
             <li>Zero monthly burn after initial load</li>
             <li>12-month cost: <strong>$39 total</strong> vs $468 recurring</li>
-            <li><em>Note ToS:</em> static local snapshot only, no redistribution</li>
+            <li><em>Note ToS:</em> the license requires deleting all Sharadar data, including derived datasets, within 30 days of the subscription ending, so a kept snapshot is not allowed</li>
           </ul>
         </article>
 
@@ -734,7 +734,7 @@
             </ul>
             <div class="callout callout-amber">
               <strong>1-Month Backfill &amp; ToS Reality Check</strong>
-              Sharadar&rsquo;s personal license grants API/download access during an active subscription and strictly prohibits redistribution or commercial use. While many individual quants download a static local archive during a 1-month subscription ($19&ndash;$39) and cancel, remember your copy freezes on cancel (no new filings or restatements). Either re-subscribe 1 month/year ($39/yr) or keep $19/mo active if running live weekly scans.
+              Sharadar&rsquo;s personal license grants API/download access during an active subscription and strictly prohibits redistribution or commercial use. Within 30 days of termination you must delete every copy of the data from all computers you own or operate, including downloads, caches, extracts and derived datasets (for example a <code>quarterly_fundamentals</code> table or market cap computed from Sharadar shares). Cancelling stops billing but refunds nothing. A 1-month download kept after cancelling is therefore not permitted: keep the subscription active for as long as the data is used, or use SEC EDGAR (public domain) for data you keep. Source: <a href="https://sharadar.com/terms">sharadar.com/terms</a>; check the Nasdaq Data Link terms if subscribing there.
             </div>
           </div>
 
@@ -1013,7 +1013,7 @@ CREATE INDEX idx_qf_symbol_filing
         bulkLabel: "Single ZIP (<5 min)",
         effortNum: 1,
         effortLabel: "Low (0.5&ndash;1d)",
-        catch: "Best &le;$20/mo PIT choice; 1-mo snapshot freezes after cancel."
+        catch: "Best &le;$20/mo PIT choice; data must be deleted within 30 days of cancelling."
       },
       {
         name: "Sharadar SF1 (Full 28yr)",
