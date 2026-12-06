@@ -7,7 +7,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.14"
 dependencies = [
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     "tenacity>=9.2.1",               # retry logic in turtlex/client/eodhd.py
     "python-dotenv>=1.2.4",
     "psycopg[binary,pool]>=3.3.9",
@@ -16,7 +16,7 @@ dependencies = [
     "numpy>=2.5.5,<3",               # used by metrics + research scripts
     "setuptools>=84.2.1",
     "pydantic>=2.14.4",
-    "polars>=2.1.0",
+    "polars>=2.2.0",
 ]
 
 [project.optional-dependencies]
