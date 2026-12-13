@@ -10,8 +10,8 @@ dependencies = [
     "httpx>=0.29.0",
     "tenacity>=9.2.1",               # retry logic in turtlex/client/eodhd.py
     "python-dotenv>=1.2.4",
-    "psycopg[binary,pool]>=3.3.9",
-    "sqlalchemy[asyncio]>=2.1.9",
+    "psycopg[binary,pool]>=3.3.10",
+    "sqlalchemy[asyncio]>=2.1.10",
     "alembic>=1.20.1",
     "numpy>=2.5.5,<3",               # used by metrics + research scripts
     "setuptools>=84.2.1",
@@ -21,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 lint = [
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "mypy>=2.4.1",
     "pyright[nodejs]>=1.1.414",
 ]
