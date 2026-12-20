@@ -496,7 +496,8 @@ def raw_scores(sig: pl.DataFrame, spec: CandidateSpec) -> np.ndarray:
     per_term = [apply_term(sig, t) for t in spec.terms]
     if spec.aggregate == "min":
         normed = [p / t.max_points if t.max_points > 0 else np.zeros_like(p) for p, t in zip(per_term, spec.terms, strict=True)]
-        return 100.0 * np.min(np.vstack(normed), axis=0)
+        scaled: np.ndarray = 100.0 * np.min(np.vstack(normed), axis=0)
+        return scaled
     return np.sum(np.vstack(per_term), axis=0)
 
 
@@ -571,7 +572,8 @@ def isotonic_apply(knots: np.ndarray, values: np.ndarray, x: np.ndarray) -> np.n
     lo, hi = float(values.min()), float(values.max())
     if hi <= lo:
         return np.zeros_like(x)
-    return 100.0 * (mapped - lo) / (hi - lo)
+    scaled: np.ndarray = 100.0 * (mapped - lo) / (hi - lo)
+    return scaled
 
 
 def _rank(a: np.ndarray) -> np.ndarray:

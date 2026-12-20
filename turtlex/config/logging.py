@@ -87,7 +87,7 @@ class LastErrorCapture(logging.Handler):
         """
         try:
             message = record.getMessage()
-            if record.exc_info is not None and record.exc_info[1] is not None:
+            if record.exc_info and record.exc_info[1] is not None:
                 message = f"{message} {record.exc_info[1]}"
             self.last_message = message
         except Exception:
