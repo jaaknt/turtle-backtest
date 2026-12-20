@@ -536,7 +536,7 @@
         <div class="eyebrow">turtle-backtest &middot; Data Architecture Research</div>
         <h1>US Stocks Quarterly Revenue &amp; Market Cap API Analysis</h1>
         <p class="subtitle">
-          Evaluating free, low-cost (&le;$50/mo), and 1-month backfill strategies to add point-in-time quarterly Revenue and Market Cap to your PostgreSQL US equities backtester alongside your existing EODHD $19.99/mo OHLCV feed.
+          Evaluating free, low-cost (&le;$50/mo), and one-time backfill strategies to add point-in-time quarterly Revenue and Market Cap to your PostgreSQL US equities backtester alongside your existing EODHD $19.99/mo OHLCV feed.
         </p>
       </div>
       <div class="actions">
@@ -549,7 +549,7 @@
     <section class="constraints-bar">
       <div class="constraint-pill">
         <div class="label">Existing Stack</div>
-        <div class="val">EODHD $19.99/mo (OHLCV + Delisted) &middot; Postgres + Polars</div>
+        <div class="val">EODHD $19.99/mo (OHLCV, active tickers only) &middot; Postgres + Polars</div>
       </div>
       <div class="constraint-pill">
         <div class="label">Target Metrics</div>
@@ -561,7 +561,7 @@
       </div>
       <div class="constraint-pill">
         <div class="label">Budget Ceiling</div>
-        <div class="val">&le; $50/mo extra (or 1-month backfill + free/rare refresh)</div>
+        <div class="val">&le; $50/mo extra (or one-time backfill + free/rare refresh)</div>
       </div>
     </section>
 
@@ -571,6 +571,7 @@
         <div>
           <h2>Executive Verdict &mdash; Top 4 Strategies</h2>
           <p class="section-desc">Key insight: Because <code>turtle.daily_bars</code> already stores unadjusted <code>close</code> from EODHD, you can get Market Cap either directly OR via <code>unadjusted_close &times; raw_shares_outstanding</code>.</p>
+          <p class="section-desc"><strong>Prerequisite:</strong> the database holds no delisted tickers today: every <code>turtle.ticker</code> row is active, and TWTR, ATVI, SIVB and FRC have no bars (local mirror, checked 2026-12-20). Load delisted prices from EODHD first; until then, delisted fundamentals from any provider cannot reduce survivorship bias.</p>
         </div>
       </div>
 
@@ -581,23 +582,22 @@
           <div class="price-tag">$19&ndash;$39 <span>/ mo (5yr / 10yr / 28yr)</span></div>
           <p>Purpose-built for survivorship-bias-free US quant backtesting. Beats every API under $50/mo on quality, speed, and PIT accuracy.</p>
           <ul class="mini-list">
-            <li><strong>16,000+ US tickers</strong> (~10,000+ delisted) + ADRs</li>
+            <li><strong>~18,000 active + delisted US companies</strong>; no quarterly data for foreign companies</li>
             <li>True PIT <code>ARQ</code> (filing date indexed), standalone Q1&ndash;Q4 revenue</li>
-            <li>Direct <strong>Market Cap</strong> + clean split-handled share counts</li>
+            <li>Direct <strong>Market Cap</strong> (use it as is; do not multiply <code>sharesbas</code> by raw <code>close</code>)</li>
             <li>Single bulk ZIP/CSV download (&lt;5 min backfill)</li>
           </ul>
         </article>
 
         <article class="card">
           <span class="badge badge-purple">Best Ultra-Low-Cost Strategy</span>
-          <h3>1-Month Sharadar Backfill + SEC EDGAR</h3>
-          <div class="price-tag">$39 once <span>then $0/mo (or $39/yr refresh)</span></div>
-          <p>Subscribe 1 month to Sharadar Full History ($39) to bulk-load 28 years of clean active + delisted history, then track new quarters via free SEC EDGAR or annual $39 refresh.</p>
+          <h3>1 Paid Year of Sharadar, Then SEC EDGAR</h3>
+          <div class="price-tag">$199&ndash;$399 once <span>then $0/mo</span></div>
+          <p>Pay for one annual plan (5yr $199 / 10yr $299 / full $399), download the history, then track new quarters via free SEC EDGAR. The 2010&ndash;2015 studies need the full-history plan.</p>
           <ul class="mini-list">
-            <li>Solves historical delisted &amp; Q4 math cleanly upfront</li>
-            <li>Zero monthly burn after initial load</li>
-            <li>12-month cost: <strong>$39 total</strong> vs $468 recurring</li>
-            <li><em>Note ToS:</em> the license requires deleting all Sharadar data, including derived datasets, within 30 days of the subscription ending, so a kept snapshot is not allowed</li>
+            <li>The license lets you keep the downloaded data after an annual plan or 12 paid months (<a href="https://sharadar.com/terms">sharadar.com/terms</a>)</li>
+            <li><strong>A single $39 month does not qualify:</strong> that data must be deleted within 30 days of cancelling</li>
+            <li>Solves Q4 math and delisted fundamentals upfront for US companies</li>
           </ul>
         </article>
 
@@ -610,14 +610,14 @@
             <li>15+ years (since ~2009), includes delisted domestic filers</li>
             <li>True PIT <code>filed</code> date on every XBRL fact</li>
             <li>No API rate limits when reading bulk ZIP locally</li>
-            <li><strong>Trade-off:</strong> 2&ndash;4 days engineering (Q4 math, tag drift, ADRs)</li>
+            <li><strong>Trade-off:</strong> 2&ndash;4 days for active, single-class US filers (Q4 math, tag drift); multi-class and delisted mapping are extra</li>
           </ul>
         </article>
 
         <article class="card">
           <span class="badge badge-amber">Lowest Code Effort &middot; 1-Month Option</span>
           <h3>EODHD Fundamentals (1-Month Burst)</h3>
-          <div class="price-tag">$59.99 <span>one-time (over $50 if recurring)</span></div>
+          <div class="price-tag">59.99 <span>one-time (listed in EUR; over budget if recurring)</span></div>
           <p>Zero ticker-mapping headaches: uses exact <code>turtle.ticker</code> codes (active + delisted post-2018) and extends your existing <code>EodhdApiClient</code>.</p>
           <ul class="mini-list">
             <li>100k calls/day &divide; 10/ticker = <strong>10k tickers/day</strong> (2&ndash;3d backfill)</li>
@@ -633,7 +633,7 @@
       <div class="section-header">
         <div>
           <h2>Interactive Provider Comparison Matrix</h2>
-          <p class="section-desc">Filter by your constraints or click any column header to sort. All pricing verified against current 2025/2026 personal tiers.</p>
+          <p class="section-desc">Filter by your constraints or click any column header to sort. Sharadar and EODHD re-checked on their own sites 2026-12-20; the other providers were not, and sources conflict on FMP prices.</p>
         </div>
       </div>
 
@@ -642,7 +642,7 @@
           <span class="control-label">Billing View:</span>
           <div class="pill-toggle" id="billingMode">
             <button class="active" data-mode="monthly">Monthly Cost</button>
-            <button data-mode="onetime">1-Month Backfill</button>
+            <button data-mode="onetime">One-Time Backfill</button>
             <button data-mode="annual">1-Year Total</button>
           </div>
         </div>
@@ -686,7 +686,7 @@
       <div class="section-header">
         <div>
           <h2>12-Month Total Cost Comparison (Incremental to EODHD $19.99/mo)</h2>
-          <p class="section-desc">Compare pure recurring subscriptions vs periodic 1-month backfill strategies for personal backtesting + quarterly refresh.</p>
+          <p class="section-desc">Compare pure recurring subscriptions vs one-time backfill strategies for personal backtesting + quarterly refresh.</p>
         </div>
       </div>
       <div class="card">
@@ -729,12 +729,12 @@
               <li><strong>Pricing (Personal):</strong> 5yr = <strong>$19/mo</strong> ($199/yr) &middot; 10yr = <strong>$29/mo</strong> ($299/yr) &middot; Full since 1998 = <strong>$39/mo</strong> ($399/yr).</li>
               <li><strong>Dimensions included:</strong> <code>ARQ</code> (As-Reported Quarterly, true PIT), <code>MRQ</code> (Most-Recent Restated Quarterly), <code>ART</code>/<code>MRT</code> (TTM). Use <code>ARQ</code> for backtesting!</li>
               <li><strong>Target Fields:</strong> <code>revenue</code> (standalone Q1&ndash;Q4 already computed!), <code>marketcap</code> (pre-computed!), <code>sharesbas</code>, <code>shareswa</code>, <code>sharefactor</code>, <code>datekey</code> (actual SEC filing date), <code>reportperiod</code> (fiscal quarter end), <code>calendardate</code> (normalized quarter).</li>
-              <li><strong>Coverage:</strong> ~16,000+ US companies (~10,000+ delisted) + ADRs, with CIK and CUSIP in <code>SHARADAR/TICKERS</code> for clean joining against <code>turtle.ticker</code>.</li>
+              <li><strong>Coverage:</strong> ~18,000 active and delisted US companies (<a href="https://sharadar.com/docs/fundamentals">docs</a>). Quarterly dimensions are &ldquo;unavailable for foreign companies&rdquo;, so expect no <code>ARQ</code> rows for ADRs and other foreign filers; up to 14% of our &ge;$1.5B companies (331 of 2,295) have a non-US ISIN. Includes CIK and CUSIP in <code>SHARADAR/TICKERS</code> for clean joining against <code>turtle.ticker</code>.</li>
               <li><strong>Backfill speed:</strong> 1 single ZIP/CSV export via <code>nasdaqdatalink.export_table('SHARADAR/SF1')</code>. Entire 28-year dataset loads into Postgres in &lt;5 minutes via Polars + <code>COPY</code>.</li>
             </ul>
             <div class="callout callout-amber">
-              <strong>1-Month Backfill &amp; ToS Reality Check</strong>
-              Sharadar&rsquo;s personal license grants API/download access during an active subscription and strictly prohibits redistribution or commercial use. Within 30 days of termination you must delete every copy of the data from all computers you own or operate, including downloads, caches, extracts and derived datasets (for example a <code>quarterly_fundamentals</code> table or market cap computed from Sharadar shares). Cancelling stops billing but refunds nothing. A 1-month download kept after cancelling is therefore not permitted: keep the subscription active for as long as the data is used, or use SEC EDGAR (public domain) for data you keep. Source: <a href="https://sharadar.com/terms">sharadar.com/terms</a>; check the Nasdaq Data Link terms if subscribing there.
+              <strong>What You May Keep After Cancelling</strong>
+              The personal license prohibits redistribution and professional use. By default, every copy of the data, including extracts and rescaled or reformatted copies, must be deleted within 30 days of termination. <strong>Exception:</strong> after a paid annual plan or 12 paid monthly periods you may keep the downloaded data, limited to the tables and history of that plan. Derived works that cannot be used to reconstruct the data (backtest results, signals, statistics) may be kept either way. Cancelling stops billing but refunds nothing. Source: <a href="https://sharadar.com/terms">sharadar.com/terms</a>, read 2026-12-20; check the Nasdaq Data Link terms if subscribing there.
             </div>
           </div>
 
@@ -768,7 +768,7 @@ df = pl.read_csv("sf1_arq.csv")
             </div>
             <div class="callout callout-green">
               <strong>Why it pairs so well with EODHD</strong>
-              Keep EODHD $19.99/mo for daily OHLCV (including delisted prices). Join Sharadar tickers to <code>turtle.ticker</code> via ticker symbol + active date range (or CUSIP/ISIN where available), giving you daily bars + exact quarterly PIT revenue &amp; market cap across 20+ years.
+              Keep EODHD $19.99/mo for daily OHLCV, and load its delisted tickers first: <code>turtlex/client/eodhd.py</code> does not request them today. Join Sharadar tickers to <code>turtle.ticker</code> via ticker symbol + active date range (or CUSIP/ISIN where available), giving you daily bars + exact quarterly PIT revenue &amp; market cap for US companies across 20+ years.
             </div>
           </div>
         </div>
@@ -782,16 +782,17 @@ df = pl.read_csv("sf1_arq.csv")
             <p>Official US SEC XBRL data is completely free, public domain (zero licensing restrictions on caching or long-term storage), updated nightly, and carries exact <code>filed</code> dates.</p>
             <ul class="mini-list">
               <li><strong>Bulk Archive:</strong> <code>https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip</code> (~1.5&ndash;2 GB). Contains one JSON per CIK for all XBRL filers since ~2009 (15+ years), including delisted domestic companies.</li>
-              <li><strong>Ticker Mapping:</strong> <code>https://www.sec.gov/files/company_tickers.json</code> maps active tickers to CIK. For delisted/renamed tickers, pair with SEC <code>submissions.zip</code> (which stores historical tickers per CIK!).</li>
+              <li><strong>Ticker Mapping:</strong> <code>https://www.sec.gov/files/company_tickers.json</code> maps active tickers to CIK. For delisted/renamed tickers, pair with SEC <code>submissions.zip</code> (former company names; it is not confirmed to hold historical tickers, so plan on matching delisted companies by name and date).</li>
               <li><strong>Revenue Tags (priority fallback):</strong> <code>RevenueFromContractWithCustomerExcludingAssessedTax</code> &rarr; <code>Revenues</code> &rarr; <code>SalesRevenueNet</code> &rarr; <code>RevenueFromContractWithCustomerIncludingAssessedTax</code> &rarr; bank/insurer tags (<code>InterestAndDividendIncomeOperating</code>, <code>RevenuesNetOfInterestExpense</code>).</li>
               <li><strong>Q4 Derivation Required:</strong> Companies file 10-Q for Q1/Q2/Q3 (both 3-month standalone and 6/9-month YTD frames) and 10-K for full-year FY. You must filter by duration (~80&ndash;100 days for Q1&ndash;Q3) and derive <code>Q4 = FY - (Q1 + Q2 + Q3)</code>.</li>
               <li><strong>Market Cap Derivation:</strong> Pull <code>dei:EntityCommonStockSharesOutstanding</code> (exact share count on filing cover page, unadjusted) &times; your existing <code>turtle.daily_bars.close</code> (unadjusted!).</li>
             </ul>
             <div class="callout callout-amber">
-              <strong>Coverage Gaps &amp; Engineering Cost (2&ndash;4 Days)</strong>
+              <strong>Coverage Gaps &amp; Engineering Cost (2&ndash;4 Days for the Simple Cases)</strong>
               1) <strong>Foreign ADRs (20-F/6-K):</strong> Foreign private issuers often file quarterly updates as non-XBRL 6-K HTML/PDFs, so quarterly revenue is missing or annual-only in XBRL.<br />
-              2) <strong>Multi-class stocks:</strong> Companies like GOOG/GOOGL or BRK.A/BRK.B report share counts per class; cover-page shares must be summed across classes or mapped carefully.<br />
-              3) <strong>Financials / REITs:</strong> Banks report net interest income + non-interest income rather than standard <code>Revenues</code>.
+              2) <strong>Multi-class stocks:</strong> Companies like GOOG/GOOGL or BRK.A/BRK.B report share counts per class. The SEC XBRL APIs only include facts that &ldquo;apply to the entire filing entity&rdquo;, so per-class counts are probably missing from <code>companyfacts</code> and need the filings themselves.<br />
+              3) <strong>Financials / REITs:</strong> Banks report net interest income + non-interest income rather than standard <code>Revenues</code>.<br />
+              4) <strong>Repeated facts:</strong> later filings repeat prior-year quarters as comparatives, so keep only the first filing of each period.
             </div>
           </div>
 
@@ -827,7 +828,11 @@ def extract_standalone_quarters(facts_json: dict):
                     "days": days, "val": item["val"],
                     "filed": item["filed"], "form": item["form"],
                 })
-    return rows
+    # Later filings repeat prior-year quarters: keep the first filing of each period (True PIT)
+    first = {}
+    for row in sorted(rows, key=lambda r: r["filed"]):
+        first.setdefault((row["tag"], row["start"], row["end"]), row)
+    return list(first.values())
 
 # Market Cap on filing/quarter date:
 #   market_cap = raw_shares_outstanding * daily_bars.close  # UNADJUSTED close!</pre>
@@ -844,12 +849,12 @@ def extract_standalone_quarters(facts_json: dict):
       <div class="tab-panel" id="tab-eodhd">
         <div class="deep-grid">
           <div class="card">
-            <h3>EODHD Fundamentals Data Feed ($59.99/mo or 1-Month Burst)</h3>
-            <p>Since your codebase already has <code>EodhdApiClient</code>, <code>turtle.ticker</code>, and delisted EODHD symbols, upgrading EODHD for 1 month (or switching) has the lowest integration friction.</p>
+            <h3>EODHD Fundamentals Data Feed (59.99/mo in EUR, or 1-Month Burst)</h3>
+            <p>Since your codebase already has <code>EodhdApiClient</code> and <code>turtle.ticker</code>, upgrading EODHD for 1 month (or switching) has the lowest integration friction.</p>
             <ul class="mini-list">
-              <li><strong>Pricing:</strong> Fundamentals Data Feed = <strong>$59.99/mo</strong> (no EOD included &mdash; pair with your $19.99 plan for 1 month = $59.99 extra, or upgrade to All-in-One at $99.99/mo = +$80/mo).</li>
+              <li><strong>Pricing:</strong> Fundamentals Data Feed = <strong>59.99/mo</strong>, listed in EUR on the pricing page (no EOD included &mdash; pair with your $19.99 plan for 1 month, or upgrade to All-in-One at 99.99/mo, also EUR).</li>
               <li><strong>Quarterly Revenue:</strong> <code>GET /api/fundamentals/{TICKER}.US?filter=Financials::Income_Statement::quarterly</code> &rarr; returns <code>totalRevenue</code>, <code>date</code> (period end), and <code>filing_date</code> (PIT!).</li>
-              <li><strong>Shares Outstanding:</strong> <code>filter=outstandingShares::quarterly</code> goes back to ~2005 for US equities. Multiply by your existing <code>turtle.daily_bars.close</code> (verify split-adjusted vs raw on a test set like AAPL/NVDA!).</li>
+              <li><strong>Shares Outstanding:</strong> <code>filter=outstandingShares::quarterly</code> goes back to ~2005 for major US equities; smaller companies get only about 20 quarters of fundamentals. Multiply by your existing <code>turtle.daily_bars.close</code> (verify split-adjusted vs raw on a test set like AAPL/NVDA!).</li>
               <li><strong>Backfill Speed:</strong> Each fundamentals call costs <strong>10 API units</strong> out of 100,000/day = <strong>10,000 tickers/day</strong>. Your full US active + delisted universe (~15k&ndash;25k symbols) completes in <strong>2&ndash;3 days</strong>.</li>
             </ul>
             <div class="callout callout-amber">
@@ -876,12 +881,12 @@ GET https://eodhd.com/api/fundamentals/AAPL.US
 # Key fields returned per quarter:
 #   Income_Statement.quarterly[date].totalRevenue
 #   Income_Statement.quarterly[date].filing_date
-#   outstandingShares.quarterly[idx].shares   (raw)
+#   outstandingShares.quarterly[idx].shares   (docs do not say raw or split-adjusted)
 #   outstandingShares.quarterly[idx].sharesMln</pre>
             </div>
             <div class="callout callout-blue">
               <strong>Verdict vs Sharadar</strong>
-              If you run backtests only from <strong>2019&ndash;2026</strong> and want the absolute fastest 1-month integration using your existing EODHD ticker codes, EODHD ($59.99 one-time) is very smooth. For <strong>2010&ndash;2026</strong> (matching your <code>2010-2015</code> / <code>2016-2020</code> studies in <code>docs/research/</code>), <strong>Sharadar SF1 ($39)</strong> is both cheaper AND far deeper on pre-2018 delisted tickers.
+              If you run backtests only from <strong>2019&ndash;2026</strong> and want the absolute fastest 1-month integration using your existing EODHD ticker codes, EODHD (59.99 EUR one-time) is very smooth; its terms do not say whether data may be kept after cancelling, so ask first. For <strong>2010&ndash;2026</strong> (matching your <code>2010-2015</code> / <code>2016-2020</code> studies in <code>docs/research/</code>), <strong>Sharadar SF1 Full ($399 for a year, data kept)</strong> costs more but is far deeper on pre-2018 delisted tickers.
             </div>
           </div>
         </div>
@@ -908,7 +913,7 @@ GET https://eodhd.com/api/fundamentals/AAPL.US
             <p>Super easy Python bulk CSV library (<code>simfin</code>) covering ~5,000 US stocks including delisted.</p>
             <ul class="mini-list">
               <li><strong>Catch 1:</strong> Free tier ($0, 5yr) has a <strong>1-year data lag</strong> &mdash; misses the most recent 4 quarters!</li>
-              <li><strong>Catch 2:</strong> As-reported PIT bulk files require Basic ($35/mo billed annually = $420 upfront), which costs more than Sharadar SF1 Full ($399/yr) with fewer tickers (~5k vs ~16k).</li>
+              <li><strong>Catch 2:</strong> As-reported PIT bulk files require Basic ($35/mo billed annually = $420 upfront), which costs more than Sharadar SF1 Full ($399/yr) with fewer tickers (~5k vs ~18k).</li>
             </ul>
           </article>
 
@@ -954,7 +959,7 @@ GET https://eodhd.com/api/fundamentals/AAPL.US
     fiscal_quarter        SMALLINT    NOT NULL CHECK (fiscal_quarter BETWEEN 1 AND 4),
     currency              TEXT        NOT NULL DEFAULT 'USD',
     revenue               BIGINT,                -- Standalone quarter revenue (NOT YTD)
-    shares_outstanding    BIGINT,                -- Raw unadjusted shares (for close * shares)
+    shares_outstanding    BIGINT,                -- Raw unadjusted shares only; NULL for Sharadar
     market_cap            BIGINT,                -- Direct (Sharadar) or derived (unadj close * raw shares)
     is_derived_q4         BOOLEAN     NOT NULL DEFAULT FALSE,
     is_derived_market_cap BOOLEAN     NOT NULL DEFAULT FALSE,
@@ -967,6 +972,10 @@ GET https://eodhd.com/api/fundamentals/AAPL.US
 -- "Latest filing known strictly BEFORE or ON signal_date"
 CREATE INDEX idx_qf_symbol_filing
     ON turtle.quarterly_fundamentals (symbol, filing_date DESC);</pre>
+          </div>
+          <div class="callout callout-amber">
+            <strong>Split Trap: Do Not Load <code>sharesbas</code> into <code>shares_outstanding</code></strong>
+            Sharadar&rsquo;s <code>sharesbas</code> appears to be split-adjusted (confirm on NVDA around its June 2024 10:1 split), while <code>daily_bars.close</code> is raw. Multiplying them overstates market cap before a forward split. For Sharadar rows, load its own <code>marketcap</code> and leave <code>shares_outstanding</code> NULL.
           </div>
           <div class="callout callout-green">
             <strong>Zero Look-Ahead Bias Join Pattern (Polars <code>join_asof</code>)</strong>
@@ -989,7 +998,7 @@ CREATE INDEX idx_qf_symbol_filing
 
     <footer>
       <span>Generated for <strong>turtle-backtest</strong> &middot; Standalone single-file HTML artifact (no external dependencies)</span>
-      <span>Verify provider checkout terms before subscribing; pricing reflects current 2025&ndash;2026 personal tiers.</span>
+      <span>Verify provider checkout terms before subscribing; prices last reviewed 2026-12-20 for Sharadar and EODHD only.</span>
     </footer>
   </div>
 
@@ -999,41 +1008,43 @@ CREATE INDEX idx_qf_symbol_filing
         name: "Sharadar SF1 (5yr)",
         sub: "Nasdaq Data Link &middot; Personal",
         monthly: 19,
-        onetime: 19,
+        onetime: 199,
+        onetimeNote: "Annual plan, data kept",
         annual: 199,
         historyNum: 5,
         historyLabel: "5 years",
-        revenue: "Direct Q1&ndash;Q4 (ARQ + MRQ)",
-        mcap: "Direct + Shares &times; Close",
+        revenue: "Direct Q1&ndash;Q4 (US companies only)",
+        mcap: "Direct (marketcap)",
         delisted: true,
-        delistedLabel: "Yes (~10k+ delisted)",
+        delistedLabel: "Yes",
         pit: true,
         pitLabel: "Gold (ARQ datekey)",
         bulk: true,
         bulkLabel: "Single ZIP (<5 min)",
         effortNum: 1,
         effortLabel: "Low (0.5&ndash;1d)",
-        catch: "Best &le;$20/mo PIT choice; data must be deleted within 30 days of cancelling."
+        catch: "Best &le;$20/mo PIT choice; monthly data must be deleted on cancelling, an annual plan lets you keep it."
       },
       {
         name: "Sharadar SF1 (Full 28yr)",
         sub: "Nasdaq Data Link &middot; Personal",
         monthly: 39,
-        onetime: 39,
+        onetime: 399,
+        onetimeNote: "Annual plan, data kept",
         annual: 399,
         historyNum: 28,
         historyLabel: "28 yrs (1998+)",
-        revenue: "Direct Q1&ndash;Q4 (ARQ + MRQ)",
-        mcap: "Direct + Shares &times; Close",
+        revenue: "Direct Q1&ndash;Q4 (US companies only)",
+        mcap: "Direct (marketcap)",
         delisted: true,
-        delistedLabel: "Yes (~10k+ delisted)",
+        delistedLabel: "Yes (from 1998)",
         pit: true,
         pitLabel: "Gold (ARQ datekey)",
         bulk: true,
         bulkLabel: "Single ZIP (<5 min)",
         effortNum: 1,
         effortLabel: "Low (0.5&ndash;1d)",
-        catch: "Top overall pick &le;$50/mo &amp; ideal $39 1-month backfill."
+        catch: "Top overall pick; pay the $399 annual plan to keep the data. No quarterly data for foreign companies."
       },
       {
         name: "SEC EDGAR + EODHD Close",
@@ -1052,8 +1063,8 @@ CREATE INDEX idx_qf_symbol_filing
         bulk: true,
         bulkLabel: "1.5 GB ZIP (~20 min)",
         effortNum: 3,
-        effortLabel: "High (2&ndash;4d)",
-        catch: "$0 forever, public domain; ADRs/6-K gaps &amp; XBRL parsing work."
+        effortLabel: "High (2&ndash;4d+)",
+        catch: "$0 forever, public domain; gaps for ADRs, multi-class shares and delisted ticker mapping."
       },
       {
         name: "EODHD Fundamentals Feed",
@@ -1292,15 +1303,15 @@ CREATE INDEX idx_qf_symbol_filing
       },
       {
         title: "4. Multi-Class Shares (GOOG/GOOGL, BRK.A/BRK.B, META)",
-        body: "SEC cover pages often list shares per share class separately. If you multiply GOOGL's price by Class A shares alone, you understate Alphabet's Market Cap by ~50%. Sharadar's <code>marketcap</code> handles multi-class totals automatically; SEC DIY pipelines must sum all economic share classes per CIK."
+        body: "SEC cover pages often list shares per share class separately. If you multiply GOOGL's price by Class A shares alone, you understate Alphabet's Market Cap by ~50%. Sharadar's <code>marketcap</code> handles multi-class totals automatically; SEC DIY pipelines must sum all economic share classes per CIK, but per-class counts are probably missing from <code>companyfacts</code>."
       },
       {
         title: "5. Ticker Reuse &amp; Delisted Symbol Mapping",
-        body: "EODHD covers delisted tickers, but tickers get recycled over 10&ndash;20 years (e.g., <code>FB</code>, <code>SUN</code>, <code>C</code>). When joining external fundamentals (Sharadar/SEC) to <code>turtle.daily_bars</code>, match on ticker + active date window (or CUSIP/CIK) rather than ticker string alone."
+        body: "EODHD offers delisted tickers (not loaded here yet), but tickers get recycled over 10&ndash;20 years (e.g., <code>FB</code>, <code>SUN</code>, <code>C</code>). When joining external fundamentals (Sharadar/SEC) to <code>turtle.daily_bars</code>, match on ticker + active date window (or CUSIP/CIK) rather than ticker string alone."
       },
       {
         title: "6. Foreign Private Issuers / ADRs (20-F &amp; 6-K)",
-        body: "Non-US companies listed on NYSE/NASDAQ (e.g., BABA, TSM, NVO, SHOP) file 20-F/6-K instead of 10-K/10-Q, often reporting in CNY/TWD/DKK/CAD and omitting quarterly XBRL. Convert non-USD revenue using FX rates (or flag currency) and expect sparse SEC XBRL quarterly coverage for ADRs compared to Sharadar/EODHD."
+        body: "Non-US companies listed on NYSE/NASDAQ (e.g., BABA, TSM, NVO, SHOP) file 20-F/6-K instead of 10-K/10-Q, often reporting in CNY/TWD/DKK/CAD and omitting quarterly XBRL. Convert non-USD revenue using FX rates (or flag currency) and expect sparse SEC XBRL quarterly coverage for ADRs. Sharadar has no quarterly data for foreign companies either; check EODHD coverage on a sample."
       },
       {
         title: "7. Restatements &amp; Calendar Alignment",
@@ -1328,7 +1339,7 @@ CREATE INDEX idx_qf_symbol_filing
         return { main: `$${val}/mo`, sub: `$${p.annual}/yr if annual` };
       }
       if (billingMode === "onetime") {
-        const note = p.onetime > p.monthly ? "Min billing cycle" : "1-month backfill";
+        const note = p.onetimeNote ? p.onetimeNote : p.onetime > p.monthly ? "Min billing cycle" : "1-month backfill";
         return { main: `$${val} once`, sub: note };
       }
       return { main: `$${val}/yr`, sub: `~$${Math.round(val / 12)}/mo eff.` };
@@ -1402,22 +1413,22 @@ CREATE INDEX idx_qf_symbol_filing
         {
           title: "1. SEC EDGAR + EODHD Close (DIY)",
           num: "$0 / yr",
-          note: "Public domain, 15+ yrs, true PIT. Pay with 2&ndash;4 days Python work (Q4 math, ADRs, multi-class)."
+          note: "Public domain, 15+ yrs, true PIT. Pay with 2&ndash;4 days Python work, plus multi-class and delisted mapping."
         },
         {
-          title: `2. Sharadar SF1 (${horizon === 25 ? "Full" : horizon + "yr"}) — 1-Mo Backfill + Annual Refresh`,
-          num: `$${shPrice} / yr`,
-          note: `1-month bulk export once/year ($${shPrice}) or pair with $0 SEC EDGAR between refreshes. Cleanest ROI.`
+          title: `2. Sharadar SF1 (${horizon === 25 ? "Full" : horizon + "yr"}) — One Paid Year, Data Kept`,
+          num: `$${shAnnual} once`,
+          note: `One annual plan, then $0 SEC EDGAR for new quarters. A single $${shPrice} month does not allow keeping the data.`
         },
         {
           title: `3. Sharadar SF1 (${horizon === 25 ? "Full" : horizon + "yr"}) — Always-On`,
           num: `$${shAnnual} / yr`,
-          note: `$${shPrice}/mo recurring (or $${shAnnual}/yr annual). Daily updates, full PIT &amp; 10k+ delisted, zero XBRL headaches.`
+          note: `$${shPrice}/mo recurring (or $${shAnnual}/yr annual). Daily updates, full PIT &amp; delisted US companies, zero XBRL headaches.`
         },
         {
           title: "4. EODHD Fundamentals — 1-Mo Burst",
-          num: "$60 once",
-          note: "Matches turtle.ticker 1:1. Great for 2018&ndash;2026; weaker pre-2018 delisted than Sharadar ($39)."
+          num: "€60 once",
+          note: "Matches turtle.ticker 1:1. Great for 2018&ndash;2026; weaker pre-2018 delisted than Sharadar."
         },
         {
           title: `5. FMP (${horizon === 5 ? "Starter" : "Premium"}) — Always-On`,
