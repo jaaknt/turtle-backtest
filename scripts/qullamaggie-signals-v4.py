@@ -50,7 +50,9 @@ turtlex/strategy/ranking/qullamaggie.py
 
 import time
 from bisect import bisect_left
+from collections.abc import Mapping
 from datetime import date, timedelta
+from typing import NamedTuple
 
 import numpy as np
 import polars as pl
@@ -189,7 +191,7 @@ def holding_signal(signals: pl.DataFrame, symbol: str, entry_date: date) -> tupl
     Returns:
         tuple[date, int] | None: (signal date, 0-100 score), or None when no signal precedes the
             buy within the lookback window. A symbol outside the universe `qm.load_bars` selects
-            returns None unless `main` added its below-market-cap signals to `signals`
+            returns None unless `report_holdings` added its below-market-cap signals to `signals`
     """
     window = (
         signals.filter(
@@ -297,6 +299,216 @@ def add_report_columns(df: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+class SignalOutcome(NamedTuple):
+    """How one signal has done from its entry date to its symbol's latest bar, on raw closes."""
+
+    last_date: date
+    curr: float
+    change_pct: float
+    mdd: float
+    max_day_chg: float
+
+
+def load_price_history(df: pl.DataFrame) -> dict[str, tuple[list[date], list[float]]]:
+    """Each symbol's bar dates and raw closes, oldest first.
+
+    Args:
+        df: Bar frame with symbol, date and raw_close columns
+
+    Returns:
+        dict[str, tuple[list[date], list[float]]]: symbol -> (dates, raw closes), index-aligned
+    """
+    history: dict[str, tuple[list[date], list[float]]] = {}
+    for (sym,), grp in df.select("symbol", "date", "raw_close").group_by(["symbol"], maintain_order=False):
+        g = grp.sort("date")
+        history[sym] = (g["date"].to_list(), g["raw_close"].to_list())
+    return history
+
+
+def evaluate_signal(entry_date: date, entry: float, dates: list[date], closes: list[float]) -> SignalOutcome:
+    """Mark one signal to its symbol's latest raw close.
+
+    Args:
+        entry_date: Signal date
+        entry: Raw close on the signal date
+        dates: The symbol's bar dates, oldest first
+        closes: Raw closes aligned with `dates`
+
+    Returns:
+        SignalOutcome: Change %, max drawdown and largest single-day move since entry
+    """
+    window = np.array(closes[bisect_left(dates, entry_date) :])
+    running_max = np.maximum.accumulate(window)
+    return SignalOutcome(
+        last_date=dates[-1],
+        curr=closes[-1],
+        change_pct=(closes[-1] / entry - 1.0) * 100 if entry else float("nan"),
+        mdd=float((1.0 - window / running_max).max()),
+        max_day_chg=float(np.abs(window[1:] / window[:-1] - 1.0).max()) if len(window) > 1 else 0.0,
+    )
+
+
+def format_signal_row(row: dict, outcome: SignalOutcome, sector: str | None) -> str:
+    """Render one line of the signal table.
+
+    Args:
+        row: Signal row with its indicators and ranking
+        outcome: The signal's result so far
+        sector: The ticker's sector, None when unknown
+
+    Returns:
+        str: The fixed-width table line
+    """
+    return (
+        f"{str(row['date']):<11}│ {row['symbol']:<7}│ {sector or '--':<23}│ {row['pct_vs_sma50'] * 100:>+9.1f}% │ "
+        f"{row['adr_pct'] * 100:>5.1f}% │ {row['adr_pct_change']:>7.2f} │ "
+        f"{row['vol_dry_up_ratio']:>7.2f} │ {row['rsi14']:>6.1f} │ {row['tight_range_ratio'] * 100:>5.1f}% │ "
+        f"{row['roc_252d'] * 100:>+7.1f}% │ {str(outcome.last_date):>11} │ "
+        f"{row['ranking']:>7} │ {row['raw_close']:>8.2f} │ {outcome.curr:>10.2f} │ {outcome.change_pct:>+8.1f}%"
+    )
+
+
+def format_excluded(excluded: list[tuple[dict, SignalOutcome]]) -> str:
+    """Render the signals left out for a suspicious single-day move.
+
+    Args:
+        excluded: The excluded signal rows with their outcomes
+
+    Returns:
+        str: The rendered section, or a single line when nothing was excluded
+    """
+    if not excluded:
+        return "No signals excluded as suspicious."
+    lines = [
+        f"=== Excluded as suspicious data — single-day |Δraw_close| > {SUSPICIOUS_DAY_MOVE * 100:.0f}% "
+        f"between entry and latest available date (N={len(excluded)}) ===\n"
+    ]
+    for row, outcome in excluded:
+        lines.append(
+            f"  {row['date']} {row['symbol']:<7} max 1-day move {outcome.max_day_chg * 100:.1f}% "
+            "— likely a data anomaly or delisting/halt-type event, not organic price action"
+        )
+    return "\n".join(lines)
+
+
+def report_signals(
+    kept: list[tuple[dict, SignalOutcome]], excluded: list[tuple[dict, SignalOutcome]], sectors: Mapping[str, str | None]
+) -> None:
+    """Print the gated signal table, its summary line and the excluded signals.
+
+    Args:
+        kept: Every non-suspicious signal with its outcome, gated or not
+        excluded: Signals dropped for a suspicious single-day move
+        sectors: Sector per ticker
+    """
+    hdr = (
+        f"{'Date':<11}│ {'Symbol':<7}│ {'Sector':<23}│ {'%abv SMA50':>10} │ {'ADR%':>6} │ {'ADR_CHG':>7} │ "
+        f"{'VOL_DRY':>7} │ {'RSI14':>6} │ {'TR%':>6} │ {'ROC252%':>8} │ {'Last date':>11} │ "
+        f"{'Ranking':>7} │ {'Entry $':>8} │ {'Curr Price':>10} │ {'Change %':>9}"
+    )
+    sep = "─" * len(hdr)
+    rows = [format_signal_row(row, outcome, sectors.get(row["symbol"])) for row, outcome in kept if row["ranking"] >= qm.MIN_RANKING]
+    summary = f"{BASE_LABEL} signals at ranking >= {qm.MIN_RANKING}: {len(rows)}  |  Dropped below gate: {len(kept) - len(rows)}"
+    if excluded:
+        summary += f"  |  Excluded as suspicious: {len(excluded)}"
+
+    print(f"\n=== {BASE_LABEL} — Signal Report ===")
+    print(f"Run date: {run_timestamp()}  |  Period: {DISPLAY_START} – {DISPLAY_END}")
+    print("\n" + "\n".join([hdr, sep, *rows, sep, summary]))
+    print("\n" + format_excluded(excluded))
+
+
+def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
+    """Print the %abv SMA50 and Ranking cohort tables.
+
+    Both cover every non-suspicious signal, gated or not — see module docstring.
+
+    Args:
+        kept: Every non-suspicious signal with its outcome
+
+    Returns:
+        list[float]: Mean Change % of each non-empty %abv SMA50 cohort
+    """
+    cohort_returns: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
+    cohort_mdds: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
+    ranking_returns: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
+    ranking_mdds: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
+    for row, outcome in kept:
+        sma_label = cohort_label(row["pct_vs_sma50"] * 100, COHORTS)
+        cohort_returns[sma_label].append(outcome.change_pct)
+        cohort_mdds[sma_label].append(outcome.mdd)
+        ranking_label = cohort_label(float(row["ranking"]), RANKING_COHORTS)
+        ranking_returns[ranking_label].append(outcome.change_pct)
+        ranking_mdds[ranking_label].append(outcome.mdd)
+
+    cohort_output, cohort_means = build_cohort_table(COHORTS, cohort_returns, cohort_mdds)
+    print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price, ungated) ===")
+    print(cohort_output)
+
+    ranking_output, _ranking_means = build_cohort_table(RANKING_COHORTS, ranking_returns, ranking_mdds)
+    print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price, ungated) ===")
+    print(f"All s12 signals, including those below the ranking >= {qm.MIN_RANKING} gate, so the gate can be judged.")
+    print(ranking_output)
+    return cohort_means
+
+
+def report_holdings(
+    lightyear: LightyearQueryRepository,
+    bars_history: DailyBarsQueryRepository,
+    candidate_sig: pl.DataFrame,
+    bull_dates: set[date],
+    sectors: Mapping[str, str | None],
+) -> None:
+    """Print the open Lightyear positions with the signal each was most plausibly bought off.
+
+    Args:
+        lightyear: Repository for the Lightyear portfolio reads
+        bars_history: Repository for the bars of holdings outside the universe
+        candidate_sig: Ungated, ranked s12 signals over the whole candidate window
+        bull_dates: Dates on which the SPY regime allows entries
+        sectors: Sector per ticker
+    """
+    holdings = load_holdings(lightyear)
+    held = [h["symbol"] for h in holdings]
+    holding_sig = candidate_sig.filter(pl.col("symbol").is_in(held)).select("symbol", "date", "ranking")
+    # held stocks the universe dropped because today's market cap is under the floor
+    below_floor = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, symbols=held)
+    below_cap = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, below_floor)
+    outside = sorted(below_cap["symbol"].unique().to_list())
+    if outside:
+        below_cap_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(below_cap), bull_dates, CANDIDATE_START, BASE_SMA_T))
+        holding_sig = pl.concat([holding_sig, below_cap_sig.select("symbol", "date", "ranking")])
+    for h in holdings:
+        h["sector"] = sectors.get(h["symbol"])
+        match = holding_signal(holding_sig, h["symbol"], h["entry_date"])
+        h["signal_date"], h["ranking"] = match if match is not None else (None, None)
+    holdings_output = format_holdings_table(holdings)
+    print("\n=== Current investments (turtle.lightyear_transaction, marked to latest raw close) ===")
+    print(holdings_output)
+    if outside:
+        print(f"Below the ${qm.MIN_MARKET_CAP / 1e9:.1f}B market-cap floor today, scored outside the universe: {', '.join(outside)}")
+
+
+def report_benchmarks(bars_history: DailyBarsQueryRepository, cohort_means: list[float]) -> None:
+    """Print the mean of the cohort means against SPY and QQQ buy-and-hold.
+
+    Args:
+        bars_history: Repository for the benchmark bars
+        cohort_means: Mean Change % of each non-empty %abv SMA50 cohort
+    """
+    mean_of_means = float(np.mean(cohort_means)) if cohort_means else float("nan")
+    spy_ret, spy_start_d, spy_end_d = load_benchmark_return(bars_history, "SPY.US")
+    qqq_ret, qqq_start_d, qqq_end_d = load_benchmark_return(bars_history, "QQQ.US")
+    bench_lines = [
+        f"mean(Mean%) across cohorts:  {mean_of_means:>+7.1f}%",
+        f"SPY.US buy-and-hold:         {spy_ret:>+7.1f}%   ({spy_start_d} → {spy_end_d})",
+        f"QQQ.US buy-and-hold:         {qqq_ret:>+7.1f}%   ({qqq_start_d} → {qqq_end_d})",
+    ]
+    bench_output = "\n".join(bench_lines)
+    print(f"\n=== mean(Mean%) vs SPY/QQQ buy-and-hold, {DISPLAY_START} – {DISPLAY_END} ===")
+    print(bench_output)
+
+
 def main() -> None:
     setup_logging()
     run_start = time.perf_counter()
@@ -318,19 +530,6 @@ def main() -> None:
     print("Computing indicators …", flush=True)
     df = add_report_columns(qm.add_indicators(df))
 
-    latest_date: dict[str, date] = {}
-    latest_raw_close: dict[str, float] = {}
-    sym_dates: dict[str, list[date]] = {}
-    sym_raw_closes: dict[str, list[float]] = {}
-    for (sym,), grp in df.sort(["symbol", "date"]).group_by(["symbol"], maintain_order=False):
-        g = grp.sort("date")
-        d_list = g["date"].to_list()
-        c_list = [float(c) for c in g["raw_close"].to_list()]
-        sym_dates[sym] = d_list
-        sym_raw_closes[sym] = c_list
-        latest_date[sym] = d_list[-1]
-        latest_raw_close[sym] = c_list[-1]
-
     print(f"Generating signals for {BASE_LABEL} …", flush=True)
     # kept over the whole candidate window, not just the display one: a position bought early in
     # the display window was triggered by a signal that precedes it
@@ -341,123 +540,18 @@ def main() -> None:
     n_gated = int(base_sig.filter(pl.col("ranking") >= qm.MIN_RANKING).height)
     print(f"  {len(base_sig)} signals in display window, {n_gated} at ranking >= {qm.MIN_RANKING}", flush=True)
 
-    hdr = (
-        f"{'Date':<11}│ {'Symbol':<7}│ {'Sector':<23}│ {'%abv SMA50':>10} │ {'ADR%':>6} │ {'ADR_CHG':>7} │ "
-        f"{'VOL_DRY':>7} │ {'RSI14':>6} │ {'TR%':>6} │ {'ROC252%':>8} │ {'Last date':>11} │ "
-        f"{'Ranking':>7} │ {'Entry $':>8} │ {'Curr Price':>10} │ {'Change %':>9}"
-    )
-    sep = "─" * len(hdr)
-
-    lines: list[str] = [hdr, sep]
-    excluded_rows: list[dict] = []
-    cohort_returns: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
-    cohort_mdds: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
-    ranking_returns: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
-    ranking_mdds: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
-    shown = 0
-    n_below_gate = 0
-    for row in base_sig.iter_rows(named=True):
-        sym, d = row["symbol"], row["date"]
-        idx_entry = bisect_left(sym_dates[sym], d)
-        window = np.array(sym_raw_closes[sym][idx_entry:])
-        max_day_chg = float(np.abs(window[1:] / window[:-1] - 1.0).max()) if len(window) > 1 else 0.0
-        if max_day_chg > SUSPICIOUS_DAY_MOVE:
-            excluded_rows.append({**row, "max_day_chg": max_day_chg})
-            continue
-        entry = row["raw_close"]
-        curr = latest_raw_close.get(sym, float("nan"))
-        chg = (curr / entry - 1.0) * 100 if entry else float("nan")
-        ranking = row["ranking"]
-        sma_pct = row["pct_vs_sma50"] * 100
-        running_max = np.maximum.accumulate(window)
-        mdd = float((1.0 - window / running_max).max())
-        # cohort tables cover every non-suspicious signal, gated or not — see module docstring
-        cohort_returns[cohort_label(sma_pct, COHORTS)].append(chg)
-        cohort_mdds[cohort_label(sma_pct, COHORTS)].append(mdd)
-        ranking_returns[cohort_label(float(ranking), RANKING_COHORTS)].append(chg)
-        ranking_mdds[cohort_label(float(ranking), RANKING_COHORTS)].append(mdd)
-        if ranking < qm.MIN_RANKING:
-            n_below_gate += 1
-            continue
-        ld = latest_date.get(sym)
-        lines.append(
-            f"{str(d):<11}│ {sym:<7}│ {sectors.get(sym) or '--':<23}│ {sma_pct:>+9.1f}% │ "
-            f"{row['adr_pct'] * 100:>5.1f}% │ {row['adr_pct_change']:>7.2f} │ "
-            f"{row['vol_dry_up_ratio']:>7.2f} │ {row['rsi14']:>6.1f} │ {row['tight_range_ratio'] * 100:>5.1f}% │ "
-            f"{row['roc_252d'] * 100:>+7.1f}% │ {str(ld):>11} │ "
-            f"{ranking:>7} │ {entry:>8.2f} │ {curr:>10.2f} │ {chg:>+8.1f}%"
-        )
-        shown += 1
-
-    lines.append(sep)
-    summary = f"{BASE_LABEL} signals at ranking >= {qm.MIN_RANKING}: {shown}  |  Dropped below gate: {n_below_gate}"
-    if excluded_rows:
-        summary += f"  |  Excluded as suspicious: {len(excluded_rows)}"
-    lines.append(summary)
-
-    output = "\n".join(lines)
-    print(f"\n=== {BASE_LABEL} — Signal Report ===")
-    print(f"Run date: {run_timestamp()}  |  Period: {DISPLAY_START} – {DISPLAY_END}")
-    print("\n" + output)
-
-    excluded_lines: list[str] = []
-    if excluded_rows:
-        excluded_lines.append(
-            f"=== Excluded as suspicious data — single-day |Δraw_close| > {SUSPICIOUS_DAY_MOVE * 100:.0f}% "
-            f"between entry and latest available date (N={len(excluded_rows)}) ===\n"
-        )
-        for row in excluded_rows:
-            excluded_lines.append(
-                f"  {row['date']} {row['symbol']:<7} max 1-day move {row['max_day_chg'] * 100:.1f}% "
-                "— likely a data anomaly or delisting/halt-type event, not organic price action"
-            )
-    else:
-        excluded_lines.append("No signals excluded as suspicious.")
-    excluded_text = "\n".join(excluded_lines)
-    print("\n" + excluded_text)
-
-    cohort_output, cohort_means = build_cohort_table(COHORTS, cohort_returns, cohort_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price, ungated) ===")
-    print(cohort_output)
-
-    ranking_output, _ranking_means = build_cohort_table(RANKING_COHORTS, ranking_returns, ranking_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price, ungated) ===")
-    print(f"All s12 signals, including those below the ranking >= {qm.MIN_RANKING} gate, so the gate can be judged.")
-    print(ranking_output)
+    history = load_price_history(df.filter(pl.col("symbol").is_in(base_sig["symbol"].unique().to_list())))
+    evaluated = [(row, evaluate_signal(row["date"], row["raw_close"], *history[row["symbol"]])) for row in base_sig.iter_rows(named=True)]
+    kept = [(row, outcome) for row, outcome in evaluated if not outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
+    excluded = [(row, outcome) for row, outcome in evaluated if outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
+    report_signals(kept, excluded, sectors)
+    cohort_means = report_cohorts(kept)
 
     print("Loading current investments …", flush=True)
-    holdings = load_holdings(LightyearQueryRepository(settings.engine))
-    held = [h["symbol"] for h in holdings]
-    holding_sig = candidate_sig.filter(pl.col("symbol").is_in(held)).select("symbol", "date", "ranking")
-    # held stocks the universe dropped because today's market cap is under the floor
-    below_floor = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, symbols=held)
-    below_cap = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, below_floor)
-    outside = sorted(below_cap["symbol"].unique().to_list())
-    if outside:
-        below_cap_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(below_cap), bull_dates, CANDIDATE_START, BASE_SMA_T))
-        holding_sig = pl.concat([holding_sig, below_cap_sig.select("symbol", "date", "ranking")])
-    for h in holdings:
-        h["sector"] = sectors.get(h["symbol"])
-        match = holding_signal(holding_sig, h["symbol"], h["entry_date"])
-        h["signal_date"], h["ranking"] = match if match is not None else (None, None)
-    holdings_output = format_holdings_table(holdings)
-    print("\n=== Current investments (turtle.lightyear_transaction, marked to latest raw close) ===")
-    print(holdings_output)
-    if outside:
-        print(f"Below the ${qm.MIN_MARKET_CAP / 1e9:.1f}B market-cap floor today, scored outside the universe: {', '.join(outside)}")
+    report_holdings(LightyearQueryRepository(settings.engine), bars_history, candidate_sig, bull_dates, sectors)
 
     print("Loading benchmark returns …", flush=True)
-    mean_of_means = float(np.mean(cohort_means)) if cohort_means else float("nan")
-    spy_ret, spy_start_d, spy_end_d = load_benchmark_return(bars_history, "SPY.US")
-    qqq_ret, qqq_start_d, qqq_end_d = load_benchmark_return(bars_history, "QQQ.US")
-    bench_lines = [
-        f"mean(Mean%) across cohorts:  {mean_of_means:>+7.1f}%",
-        f"SPY.US buy-and-hold:         {spy_ret:>+7.1f}%   ({spy_start_d} → {spy_end_d})",
-        f"QQQ.US buy-and-hold:         {qqq_ret:>+7.1f}%   ({qqq_start_d} → {qqq_end_d})",
-    ]
-    bench_output = "\n".join(bench_lines)
-    print(f"\n=== mean(Mean%) vs SPY/QQQ buy-and-hold, {DISPLAY_START} – {DISPLAY_END} ===")
-    print(bench_output)
+    report_benchmarks(bars_history, cohort_means)
 
     print(f"\nSignal report completed in {time.perf_counter() - run_start:.1f}s", flush=True)
 
