@@ -208,6 +208,32 @@ def holding_signal(signals: pl.DataFrame, symbol: str, entry_date: date) -> tupl
     return row["date"], row["ranking"]
 
 
+def format_holding_row(r: dict) -> str:
+    """Render one line of the holdings table.
+
+    Args:
+        r: One open position, as described in `format_holdings_table`
+
+    Returns:
+        str: The fixed-width table line, with "--" for every value that is missing
+    """
+    signal_date = f"{str(r['signal_date']):<12}" if r["signal_date"] is not None else f"{'--':<12}"
+    days = f"{r['days']:>5}" if r["days"] is not None else f"{'--':>5}"
+    ranking = f"{r['ranking']:>7}" if r.get("ranking") is not None else f"{'--':>7}"
+    sector = f"{r['sector'] or '--':<23}"
+    head = (
+        f"{r['symbol']:<7}│ {sector}│ {signal_date}│ {str(r['entry_date']):<11}│ {days} │ {ranking} │ "
+        f"{r['avg_price']:>10.2f} │ {r['shares']:>10.4f} │ "
+    )
+    if r["curr_price"] is None:
+        return head + f"{'--':>10} │ {'--':>12} │ {'--':>9} │ {'--':>12}"
+    curr = float(r["curr_price"])
+    day_chg = f"{(float(r['day_ratio']) - 1.0) * 100.0:>+11.1f}%" if r["day_ratio"] is not None else f"{'--':>12}"
+    chg = (curr / r["avg_price"] - 1.0) * 100.0
+    pl = (curr - r["avg_price"]) * r["shares"]
+    return head + f"{curr:>10.2f} │ {day_chg} │ {chg:>+8.1f}% │ {pl:>+12.2f}"
+
+
 def format_holdings_table(rows: list[dict]) -> str:
     """Render open positions as a fixed-width table with a portfolio total line.
 
@@ -230,29 +256,14 @@ def format_holdings_table(rows: list[dict]) -> str:
     day_value = day_prev_value = 0.0
     for r in rows:
         total_cost += r["avg_price"] * r["shares"]
-        signal_date = f"{str(r['signal_date']):<12}" if r["signal_date"] is not None else f"{'--':<12}"
-        days = f"{r['days']:>5}" if r["days"] is not None else f"{'--':>5}"
-        ranking = f"{r['ranking']:>7}" if r.get("ranking") is not None else f"{'--':>7}"
-        sector = f"{r['sector'] or '--':<23}"
-        head = (
-            f"{r['symbol']:<7}│ {sector}│ {signal_date}│ {str(r['entry_date']):<11}│ {days} │ {ranking} │ "
-            f"{r['avg_price']:>10.2f} │ {r['shares']:>10.4f} │ "
-        )
+        lines.append(format_holding_row(r))
         if r["curr_price"] is None:
-            lines.append(head + f"{'--':>10} │ {'--':>12} │ {'--':>9} │ {'--':>12}")
             continue
-        curr = float(r["curr_price"])
-        total_value += curr * r["shares"]
+        value = float(r["curr_price"]) * r["shares"]
+        total_value += value
         if r["day_ratio"] is not None:
-            ratio = float(r["day_ratio"])
-            day_value += curr * r["shares"]
-            day_prev_value += curr / ratio * r["shares"]
-            day_chg = f"{(ratio - 1.0) * 100.0:>+11.1f}%"
-        else:
-            day_chg = f"{'--':>12}"
-        chg = (curr / r["avg_price"] - 1.0) * 100.0
-        pl = (curr - r["avg_price"]) * r["shares"]
-        lines.append(head + f"{curr:>10.2f} │ {day_chg} │ {chg:>+8.1f}% │ {pl:>+12.2f}")
+            day_value += value
+            day_prev_value += float(r["curr_price"]) / float(r["day_ratio"]) * r["shares"]
     lines.append("─" * len(hdr))
     total_chg = (total_value / total_cost - 1.0) * 100.0 if total_cost else float("nan")
     total_day_chg = f"{(day_value / day_prev_value - 1.0) * 100.0:>+11.1f}%" if day_prev_value else f"{'--':>12}"
