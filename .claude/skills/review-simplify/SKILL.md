@@ -19,7 +19,8 @@ Follow CLAUDE.md's Reviews rules throughout.
 
 4. **Run `/simplify`** with the Skill tool, with no arguments, so its scope is the working tree:
    the original change plus the step-3 fixes. It edits files itself; check its edits against the
-   Reviews rules and revert any that break them.
+   Reviews rules and revert any that break them. Spawn its reviewer agents with `model: "sonnet"`;
+   this session still checks every edit.
 
 5. **Run the CLAUDE.md checks** for what changed, then **report** in one summary what each pass
    fixed, what was skipped and why, and the checks that passed. Leave the changes uncommitted;

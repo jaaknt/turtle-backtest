@@ -5,6 +5,9 @@ description: Commit work to main and push it — runs the full CI-parity gate fi
 
 # Commit and Push to main
 
+Each request re-reads the whole session, so batch: run steps 1 and 2 plus `git status --porcelain`
+in one Bash call that stops at the first failure, and steps 4 and 5 in another.
+
 1. **Check the branch.** Work is committed straight to `main`. If `git branch --show-current` is
    not `main`, stop and ask.
 

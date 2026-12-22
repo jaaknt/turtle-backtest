@@ -71,7 +71,6 @@ alongside s12, never instead of it. Definition: `docs/research/qullamaggie-backt
 - Portfolio trio (`PortfolioManager`, `PortfolioSignalSelector`, `PortfolioAnalytics`):
   [docs/service.md](docs/service.md).
 - Packages are **singular** snake_case (`service/`, `repository/`).
-- For library docs use the context7 MCP rather than guessing.
 
 ## Database
 
