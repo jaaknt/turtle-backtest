@@ -1,7 +1,8 @@
 """Tests for turtlex/repository/ingest/daily_bars.py DailyBarsRepository."""
 
 from datetime import date
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -30,3 +31,18 @@ async def test_daily_bars_upsert_valid_records(session: AsyncMock) -> None:
     assert count == 2
     session.execute.assert_called_once()
     session.commit.assert_called_once()
+
+
+@pytest.mark.anyio
+async def test_fetch_adjusted_closes_keys_by_symbol_and_date(session: AsyncMock) -> None:
+    row = SimpleNamespace(symbol="AAPL.US", date=date(2024, 1, 2), adjusted_close=103.0)
+    session.execute.return_value = MagicMock(fetchall=MagicMock(return_value=[row]))
+    closes = await DailyBarsRepository(session).fetch_adjusted_closes(["AAPL.US"], date(2024, 1, 1), date(2024, 1, 31))
+    assert closes == {("AAPL.US", date(2024, 1, 2)): 103.0}
+
+
+@pytest.mark.anyio
+async def test_fetch_symbols_with_bars_before_returns_a_set(session: AsyncMock) -> None:
+    session.execute.return_value = MagicMock(fetchall=MagicMock(return_value=[SimpleNamespace(symbol="AAPL.US")]))
+    symbols = await DailyBarsRepository(session).fetch_symbols_with_bars_before(["AAPL.US", "NEW.US"], date(2024, 1, 1))
+    assert symbols == {"AAPL.US"}

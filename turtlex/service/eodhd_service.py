@@ -1,6 +1,7 @@
 import asyncio
 import logging
-from datetime import datetime
+import math
+from datetime import date, datetime
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -16,6 +17,31 @@ DATE_TO = datetime.now().strftime("%Y-%m-%d")
 API_BATCH_SIZE = 10
 DB_BATCH_SIZE = 1000
 BATCH_DELAY_SECONDS = 2.0
+# Stored vs downloaded adjusted_close. EODHD rounds to 4 decimals, so a cheap stock needs the
+# absolute floor; anything beyond both means a split or dividend rescaled the ticker's history.
+ADJUSTED_CLOSE_REL_TOL = 1e-4
+ADJUSTED_CLOSE_ABS_TOL = 2e-4
+
+
+def is_readjusted(bars: list[DailyBar], stored: dict[tuple[str, date], float]) -> bool | None:
+    """
+    Tell whether EODHD has rescaled a ticker's adjusted prices since they were stored.
+
+    A split or dividend changes adjusted_close on every earlier bar, so comparing the oldest bar
+    present on both sides is enough.
+
+    Args:
+        bars: Freshly downloaded bars of one ticker
+        stored: Stored adjusted closes keyed by (symbol, date)
+
+    Returns:
+        True if the oldest overlapping bar differs, False if it matches, None if nothing overlaps
+    """
+    for bar in sorted(bars, key=lambda b: b.date):
+        old = stored.get((bar.ticker, bar.date))
+        if old is not None:
+            return not math.isclose(bar.adjusted_close, old, rel_tol=ADJUSTED_CLOSE_REL_TOL, abs_tol=ADJUSTED_CLOSE_ABS_TOL)
+    return None
 
 
 class EodhdService:
@@ -72,6 +98,10 @@ class EodhdService:
         """
         Downloads historical EOD data for filtered US stocks and stores it in the database.
 
+        A ticker whose adjusted prices were rescaled by a split or dividend since the last run
+        gets its full history downloaded again, because the date range alone would leave every
+        earlier bar on the old scale.
+
         Args:
             ticker_limit: Optional limit on number of tickers to process.
             start_date: Optional start date (YYYY-MM-DD). Defaults to DATE_FROM.
@@ -85,6 +115,7 @@ class EodhdService:
         total_records_inserted = 0
         total_stocks_processed = 0
         total_stocks_failed = 0
+        total_stocks_reloaded = 0
 
         try:
             async with self.AsyncSessionLocal() as session:
@@ -111,6 +142,10 @@ class EodhdService:
                         for row in batch
                     ]
                     batch_results = await asyncio.gather(*tasks, return_exceptions=True)
+
+                    # A range starting at DATE_FROM already covers the full history
+                    if from_date > DATE_FROM:
+                        total_stocks_reloaded += await self._reload_readjusted(bars_repo, batch_results, from_date, to_date)
 
                     batch_price_records: list[DailyBar] = []
                     for idx, result in enumerate(batch_results):
@@ -140,11 +175,54 @@ class EodhdService:
                 f"Historical data download completed. "
                 f"Successfully processed: {total_stocks_processed} stocks, "
                 f"Failed: {total_stocks_failed} stocks, "
+                f"Reloaded in full: {total_stocks_reloaded} stocks, "
                 f"Total records inserted/updated: {total_records_inserted}"
             )
         except Exception as e:
             logger.error(f"Error downloading or storing historical data: {e}", exc_info=True)
             raise
+
+    async def _reload_readjusted(
+        self, bars_repo: DailyBarsRepository, batch_results: list[list[DailyBar] | BaseException], from_date: str, to_date: str
+    ) -> int:
+        """
+        Replace the results of rescaled tickers with their full history, in place.
+
+        A failed reload leaves its exception in the results, so none of that ticker's bars are
+        stored: storing the new range alone would hide the mismatch from the next run.
+
+        Args:
+            bars_repo: Repository holding the previously stored bars
+            batch_results: Downloaded bars, or the exception raised, for each ticker of the batch
+            from_date: Start of the downloaded range (YYYY-MM-DD)
+            to_date: End of the downloaded range (YYYY-MM-DD)
+
+        Returns:
+            Number of tickers whose full history was downloaded
+        """
+        downloaded = {bars[0].ticker: (idx, bars) for idx, bars in enumerate(batch_results) if isinstance(bars, list) and bars}
+        if not downloaded:
+            return 0
+        start = date.fromisoformat(from_date)
+        stored = await bars_repo.fetch_adjusted_closes(list(downloaded), start, date.fromisoformat(to_date))
+        readjusted = {ticker: is_readjusted(bars, stored) for ticker, (_, bars) in downloaded.items()}
+        # Nothing to compare after a gap longer than the range, so a split inside it can't be ruled out
+        unknown = [ticker for ticker, result in readjusted.items() if result is None]
+        after_gap = await bars_repo.fetch_symbols_with_bars_before(unknown, start) if unknown else set()
+        stale = [ticker for ticker, result in readjusted.items() if result or ticker in after_gap]
+        if not stale:
+            return 0
+        logger.info(f"Adjusted prices changed or can't be compared, reloading full history: {', '.join(stale)}")
+        reloads = await asyncio.gather(
+            *(self.api_client.get_eod_historical_data(ticker=t, from_date=DATE_FROM, to_date=DATE_TO) for t in stale),
+            return_exceptions=True,
+        )
+        reloaded = 0
+        for ticker, reload in zip(stale, reloads, strict=True):
+            idx, _ = downloaded[ticker]
+            batch_results[idx] = reload or ValueError("full history reload returned no bars")
+            reloaded += isinstance(batch_results[idx], list)
+        return reloaded
 
     async def download_company_data(self, ticker_limit: int | None = None) -> None:
         """

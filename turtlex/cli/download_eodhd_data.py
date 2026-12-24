@@ -30,8 +30,8 @@ async def download(
         data: Which dataset to download - exchange, us_ticker, company, or history.
         ticker_limit: Optional limit on number of tickers to download data for.
                      If None, downloads all tickers. Useful for testing.
-        start_date: Start date for historical data. Defaults to 2026-01-01.
-        end_date: End date for historical data. Defaults to today minus 30 days.
+        start_date: Start date for historical data. The CLI defaults to 30 days ago.
+        end_date: End date for historical data. The CLI defaults to today.
     """
     logger.info("Starting EODHD data download script.")
     logger.info(f"Dataset to download: {data}")
@@ -113,7 +113,7 @@ Examples:
         type=iso_date_type,
         metavar="YYYY-MM-DD",
         default=date.today() - timedelta(days=30),
-        help="Start date for historical data (YYYY-MM-DD). Default: 30 days ago.",
+        help="Start date for historical data (YYYY-MM-DD). Default: 30 days ago. Full reloads after a split ignore it.",
     )
     parser.add_argument(
         "--end-date",

@@ -63,8 +63,8 @@ uv run download-eodhd-data --data history --ticker-limit 10 --start-date 2024-06
 
 - `--data` — Dataset to download: `exchange`, `us_ticker`, `company`, `history` (required)
 - `--ticker-limit` — Limit processing to first N tickers (useful for testing)
-- `--start-date` — Start date for historical data in `YYYY-MM-DD` format (default: `2000-01-01`)
-- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: `2025-12-30`)
+- `--start-date` — Start date for historical data in `YYYY-MM-DD` format (default: 30 days ago)
+- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: today)
 - `--verbose` — Enable detailed logging
 
 **Recommended first-run order:**
@@ -87,6 +87,9 @@ uv run download-eodhd-data --data history --start-date 2020-01-01 --end-date 202
 
 - Requires `EODHD_API_KEY` environment variable
 - Historical download is rate-limited (configurable batch size and delay)
+- A split or dividend rescales `adjusted_close` on every earlier bar. When the oldest downloaded bar
+  no longer matches the stored one, or a gap leaves nothing to compare, `--data history` downloads
+  that ticker's full history again, ignoring `--start-date` and `--end-date`
 
 ## signal-runner
 
