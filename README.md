@@ -5,9 +5,9 @@ Python library to backtest different trading strategies with US stocks
 ## Features
 
 - Download all relevant data from EODHD API (exchanges, tickers, company fundamentals, OHLCV history)
-- Trading strategies: Darvas Box, Mars, Momentum
+- Trading strategies: Qullamaggie, Darvas Box, Mars, Momentum
 - Exit strategies: Buy and Hold, Profit/Loss, EMA, MACD, ATR, Trailing Percentage Loss
-- Ranking strategies: Momentum, Volume Momentum, Breakout Quality
+- Ranking strategies: Qullamaggie, Momentum, Volume Momentum, Breakout Quality
 - Single-ticker backtesting with benchmark comparison
 - Portfolio-level backtesting with capital constraints and position sizing
 - Equity-curve analytics (CAGR, Sharpe, Sortino, drawdowns) against a benchmark
@@ -97,6 +97,19 @@ For comprehensive strategy analysis and performance testing, use the command-lin
 
 See [docs/scripts.md](docs/scripts.md) for complete documentation, usage examples, and all available options.
 
+## Research
+
+The reference strategy is `bk50d_s12_v2.0`: a 50-day-high breakout at least 12% above the 50-day
+SMA, entered at the next day's adjusted open and held for 366 calendar days, with a minimum ranking
+of 44. See the [definition](docs/research/qullamaggie-backtest-v4.md) for the remaining filters, and
+the [results](docs/research/result-qullamaggie-backtest-v4.md).
+
+Studies live in `scripts/` and can load millions of rows, so run them with a memory cap:
+
+```bash
+systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 uv run scripts/<name>.py
+```
+
 ## Services
 
 For detailed information about the core service classes that provide the business logic layer, see [docs/service.md](docs/service.md).
@@ -110,13 +123,15 @@ For a guide on deploying to a Hetzner VPS (server sizing, PostgreSQL setup, syst
 ### Layered Architecture
 
 ```text
-scripts/               ← CLI entry points (argparse, asyncio.run)
+scripts/               ← Research studies
+turtlex/cli/           ← CLI entry points (argparse, asyncio.run)
 turtlex/service/       ← Business logic orchestration
 turtlex/strategy/trading/         ← Trading signal strategies
 turtlex/strategy/exit/           ← Exit strategies
 turtlex/strategy/ranking/        ← Signal ranking strategies
 turtlex/portfolio/      ← Multi-position portfolio management
 turtlex/backtest/       ← Backtesting engine
+turtlex/research/       ← Whole-universe signals, cohort studies, portfolio replay
 turtlex/repository/   ← Repository pattern (all SQL lives here)
 turtlex/model.py        ← Domain model dataclasses
 turtlex/client/        ← External API clients (async)
@@ -129,7 +144,7 @@ turtlex/strategy/factory.py    ← Strategy factory functions (string → class 
 
 **Strategy Pattern** — All pluggable behaviours (signals, exits, rankings) implement a shared abstract base class. Services depend on the abstract type; concrete implementations are swapped at runtime. See `turtlex/strategy/trading/base.py` and `turtlex/strategy/trading/darvas_box.py`.
 
-**Repository Pattern** — All database access is isolated in `turtlex/repository/`. No SQL outside this layer. Sync `Engine`-based repos handle reads; async `AsyncSession`-based repos handle writes.
+**Repository Pattern** — All database access is isolated in `turtlex/repository/`. No SQL outside this layer. `query/` holds the sync `Engine` reads for analysis; `ingest/` holds the ingest paths' reads and writes, async (`AsyncSession`) for EODHD downloads and sync for the Lightyear importer, signal persistence and job runs.
 
 **Dependency Injection** — All dependencies flow through constructors. The connection pool is built once in `Settings.from_toml()` and passed explicitly through `Service → Repo`. No globals or service locators.
 
@@ -137,20 +152,20 @@ turtlex/strategy/factory.py    ← Strategy factory functions (string → class 
 
 ### Async Boundary
 
-External API clients (`turtlex/client/`) are `async`/`await` using `httpx.AsyncClient`. Services that need concurrent API requests use `asyncio.gather`. **Repositories and backtesting logic are strictly synchronous.** Scripts use `asyncio.run()` as the async entry point.
+External API clients (`turtlex/client/`) are `async`/`await` using `httpx.AsyncClient`. Services that need concurrent API requests use `asyncio.gather`. The EODHD ingest repositories are async too. **Everything outside the download path is synchronous**: query repositories, strategies, backtesting and portfolio logic. `download-eodhd-data` enters async code through `asyncio.run()`.
 
 ### Domain Models
 
-- **Dataclasses** for all internal domain objects (`Signal`, `Trade`, `Position`, `Bar`). Computed fields use `@property`; no setters.
+- **Dataclasses** for all internal domain objects (`Signal`, `Trade`, `Position`). Computed fields use `@property`; no setters.
 - **Pydantic `BaseModel`** only for external API responses where field aliasing is needed (e.g. `Exchange`, `Ticker` in `turtlex/schema/`).
 
 ### Database
 
-PostgreSQL via SQLAlchemy — sync `Engine` for read-heavy analytical queries, async `AsyncSession` for bulk writes. All tables live in the `turtle` schema. Table definitions in `turtlex/repository/tables.py`. Migrations managed by Alembic in standalone mode with raw SQL (`db/migrations/versions/`).
+PostgreSQL via SQLAlchemy — async `AsyncSession` for EODHD downloads, sync `Engine` for everything else. All tables live in the `turtle` schema. Table definitions in `turtlex/repository/tables.py`. Migrations managed by Alembic in standalone mode with raw SQL (`db/migrations/versions/`).
 
 ### Adding a New Strategy
 
 1. Create `turtlex/strategy/trading/my_strategy.py` extending `TradingStrategy`
-2. Implement `generate_signals(ticker, bars_data, **kwargs) -> list[Signal]`
-3. Register in `turtlex/strategy/factory.py` (`get_trading_strategy` dict)
-4. Add tests in `tests/test_my_strategy.py`
+2. Implement `_get_polars_signals(ticker, start_date) -> list[Signal]`, reading the bars from `self.pl_df`
+3. Register in `turtlex/strategy/factory.py` (`TRADING_STRATEGIES` dict)
+4. Add tests in `tests/strategy/trading/test_my_strategy.py`
