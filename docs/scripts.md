@@ -87,9 +87,25 @@ uv run download-eodhd-data --data history --start-date 2020-01-01 --end-date 202
 
 - Requires `EODHD_API_KEY` environment variable
 - Historical download is rate-limited (configurable batch size and delay)
-- A split or dividend rescales `adjusted_close` on every earlier bar. When the oldest downloaded bar
-  no longer matches the stored one, or a gap leaves nothing to compare, `--data history` downloads
-  that ticker's full history again, ignoring `--start-date` and `--end-date`
+- A split or dividend rescales `adjusted_close` (a split also `volume`) on every earlier bar.
+  `--data history` measures the factor on the bars it downloads again and applies it to the stored
+  history, so no new history is needed. After a gap it downloads from before the last stored bar
+- A ticker whose downloaded closes differ irregularly from the stored ones may now be another company
+  or listing (a merger or relisting). Nothing is stored for it, an ERROR is logged on
+  every run, and `scripts/repair-daily-bars.py` is the place to add its correct source
+
+## repair-daily-bars
+
+`scripts/repair-daily-bars.py` rebuilds the history of tickers for which EODHD serves the wrong prices,
+from the ticker's former code or from the local database. Each case is an entry in `REPAIRS`.
+
+```bash
+# Dry run: print what would change
+ACTIVE_PROFILE=hetzner-db uv run scripts/repair-daily-bars.py
+
+# Write one ticker
+ACTIVE_PROFILE=hetzner-db uv run scripts/repair-daily-bars.py --ticker AZN.US --apply
+```
 
 ## signal-runner
 

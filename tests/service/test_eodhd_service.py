@@ -1,45 +1,83 @@
-"""Tests for the split/dividend detection in turtlex/service/eodhd_service.py."""
+"""Tests for how turtlex/service/eodhd_service.py reconciles downloaded bars with stored ones."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from turtlex.repository.ingest.daily_bars import StoredBar
 from turtlex.schema import DailyBar
-from turtlex.service.eodhd_service import DATE_FROM, EodhdService, is_readjusted
+from turtlex.service.eodhd_service import EodhdService, Rescaling, find_rescaling
 
-OLD, D1, D2 = date(2020, 1, 2), date(2026, 11, 2), date(2026, 11, 3)
+DAYS = [date(2026, 11, 2) + timedelta(days=i) for i in range(10)]
 
 
-def _bar(adjusted_close: float, bar_date: date = D1, ticker: str = "AAA.US") -> DailyBar:
-    return DailyBar(ticker=ticker, date=bar_date, open=80, high=80, low=80, close=80, adjusted_close=adjusted_close, volume=1)
+def _bars(
+    adjusted: float = 80.0, close: float = 80.0, volume: int = 100, ticker: str = "AAA.US", days: list[date] = DAYS
+) -> list[DailyBar]:
+    return [
+        DailyBar(ticker=ticker, date=d, open=close, high=close, low=close, close=close, adjusted_close=adjusted, volume=volume)
+        for d in days
+    ]
+
+
+def _stored(adjusted: float = 80.0, close: float = 80.0, volume: int = 100, days: list[date] = DAYS) -> dict[date, StoredBar]:
+    return {d: StoredBar(close, adjusted, volume) for d in days}
 
 
 @pytest.mark.parametrize(
-    ("new", "stored", "expected"),
+    ("adjusted", "volume", "factor", "volume_factor"),
     [
-        (10.0, 80.0, True),  # 8:1 split
-        (80.0, 8.0, True),  # 1:10 reverse split
-        (79.6, 80.0, True),  # 0.5% dividend
-        (80.0, 80.0, False),
-        (0.0101, 0.0102, False),  # rounding of a 4-decimal price
+        (10.0, 800, 0.125, 8.0),  # 8:1 split
+        (800.0, 10, 10.0, 0.1),  # 1:10 reverse split
+        (9.95, 800, 0.124375, 8.0),  # split and dividend together
+        (79.6, 100, 0.995, 1.0),  # dividend
+        (56.0, 100, 0.7, 1.0),  # spin-off: volume is not adjusted
     ],
 )
-def test_is_readjusted_compares_adjusted_close(new: float, stored: float, expected: bool) -> None:
-    assert is_readjusted([_bar(new)], {("AAA.US", D1): stored}) is expected
+def test_find_rescaling_measures_the_factors(adjusted: float, volume: int, factor: float, volume_factor: float) -> None:
+    rescaling = find_rescaling(_bars(adjusted, volume=volume), _stored())
+    assert rescaling is not None
+    assert (rescaling.last_date, rescaling.close_factor) == (DAYS[-1], 1.0)
+    assert (rescaling.adjusted_factor, rescaling.volume_factor) == pytest.approx((factor, volume_factor))
 
 
-def test_is_readjusted_uses_oldest_overlapping_bar() -> None:
-    bars = [_bar(80.0, D2), _bar(10.0, D1)]
-    assert is_readjusted(bars, {("AAA.US", D1): 80.0, ("AAA.US", D2): 80.0})
-    assert not is_readjusted(bars, {("AAA.US", D2): 80.0})
+def test_find_rescaling_stops_at_bars_already_on_the_new_scale() -> None:
+    """A split EODHD applied late: the stored bars after it were never on the old scale."""
+    stored = _stored(80.0, days=DAYS[:6]) | _stored(10.0, days=DAYS[6:])
+    rescaling = find_rescaling(_bars(10.0, volume=800), stored)
+    assert rescaling is not None
+    assert rescaling.last_date == DAYS[5]
 
 
-def test_is_readjusted_without_overlap_is_none() -> None:
-    assert is_readjusted([_bar(10.0)], {("BBB.US", D1): 80.0}) is None
-    assert is_readjusted([], {}) is None
+def test_find_rescaling_is_none_without_a_change() -> None:
+    assert find_rescaling(_bars(), _stored()) is None
+    assert find_rescaling(_bars(0.0101), _stored(0.0102)) is None  # rounding of a 4-decimal price
+    assert find_rescaling(_bars(), {}) is None
+
+
+def test_find_rescaling_follows_a_restated_raw_close() -> None:
+    """A spin-off can restate raw closes by one factor; bars after it keep theirs."""
+    bars = _bars(96.0, close=96.0, days=DAYS[:7]) + _bars(days=DAYS[7:])
+    assert find_rescaling(bars, _stored()) == Rescaling(DAYS[6], 1.2, 1.2, 1.0)
+
+
+def test_find_rescaling_refuses_other_prices() -> None:
+    other = [bar for i, day in enumerate(DAYS) for bar in _bars(close=60.0 + i, days=[day])]
+    with pytest.raises(ValueError, match="another company or listing"):
+        find_rescaling(other, _stored())
+    find_rescaling(other[:4], _stored())  # too few bars to tell, so a new listing's corrections pass
+
+
+def test_find_rescaling_refuses_an_implausible_raw_close() -> None:
+    with pytest.raises(ValueError, match="factor of 16"):
+        find_rescaling(_bars(1280.0, close=1280.0), _stored())
+
+
+def test_find_rescaling_ignores_closes_rounded_to_cents() -> None:
+    assert find_rescaling(_bars(0.2, close=0.22), _stored(0.2, close=0.2248)) is None
 
 
 @pytest.fixture
@@ -63,68 +101,63 @@ def service() -> Iterator[tuple[EodhdService, AsyncMock, AsyncMock]]:
             return_value=[SimpleNamespace(code="AAA.US"), SimpleNamespace(code="BBB.US")]
         )
         repo = bars_repo.return_value
-        repo.fetch_adjusted_closes = AsyncMock(return_value={("AAA.US", D1): 80.0, ("BBB.US", D1): 80.0})
-        repo.fetch_symbols_with_bars_before = AsyncMock(return_value=set())
+        repo.fetch_stored_bars = AsyncMock(return_value={"AAA.US": _stored(), "BBB.US": _stored()})
+        repo.fetch_last_dates = AsyncMock(return_value={})
+        repo.rescale_history = AsyncMock()
         repo.upsert_batch = AsyncMock(side_effect=lambda records: len(records))
         yield svc, api, repo
 
 
-def _stored(repo: AsyncMock) -> list[tuple[str, date]]:
-    return [(bar.ticker, bar.date) for call in repo.upsert_batch.call_args_list for bar in call.args[0]]
+def _upserted(repo: AsyncMock) -> set[str]:
+    return {bar.ticker for call in repo.upsert_batch.call_args_list for bar in call.args[0]}
 
 
 @pytest.mark.anyio
-async def test_history_reloads_only_the_split_ticker(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+async def test_history_rescales_the_split_ticker_without_a_new_download(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
     svc, api, repo = service
-
-    async def download(ticker: str, from_date: str, to_date: str) -> list[DailyBar]:
-        if ticker == "BBB.US":
-            return [_bar(80.0, ticker=ticker)]
-        return [_bar(10.0, OLD), _bar(10.0)] if from_date == DATE_FROM else [_bar(10.0)]
-
-    api.side_effect = download
+    api.side_effect = lambda ticker, from_date, to_date: _bars(10.0, volume=800) if ticker == "AAA.US" else _bars(ticker=ticker)
     await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
-
-    assert api.await_count == 3
-    assert _stored(repo) == [("AAA.US", OLD), ("AAA.US", D1), ("BBB.US", D1)]
-
-
-@pytest.mark.anyio
-async def test_history_reloads_after_a_gap_but_not_a_new_ticker(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
-    """Neither ticker overlaps the stored bars, but only AAA.US has older ones that could be on another scale."""
-    svc, api, repo = service
-    repo.fetch_adjusted_closes.return_value = {}
-    repo.fetch_symbols_with_bars_before.return_value = {"AAA.US"}
-    api.side_effect = lambda ticker, from_date, to_date: [_bar(10.0, OLD if from_date == DATE_FROM else D1, ticker)]
-    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
-
-    assert _stored(repo) == [("AAA.US", OLD), ("BBB.US", D1)]
-
-
-@pytest.mark.anyio
-@pytest.mark.parametrize("empty", [False, True])
-async def test_history_stores_nothing_when_the_reload_fails(service: tuple[EodhdService, AsyncMock, AsyncMock], empty: bool) -> None:
-    """Storing the recent bars alone would hide the split from the next run."""
-    svc, api, repo = service
-
-    async def download(ticker: str, from_date: str, to_date: str) -> list[DailyBar]:
-        if from_date == DATE_FROM:
-            if empty:
-                return []
-            raise RuntimeError("API down")
-        return [_bar(10.0 if ticker == "AAA.US" else 80.0, ticker=ticker)]
-
-    api.side_effect = download
-    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
-
-    assert _stored(repo) == [("BBB.US", D1)]
-
-
-@pytest.mark.anyio
-async def test_full_history_download_skips_the_check(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
-    svc, api, repo = service
-    api.side_effect = lambda ticker, from_date, to_date: [_bar(10.0, ticker=ticker)]
-    await svc.download_historical_data(start_date=DATE_FROM)
 
     assert api.await_count == 2
-    repo.fetch_adjusted_closes.assert_not_awaited()
+    repo.rescale_history.assert_awaited_once_with("AAA.US", DAYS[-1], 0.125, 1.0, 8.0)
+    assert _upserted(repo) == {"AAA.US", "BBB.US"}
+
+
+@pytest.mark.anyio
+async def test_history_leaves_a_ticker_that_became_another_listing_untouched(
+    service: tuple[EodhdService, AsyncMock, AsyncMock], caplog: pytest.LogCaptureFixture
+) -> None:
+    svc, api, repo = service
+    other = [bar for i, day in enumerate(DAYS) for bar in _bars(close=60.0 + i, days=[day])]
+    api.side_effect = lambda ticker, from_date, to_date: other if ticker == "AAA.US" else _bars(ticker=ticker)
+    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+
+    repo.rescale_history.assert_not_awaited()
+    assert _upserted(repo) == {"BBB.US"}
+    assert "No historical data stored for AAA.US" in caplog.text
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("reachable", [True, False])
+async def test_history_downloads_across_a_gap(service: tuple[EodhdService, AsyncMock, AsyncMock], reachable: bool) -> None:
+    """AAA.US has bars from before the gap to compare with; BBB.US is new and stored as it is."""
+    svc, api, repo = service
+    old_days = [date(2026, 8, 3) + timedelta(days=i) for i in range(5)]
+    repo.fetch_stored_bars.side_effect = [{}, {"AAA.US": _stored(days=old_days)}]
+    repo.fetch_last_dates.return_value = {"AAA.US": old_days[-1]}
+
+    async def download(ticker: str, from_date: str, to_date: str) -> list[DailyBar]:
+        if from_date == "2026-11-01":
+            return _bars(10.0, volume=800, ticker=ticker)
+        assert (ticker, from_date) == ("AAA.US", "2026-07-08")
+        return _bars(10.0, volume=800, days=old_days + DAYS if reachable else DAYS)
+
+    api.side_effect = download
+    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+
+    if reachable:
+        repo.rescale_history.assert_awaited_once_with("AAA.US", old_days[-1], 0.125, 1.0, 8.0)
+        assert _upserted(repo) == {"AAA.US", "BBB.US"}
+    else:
+        repo.rescale_history.assert_not_awaited()
+        assert _upserted(repo) == {"BBB.US"}

@@ -113,7 +113,7 @@ Examples:
         type=iso_date_type,
         metavar="YYYY-MM-DD",
         default=date.today() - timedelta(days=30),
-        help="Start date for historical data (YYYY-MM-DD). Default: 30 days ago. Full reloads after a split ignore it.",
+        help="Start date for historical data (YYYY-MM-DD). Default: 30 days ago.",
     )
     parser.add_argument(
         "--end-date",
