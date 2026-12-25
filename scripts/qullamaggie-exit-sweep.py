@@ -35,7 +35,7 @@ exit attribution, per-year decomposition, a block-bootstrap win rate against the
 a robustness matrix re-running the sweep's winner across s20/s16/s12 and three disjoint periods.
 
 That last section is the one that matters most. In the July 2026 run, `<+5% after 90 bars` cleared
-every single-window guard and still failed 7 of the 9 matrix cells; on the 2026-11-15 data no
+every single-window guard and still failed 7 of the 9 matrix cells; on the 2026-11-15 and 2026-12-25 data no
 variant clears the single-window bar at all, and the same rule passes 1 of 9. Read the matrix
 before acting on the sweep.
 """
@@ -87,11 +87,11 @@ SMA_THRESH = 0.12  # s12
 # a blown reconciliation invalidates is the claim that the harness reproduces portfolio-sim at
 # all. If it reappears, check this block against portfolio-v4.md before rereading the sweep.
 REF_MIN_RANKING = 44  # the gate the four numbers below were run at
-REF_RUN_DATE = date(2026, 11, 15)  # the day portfolio-sim produced them; the data they reflect
-REF_CAGR_PCT = 53.22  # compute_daily_cagr: years = trading-day returns / 252
-REF_SORTINO = 2.210
-REF_MAXDD_PCT = -31.15
-REF_FINAL = 307_819.0
+REF_RUN_DATE = date(2026, 12, 25)  # the day portfolio-sim produced them; the data they reflect
+REF_CAGR_PCT = 56.63  # compute_daily_cagr: years = trading-day returns / 252
+REF_SORTINO = 2.306
+REF_MAXDD_PCT = -31.14
+REF_FINAL = 347_077.0
 RECONCILE_TOL_PP = 1.0  # max acceptable CAGR divergence, in percentage points
 
 MAXDD_GUARD_PP = 5.0  # a variant may not worsen baseline MaxDD by more than this
