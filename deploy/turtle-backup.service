@@ -1,5 +1,5 @@
 # User-level service — install to ~/.config/systemd/user/
-# Requires rclone configured with a "hetzner" remote pointing to a Hetzner Storage Box.
+# Requires rclone configured with a "hetzner-backup" remote pointing to a Hetzner Storage Box.
 # See deploy/turtle-backup.timer for the schedule and deploy/turtle-backup.sh for the retention.
 [Unit]
 Description=Turtle Database Backup

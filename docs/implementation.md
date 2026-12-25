@@ -353,10 +353,10 @@ ssh-keygen -t ed25519 -N '' -f ~/.ssh/storagebox
 ssh-keyscan -p 23 $BOX.your-storagebox.de >> ~/.ssh/known_hosts
 ssh -p 23 $BOX@$BOX.your-storagebox.de install-ssh-key < ~/.ssh/storagebox.pub
 
-rclone config create hetzner sftp host=$BOX.your-storagebox.de user=$BOX port=23 \
+rclone config create hetzner-backup sftp host=$BOX.your-storagebox.de user=$BOX port=23 \
   key_file=~/.ssh/storagebox known_hosts_file=~/.ssh/known_hosts
-rclone mkdir hetzner:turtle-backups
-rclone lsd hetzner:                      # lists turtle-backups
+rclone mkdir hetzner-backup:turtle
+rclone lsd hetzner-backup:               # lists turtle
 ```
 
 `secrets.env` must hold `DB_ALEMBIC_PASSWORD` (Phase 3). Then enable the timer; removal steps are at the top of `deploy/turtle-backup.timer`.
@@ -371,7 +371,7 @@ systemctl --user enable --now turtle-backup.timer
 # Don't wait for 06:00: make the first backup now and check that it arrived
 systemctl --user start turtle-backup.service
 journalctl --user -u turtle-backup.service -n 20
-rclone lsl hetzner:turtle-backups
+rclone lsl hetzner-backup:turtle
 ```
 
 The timer runs `deploy/turtle-backup.sh` every day at 06:00, after the 05:00 download. Copies are about 0.4GB each:
@@ -388,7 +388,7 @@ A backup doesn't detect bad data, and nothing alerts on a failed run: check `sys
 Restore into a separate database, never straight over `trading`, then copy back only what is damaged. Do this once after setup too: a backup that has never been restored is unproven.
 
 ```bash
-rclone copy hetzner:turtle-backups/daily/trading_20261225.dump /var/tmp/
+rclone copy hetzner-backup:turtle/daily/trading_20261225.dump /var/tmp/
 sudo -u postgres createdb trading_restore
 sudo -u postgres pg_restore --exit-on-error -d trading_restore < /var/tmp/trading_20261225.dump
 

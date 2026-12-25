@@ -8,7 +8,7 @@
 #   systemctl --user enable --now turtle-backup.timer
 #
 # PREREQUISITES
-#   rclone configured with a "hetzner" remote (Hetzner Storage Box over SFTP)
+#   rclone configured with a "hetzner-backup" remote (Hetzner Storage Box over SFTP)
 #     see docs/implementation.md, Phase 6
 #   DB_ALEMBIC_PASSWORD in ~/.config/turtle-backtest/secrets.env
 #   loginctl enable-linger <username>   # allows timer to fire without an active login session
@@ -18,7 +18,7 @@
 #   systemctl --user list-timers turtle-backup.timer
 #   journalctl --user -u turtle-backup.service
 #   systemctl --user start turtle-backup.service   # back up now
-#   rclone lsl hetzner:turtle-backups              # stored copies
+#   rclone lsl hetzner-backup:turtle              # stored copies
 #
 # REMOVE
 #   systemctl --user disable --now turtle-backup.timer

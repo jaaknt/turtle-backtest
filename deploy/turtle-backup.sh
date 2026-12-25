@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-REMOTE=${REMOTE:-hetzner:turtle-backups}
+REMOTE=${REMOTE:-hetzner-backup:turtle}
 # alembic owns every table; app_user can't read alembic_version, so its dump would fail
 export PGPASSWORD=${DB_ALEMBIC_PASSWORD:?DB_ALEMBIC_PASSWORD must be set}
 
