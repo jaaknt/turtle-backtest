@@ -3,17 +3,17 @@
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
+from turtlex.model import JobRun
 from turtlex.repository.query.job_run import JobRunQueryRepository
 
 
-def test_returns_parameters_of_successful_runs_only() -> None:
+def test_returns_finished_runs_of_the_job() -> None:
     engine = MagicMock()
     execute = engine.connect.return_value.__enter__.return_value.execute
-    execute.return_value.fetchall.return_value = [MagicMock(parameters={"cli": {"data": "history"}})]
+    start = datetime(2026, 11, 14, 3, tzinfo=UTC)
+    execute.return_value.fetchall.return_value = [MagicMock(start_at=start, status="failed", parameters={"cli": {}})]
 
-    result = JobRunQueryRepository(engine).get_successful_run_parameters("download-eodhd-data", datetime(2026, 11, 14, tzinfo=UTC))
-
-    assert result == [{"cli": {"data": "history"}}]
+    assert JobRunQueryRepository(engine).get_finished_runs("check-data", start) == [JobRun(start, "failed", {"cli": {}})]
     sql = str(execute.call_args.args[0].compile(compile_kwargs={"literal_binds": True}))
-    assert "status = 'success'" in sql
-    assert "name = 'download-eodhd-data'" in sql
+    assert "status != 'running'" in sql
+    assert "name = 'check-data'" in sql

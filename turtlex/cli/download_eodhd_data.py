@@ -21,8 +21,9 @@ async def download(
     data: str,
     start_date: date,
     end_date: date,
+    history: HistoryDownload,
     ticker_limit: int | None = None,
-) -> HistoryDownload | None:
+) -> None:
     """
     Download the requested EODHD dataset.
 
@@ -34,9 +35,7 @@ async def download(
                      If None, downloads all tickers. Useful for testing.
         start_date: Start date for historical data. The CLI defaults to 30 days ago.
         end_date: End date for historical data. The CLI defaults to today.
-
-    Returns:
-        Which tickers were rescaled or not stored for the history dataset, None for the others
+        history: Filled in with what the history dataset's download did; unused for the others.
     """
     logger.info("Starting EODHD data download script.")
     logger.info(f"Dataset to download: {data}")
@@ -45,7 +44,6 @@ async def download(
     logger.info(f"Date range: {start_date} to {end_date}")
 
     eodhd_service = None
-    history: HistoryDownload | None = None
     try:
         eodhd_service = EodhdService(settings)
         # Download based on data parameter
@@ -63,14 +61,14 @@ async def download(
 
         elif data == "history":
             logger.info("Downloading historical price data...")
-            history = await eodhd_service.download_historical_data(
+            await eodhd_service.download_historical_data(
+                history,
                 ticker_limit=ticker_limit,
                 start_date=start_date.isoformat(),
                 end_date=end_date.isoformat(),
             )
 
         logger.info("EODHD data download completed successfully.")
-        return history
     except Exception as e:
         logger.error(f"EODHD data download script failed: {e}", exc_info=True)
         # Re-raise the exception for the script to exit with an error code
@@ -142,17 +140,22 @@ def main() -> int:
     settings = Settings.from_toml()
 
     def body(recorder: JobRunRecorder) -> int:
-        history = asyncio.run(
-            download(
-                settings,
-                data=args.data,
-                start_date=args.start_date,
-                end_date=args.end_date,
-                ticker_limit=args.ticker_limit,
+        history = HistoryDownload()
+        try:
+            asyncio.run(
+                download(
+                    settings,
+                    data=args.data,
+                    start_date=args.start_date,
+                    end_date=args.end_date,
+                    history=history,
+                    ticker_limit=args.ticker_limit,
+                )
             )
-        )
-        if history is not None:
-            recorder.add_parameters("history", asdict(history))
+        finally:
+            # Also after a failure: what was rescaled until then is already committed
+            if args.data == "history":
+                recorder.add_parameters("history", asdict(history))
         return 0
 
     return run_job("download-eodhd-data", args, settings, body)

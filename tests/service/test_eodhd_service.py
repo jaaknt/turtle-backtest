@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from turtlex.model import HistoryDownload
 from turtlex.repository.ingest.daily_bars import StoredBar
 from turtlex.schema import DailyBar
 from turtlex.service.eodhd_service import EodhdService, Rescaling, find_rescaling
@@ -116,9 +117,11 @@ def _upserted(repo: AsyncMock) -> set[str]:
 async def test_history_rescales_the_split_ticker_without_a_new_download(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
     svc, api, repo = service
     api.side_effect = lambda ticker, from_date, to_date: _bars(10.0, volume=800) if ticker == "AAA.US" else _bars(ticker=ticker)
-    summary = await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+    summary = HistoryDownload()
+    await svc.download_historical_data(summary, start_date="2026-11-01", end_date="2026-11-30")
 
     assert (summary.rescaled, summary.not_stored) == ({"AAA.US": 0.125}, [])
+    assert (summary.tickers, summary.rescaled_close) == (2, {})
     assert api.await_count == 2
     repo.rescale_history.assert_awaited_once_with("AAA.US", DAYS[-1], 0.125, 1.0, 8.0)
     assert _upserted(repo) == {"AAA.US", "BBB.US"}
@@ -131,7 +134,8 @@ async def test_history_leaves_a_ticker_that_became_another_listing_untouched(
     svc, api, repo = service
     other = [bar for i, day in enumerate(DAYS) for bar in _bars(close=60.0 + i, days=[day])]
     api.side_effect = lambda ticker, from_date, to_date: other if ticker == "AAA.US" else _bars(ticker=ticker)
-    summary = await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+    summary = HistoryDownload()
+    await svc.download_historical_data(summary, start_date="2026-11-01", end_date="2026-11-30")
 
     assert (summary.rescaled, summary.not_stored) == ({}, ["AAA.US"])
     repo.rescale_history.assert_not_awaited()
@@ -155,7 +159,7 @@ async def test_history_downloads_across_a_gap(service: tuple[EodhdService, Async
         return _bars(10.0, volume=800, days=old_days + DAYS if reachable else DAYS)
 
     api.side_effect = download
-    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+    await svc.download_historical_data(HistoryDownload(), start_date="2026-11-01", end_date="2026-11-30")
 
     if reachable:
         repo.rescale_history.assert_awaited_once_with("AAA.US", old_days[-1], 0.125, 1.0, 8.0)
@@ -163,3 +167,27 @@ async def test_history_downloads_across_a_gap(service: tuple[EodhdService, Async
     else:
         repo.rescale_history.assert_not_awaited()
         assert _upserted(repo) == {"BBB.US"}
+
+
+@pytest.mark.anyio
+async def test_history_reports_restated_raw_prices_and_empty_downloads(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+    """Raw closes doubled while the adjusted ones already matched; BBB.US has no bars any more."""
+    svc, api, repo = service
+    repo.fetch_stored_bars.return_value = {"AAA.US": _stored(80.0, close=40.0)}
+    api.side_effect = lambda ticker, from_date, to_date: _bars(80.0, close=80.0) if ticker == "AAA.US" else []
+    summary = HistoryDownload()
+    await svc.download_historical_data(summary, start_date="2026-11-01", end_date="2026-11-30")
+
+    assert summary == HistoryDownload(tickers=2, rescaled={"AAA.US": 1.0}, rescaled_close={"AAA.US": 2.0}, empty=["BBB.US"])
+
+
+@pytest.mark.anyio
+async def test_history_summary_survives_a_failing_download(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+    svc, api, repo = service
+    api.side_effect = lambda ticker, from_date, to_date: _bars(10.0, volume=800) if ticker == "AAA.US" else _bars(ticker=ticker)
+    repo.upsert_batch.side_effect = RuntimeError("database gone")
+    summary = HistoryDownload()
+    with pytest.raises(RuntimeError):
+        await svc.download_historical_data(summary, start_date="2026-11-01", end_date="2026-11-30")
+
+    assert summary.rescaled == {"AAA.US": 0.125}

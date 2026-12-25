@@ -241,6 +241,7 @@ class TestJobNames:
             ("portfolio_runner", "portfolio-runner"),
             ("download_eodhd_data", "download-eodhd-data"),
             ("snapshot_company", "snapshot-company"),
+            ("check_data", "check-data"),
             ("import_lightyear", "lightyear-import"),
         ],
     )

@@ -25,6 +25,8 @@
 
 [Unit]
 Description=Nightly Data Check
+# The service can only wait for jobs that were started before it
+After=eodhd-download-daily.timer eodhd-download-weekly.timer turtle-backup.timer
 
 [Timer]
 OnCalendar=*-*-* 06:30:00 Europe/Tallinn

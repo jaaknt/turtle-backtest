@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 
 @dataclass
@@ -344,17 +345,38 @@ class LightyearTransaction:
     source_file: str
 
 
-@dataclass(frozen=True)
+@dataclass
 class HistoryDownload:
-    """What a price-history download did beyond adding bars.
+    """What a price-history download did beyond adding bars, filled in while it runs.
 
     Attributes:
+        tickers: Number of tickers to download
         rescaled: Ticker code -> factor applied to its stored adjusted closes
+        rescaled_close: Ticker code -> factor applied to its stored raw prices, where they changed
         not_stored: Ticker codes whose download failed or was refused
+        empty: Ticker codes for which EODHD returned no bars, mostly delisted ones
     """
 
-    rescaled: dict[str, float]
-    not_stored: list[str]
+    tickers: int = 0
+    rescaled: dict[str, float] = field(default_factory=dict)
+    rescaled_close: dict[str, float] = field(default_factory=dict)
+    not_stored: list[str] = field(default_factory=list)
+    empty: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class JobRun:
+    """A finished run read back from turtle.job_runs.
+
+    Attributes:
+        start_at: When the run started, timezone-aware
+        status: "success" or "failed"
+        parameters: Recorded parameter sections, keyed by name ("cli", ...)
+    """
+
+    start_at: datetime
+    status: str
+    parameters: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -364,7 +386,9 @@ class DataCheckResult:
     Attributes:
         problems: Something is broken and needs fixing
         review: Unusual but possibly right, worth a look
+        checked_until: Newest trading day fully checked; the next check starts after it
     """
 
     problems: list[str]
     review: list[str]
+    checked_until: date | None = None

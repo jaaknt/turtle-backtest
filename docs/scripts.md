@@ -441,21 +441,22 @@ uv run snapshot-company
 
 The `check-data` console script checks last night's download and the database backup. It only reads and reports; it never changes a price. `deploy/check-data.timer` runs it every day at 06:30, after the download and the backup. It looks at the $1.5B+ strategy universe.
 
+It continues where the last check of an earlier day stopped, so a missed night is made up for and nothing is listed twice when there is no new trading day. A second run on the same day repeats the findings.
+
 **Problems** make the run fail (exit code 1, `failed` in `turtle.job_runs`):
 
-- no full `download-eodhd-data --data history` run succeeded in the last 24 hours. This reads `turtle.job_runs`, so where `[job_runs]` is disabled it is always reported
+- no full `download-eodhd-data --data history` run up to yesterday or today succeeded since midnight. This reads `turtle.job_runs`, so where `[job_runs]` is disabled it is always reported
+- that download got no bars for more than 15% of its tickers; about 7% are delisted and normally return none
 - the newest bars are more than 4 days old, or fewer than 95% of the usual number of stocks have a bar on the newest day
-- the newest backup is missing, unreadable or more than 24 hours old
+- the newest backup is missing, unreadable or from before midnight
 
 **Lines to review** are unusual but often right, and don't fail the run:
 
-- one-day moves over 30% on the newest day, about one every other night; for a stock rescaled by more than 10%, over the last 45 days
-- stocks whose history was rescaled by more than 10%, with the factor
-- tickers for which the download stored nothing
+- one-day moves over 30%, about one every other night; for a stock whose adjusted prices were rescaled by more than 10%, over the last 45 days
+- stocks whose adjusted or raw prices were rescaled by more than 10%, with the factor
+- tickers whose download failed or was refused. Those outside the universe are only counted; `parameters->'history'` of the download's row in `turtle.job_runs` has them all
 - stocks with no bar for three trading days, usually a merger or delisting
 - no bars for the last weekday, usually a market holiday
-
-On Sunday and Monday the findings about Friday's bars repeat.
 
 **Usage:**
 

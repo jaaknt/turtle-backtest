@@ -3,7 +3,8 @@
 # See deploy/check-data.timer for the schedule and full deploy steps.
 [Unit]
 Description=Turtle Nightly Data Check
-After=network.target
+# After a reboot all timers fire together: wait for the jobs being checked
+After=network.target eodhd-download-daily.service eodhd-download-weekly.service turtle-backup.service
 
 [Service]
 Type=oneshot
