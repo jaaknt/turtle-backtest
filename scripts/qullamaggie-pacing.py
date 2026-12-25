@@ -184,11 +184,13 @@ def main() -> None:
     out("")
     out(
         "The cap works mechanically — `top-mo%` and `vintages` move sharply in the intended "
-        "direction at every horizon — and buys nothing. At 18 months it cuts dispersion and the "
-        "mean in the same proportion, which is what holding less exposure does rather than what "
-        "managing risk does, and it leaves the worst start date worse off. At 3 years there is "
-        "no effect at all. At 5 years the p10 and Sortino edge is inside what overlapping start "
-        "dates can produce by chance, and mean drawdown moves the wrong way."
+        "direction at every horizon — and buys nothing. At 18 months the tightest cap cuts "
+        "dispersion and the mean by similar proportions, which is what holding less exposure does "
+        "rather than what managing risk does; the worst start date gets better at 4 or 5 a "
+        "month and slightly worse at 2 or 3. At 3 years no cap adds more than about 0.1pp to the mean, "
+        "and 2 a month costs 2.8pp. At 5 years every cap lowers the mean and deepens the mean "
+        "drawdown, and only 2 a month lifts the p10. The small Sortino edge of some caps is inside "
+        "what overlapping start dates can produce by chance."
     )
     out("")
     out(

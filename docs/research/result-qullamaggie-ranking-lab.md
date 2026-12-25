@@ -96,6 +96,43 @@ retired ones, so read them against the rule of their own row, not against rows 8
 | 9 | `c004-percentile` | Scoring each dimension by its percentile among the trailing 252 days of raised signals makes the score regime-relative — a 5% ADR meant something different in 2017 than in 2021 but scores the same points today — which should help most on the held-out folds where the regime differs from training. | 0.593 | +0.1352 | 2.481 | — | **REJECT** | spearman (margin 0.0100) 0.1352 < 0.1464; s12: spread 2.5745 < 2.9682; s16: spread 2.2572 < 3.1093; s20: spread averaged over 4 candidate folds vs 5 baseline folds — not comparable; s20: spread 2.6763 < 3.1109 |
 <!-- lab:ledger:end -->
 
+## Re-check on 2026-12-25
+
+The ledger above and the Findings below are the record of what was decided in August 2026, and stay
+as they were. Since then prices were reloaded and repaired, and the old tickers of renamed companies
+left out. All nine candidates were judged again on a cache rebuilt from that data (5051 s12 signals),
+against a copy of the ledger. **All nine are rejected again**, each on the rho margin at least:
+
+```text
+candidate                  mono      rho   spread
+-------------------------------------------------
+c000-production (baseline) 0.569  +0.1362   3.271
+c001-noncompensatory       0.549  +0.1072   2.068
+c002-isotonic              0.561  +0.1238   2.943
+c003-linear-ramps          0.598  +0.1264   3.124
+c004-percentile            0.561  +0.1323   1.916
+c005-sma-only              0.553  +0.1013   2.350
+c006-grid2d                0.516  +0.1088   0.672
+c007-drop-price            0.549  +0.1067   2.915
+c008-ramps-basedepth       0.554  +0.1295   3.343
+c009-bands-basedepth       0.568  +0.1379   3.657
+```
+
+The replay of the three schemes in the Findings, s12, 2015-01-01..2024-12-31, CAGR% on the 252-day
+base:
+
+```text
+scheme                      keep 35%  keep 25%  keep 15%
+--------------------------------------------------------
+c000-production (baseline)    +26.91    +27.72    +27.49
+c003-linear-ramps             +24.51    +26.82    +23.28
+c009-bands-basedepth          +26.88    +25.40    +23.75
+```
+
+**`c003` is no longer portfolio-neutral.** It trails the shipped ranking at every selectivity, so the
+Findings' case for it as a swap at no portfolio cost no longer holds. The recommendation to keep the
+shipped weights and bands does. The feature screen and the 2025+ holdout were not run again.
+
 ## Findings
 
 Ten iterations, nine candidates evaluated plus one feature-screening pass. **Nothing was

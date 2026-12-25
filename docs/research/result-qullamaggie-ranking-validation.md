@@ -3,6 +3,9 @@
 > Frozen record. `scripts/qullamaggie-ranking-validation.py`, which produced this doc, was removed on
 > 2026-11-15; later docs still cite its numbers. Recover the script from git history with
 > `git log --diff-filter=D -- scripts/qullamaggie-ranking-validation.py`.
+>
+> A run of the recovered script on 2026-12-25, on repaired prices and without the old tickers of renamed
+> companies, led to the same conclusion. The numbers below are still those of 2026-10-24.
 
 Run date: 2026-10-24 18:18:18 Tallinn time
 
