@@ -437,6 +437,47 @@ uv run snapshot-company
 
 - `--verbose` — Enable detailed logging
 
+## check-data
+
+The `check-data` console script checks last night's download and the database backup. It only reads and reports; it never changes a price. `deploy/check-data.timer` runs it every day at 06:30, after the download and the backup. It looks at the $1.5B+ strategy universe.
+
+**Problems** make the run fail (exit code 1, `failed` in `turtle.job_runs`):
+
+- no full `download-eodhd-data --data history` run succeeded in the last 24 hours. This reads `turtle.job_runs`, so where `[job_runs]` is disabled it is always reported
+- the newest bars are more than 4 days old, or fewer than 95% of the usual number of stocks have a bar on the newest day
+- the newest backup is missing, unreadable or more than 24 hours old
+
+**Lines to review** are unusual but often right, and don't fail the run:
+
+- one-day moves over 30% on the newest day, about one every other night; for a stock rescaled by more than 10%, over the last 45 days
+- stocks whose history was rescaled by more than 10%, with the factor
+- tickers for which the download stored nothing
+- stocks with no bar for three trading days, usually a merger or delisting
+- no bars for the last weekday, usually a market holiday
+
+On Sunday and Monday the findings about Friday's bars repeat.
+
+**Usage:**
+
+```bash
+uv run check-data
+
+# Also check the backup (needs rclone)
+uv run check-data --backup-remote hetzner-backup:turtle/daily
+```
+
+**Options:**
+
+- `--backup-remote REMOTE:PATH` — rclone path of the daily backups. Default: don't check the backup
+- `--verbose` — Enable detailed logging
+
+Findings of the last week:
+
+```sql
+SELECT start_at::date, status, parameters->'result'->'problems' AS problems, parameters->'result'->'review' AS review
+FROM turtle.job_runs WHERE name = 'check-data' AND start_at > now() - interval '7 days' ORDER BY start_at DESC;
+```
+
 ## lightyear-import
 
 The `lightyear-import` console script parses every `*.csv` account statement in a drop folder and stores the real Buy/Sell executions in `turtle.lightyear_transaction`, giving the repo a durable ledger of what is actually held. Files are left in place. Only rows whose `Type` is `Buy` or `Sell`, whose `CCY` is `USD`, and whose `TICKER.US` code is a member of the named `turtle.ticker_group` are imported — the currency rule is what keeps a EUR sale of an Amsterdam listing from being recorded as a sale of the same-named US ADR. `Dividend` and `Conversion` rows are parsed and skipped.

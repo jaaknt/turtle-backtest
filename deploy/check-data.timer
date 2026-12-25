@@ -1,0 +1,34 @@
+# Nightly data check timer — user-level systemd timer (no sudo required)
+#
+# Runs after the 05:00 download (done by about 05:50 on Sundays) and the 06:00 backup.
+#
+# DEPLOY
+#   mkdir -p ~/.config/systemd/user
+#   ln -s ~/turtle-backtest/deploy/check-data.service ~/.config/systemd/user/check-data.service
+#   ln -s ~/turtle-backtest/deploy/check-data.timer   ~/.config/systemd/user/check-data.timer
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now check-data.timer
+#
+# PREREQUISITES
+#   the download and backup timers, with rclone set up (docs/implementation.md, Phase 6)
+#   loginctl enable-linger <username>   # allows timer to fire without an active login session
+#
+# STATUS / LOGS
+#   systemctl --user list-timers check-data.timer
+#   journalctl --user -u check-data.service -n 20
+#   systemctl --user start check-data.service   # check now
+#
+# REMOVE
+#   systemctl --user disable --now check-data.timer
+#   rm ~/.config/systemd/user/check-data.{service,timer}
+#   systemctl --user daemon-reload
+
+[Unit]
+Description=Nightly Data Check
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 Europe/Tallinn
+Persistent=true
+
+[Install]
+WantedBy=timers.target

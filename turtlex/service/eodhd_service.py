@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from turtlex.client.eodhd import EodhdApiClient
 from turtlex.config.settings import Settings
+from turtlex.model import HistoryDownload
 from turtlex.repository.ingest import CompanyRepository, DailyBarsRepository, ExchangeRepository, TickerRepository
 from turtlex.repository.ingest.daily_bars import StoredBar
 from turtlex.schema import Company, DailyBar
@@ -172,7 +173,7 @@ class EodhdService:
 
     async def download_historical_data(
         self, ticker_limit: int | None = None, start_date: str | None = None, end_date: str | None = None
-    ) -> None:
+    ) -> HistoryDownload:
         """
         Downloads historical EOD data for filtered US stocks and stores it in the database.
 
@@ -184,6 +185,9 @@ class EodhdService:
             ticker_limit: Optional limit on number of tickers to process.
             start_date: Optional start date (YYYY-MM-DD). Defaults to DATE_FROM.
             end_date: Optional end date (YYYY-MM-DD). Defaults to today.
+
+        Returns:
+            The tickers whose stored history was rescaled and those nothing was stored for
         """
         from_date = start_date or DATE_FROM
         to_date = end_date or DATE_TO
@@ -192,8 +196,7 @@ class EodhdService:
         logger.info(f"Date range: {from_date} to {to_date}")
         total_records_inserted = 0
         total_stocks_processed = 0
-        total_stocks_failed = 0
-        total_stocks_rescaled = 0
+        summary = HistoryDownload(rescaled={}, not_stored=[])
 
         try:
             async with self.AsyncSessionLocal() as session:
@@ -221,14 +224,14 @@ class EodhdService:
                     ]
                     batch_results = await asyncio.gather(*tasks, return_exceptions=True)
 
-                    total_stocks_rescaled += await self._reconcile_with_stored(bars_repo, batch_results, from_date, to_date)
+                    summary.rescaled.update(await self._reconcile_with_stored(bars_repo, batch_results, from_date, to_date))
 
                     batch_price_records: list[DailyBar] = []
                     for idx, result in enumerate(batch_results):
                         eodhd_ticker = f"{batch[idx].code}"
                         if isinstance(result, Exception):
                             logger.error(f"No historical data stored for {eodhd_ticker}: {type(result).__name__}: {result}")
-                            total_stocks_failed += 1
+                            summary.not_stored.append(eodhd_ticker)
                         elif isinstance(result, list):
                             batch_price_records.extend(result)
                             total_stocks_processed += 1
@@ -250,17 +253,18 @@ class EodhdService:
             logger.info(
                 f"Historical data download completed. "
                 f"Successfully processed: {total_stocks_processed} stocks, "
-                f"Failed: {total_stocks_failed} stocks, "
-                f"History rescaled: {total_stocks_rescaled} stocks, "
+                f"Failed: {len(summary.not_stored)} stocks, "
+                f"History rescaled: {len(summary.rescaled)} stocks, "
                 f"Total records inserted/updated: {total_records_inserted}"
             )
+            return summary
         except Exception as e:
             logger.error(f"Error downloading or storing historical data: {e}", exc_info=True)
             raise
 
     async def _reconcile_with_stored(
         self, bars_repo: DailyBarsRepository, batch_results: list[list[DailyBar] | BaseException], from_date: str, to_date: str
-    ) -> int:
+    ) -> dict[str, float]:
         """
         Make stored history and downloaded bars consistent before the bars are stored.
 
@@ -275,11 +279,11 @@ class EodhdService:
             to_date: End of the downloaded range (YYYY-MM-DD)
 
         Returns:
-            Number of tickers whose stored history was rescaled
+            Ticker code -> factor applied to the stored adjusted closes, for each rescaled ticker
         """
         downloaded = {bars[0].ticker: idx for idx, bars in enumerate(batch_results) if isinstance(bars, list) and bars}
         if not downloaded:
-            return 0
+            return {}
         start = date.fromisoformat(from_date)
         stored = await bars_repo.fetch_stored_bars(list(downloaded), start, date.fromisoformat(to_date))
 
@@ -297,7 +301,7 @@ class EodhdService:
             except (httpx.HTTPError, TypeError, ValueError) as e:
                 batch_results[downloaded[ticker]] = e
 
-        rescaled = 0
+        rescaled: dict[str, float] = {}
         for ticker, idx in downloaded.items():
             result = batch_results[idx]
             if isinstance(result, BaseException) or ticker not in stored:
@@ -310,7 +314,7 @@ class EodhdService:
             if rescaling:
                 logger.info(f"{ticker}: stored history rescaled: {rescaling}")
                 await bars_repo.rescale_history(ticker, *rescaling)
-                rescaled += 1
+                rescaled[ticker] = rescaling.adjusted_factor
         return rescaled
 
     async def download_company_data(self, ticker_limit: int | None = None) -> None:

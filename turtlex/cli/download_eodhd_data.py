@@ -2,12 +2,14 @@ import argparse
 import asyncio
 import logging
 import sys
+from dataclasses import asdict
 from datetime import date, timedelta
 
 from turtlex.cli.common import add_logging_args, run_job
 from turtlex.common.cli import iso_date_type
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
+from turtlex.model import HistoryDownload
 from turtlex.service.eodhd_service import EodhdService
 from turtlex.service.job_run_service import JobRunRecorder
 
@@ -20,7 +22,7 @@ async def download(
     start_date: date,
     end_date: date,
     ticker_limit: int | None = None,
-) -> None:
+) -> HistoryDownload | None:
     """
     Download the requested EODHD dataset.
 
@@ -32,6 +34,9 @@ async def download(
                      If None, downloads all tickers. Useful for testing.
         start_date: Start date for historical data. The CLI defaults to 30 days ago.
         end_date: End date for historical data. The CLI defaults to today.
+
+    Returns:
+        Which tickers were rescaled or not stored for the history dataset, None for the others
     """
     logger.info("Starting EODHD data download script.")
     logger.info(f"Dataset to download: {data}")
@@ -40,6 +45,7 @@ async def download(
     logger.info(f"Date range: {start_date} to {end_date}")
 
     eodhd_service = None
+    history: HistoryDownload | None = None
     try:
         eodhd_service = EodhdService(settings)
         # Download based on data parameter
@@ -57,13 +63,14 @@ async def download(
 
         elif data == "history":
             logger.info("Downloading historical price data...")
-            await eodhd_service.download_historical_data(
+            history = await eodhd_service.download_historical_data(
                 ticker_limit=ticker_limit,
                 start_date=start_date.isoformat(),
                 end_date=end_date.isoformat(),
             )
 
         logger.info("EODHD data download completed successfully.")
+        return history
     except Exception as e:
         logger.error(f"EODHD data download script failed: {e}", exc_info=True)
         # Re-raise the exception for the script to exit with an error code
@@ -134,8 +141,8 @@ def main() -> int:
     setup_logging(args.verbose)
     settings = Settings.from_toml()
 
-    def body(_recorder: JobRunRecorder) -> int:
-        asyncio.run(
+    def body(recorder: JobRunRecorder) -> int:
+        history = asyncio.run(
             download(
                 settings,
                 data=args.data,
@@ -144,6 +151,8 @@ def main() -> int:
                 ticker_limit=args.ticker_limit,
             )
         )
+        if history is not None:
+            recorder.add_parameters("history", asdict(history))
         return 0
 
     return run_job("download-eodhd-data", args, settings, body)

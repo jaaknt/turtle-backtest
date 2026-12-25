@@ -381,7 +381,7 @@ The timer runs `deploy/turtle-backup.sh` every day at 06:00, after the 05:00 dow
 | `daily/trading_YYYYMMDD.dump` | 14 days | Undo a bad download, script or migration noticed soon |
 | `monthly/trading_YYYYMM.dump` | 12 months | Go back past an error noticed late; the month's first successful backup |
 
-A backup doesn't detect bad data, and nothing alerts on a failed run: check `systemctl --user status turtle-backup.service` now and then.
+A backup doesn't detect bad data. The nightly check in Phase 7 does, and it also reports a missing or old backup.
 
 #### Restore
 
@@ -413,6 +413,23 @@ After losing the server, repeat Phase 2 first: `pg_restore` needs the database r
 ```bash
 sudo -u postgres pg_restore --clean --if-exists --exit-on-error -d trading < /var/tmp/trading_20261225.dump
 ```
+
+### Phase 7: Nightly data check
+
+`check-data` runs at 06:30 and reports suspicious prices, a failed download and an old backup. What it checks is described in [scripts.md](scripts.md#check-data).
+
+```bash
+ln -s ~/turtle-backtest/deploy/check-data.service ~/.config/systemd/user/check-data.service
+ln -s ~/turtle-backtest/deploy/check-data.timer   ~/.config/systemd/user/check-data.timer
+systemctl --user daemon-reload
+systemctl --user enable --now check-data.timer
+
+# Run it once now and read the findings
+systemctl --user start check-data.service
+journalctl --user -u check-data.service -n 20 --no-pager
+```
+
+It sends no messages. `systemctl --user --failed` lists it after a night with a problem, and `turtle.job_runs` keeps the findings.
 
 ---
 

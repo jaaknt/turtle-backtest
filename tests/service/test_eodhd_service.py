@@ -116,8 +116,9 @@ def _upserted(repo: AsyncMock) -> set[str]:
 async def test_history_rescales_the_split_ticker_without_a_new_download(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
     svc, api, repo = service
     api.side_effect = lambda ticker, from_date, to_date: _bars(10.0, volume=800) if ticker == "AAA.US" else _bars(ticker=ticker)
-    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+    summary = await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
 
+    assert (summary.rescaled, summary.not_stored) == ({"AAA.US": 0.125}, [])
     assert api.await_count == 2
     repo.rescale_history.assert_awaited_once_with("AAA.US", DAYS[-1], 0.125, 1.0, 8.0)
     assert _upserted(repo) == {"AAA.US", "BBB.US"}
@@ -130,8 +131,9 @@ async def test_history_leaves_a_ticker_that_became_another_listing_untouched(
     svc, api, repo = service
     other = [bar for i, day in enumerate(DAYS) for bar in _bars(close=60.0 + i, days=[day])]
     api.side_effect = lambda ticker, from_date, to_date: other if ticker == "AAA.US" else _bars(ticker=ticker)
-    await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
+    summary = await svc.download_historical_data(start_date="2026-11-01", end_date="2026-11-30")
 
+    assert (summary.rescaled, summary.not_stored) == ({}, ["AAA.US"])
     repo.rescale_history.assert_not_awaited()
     assert _upserted(repo) == {"BBB.US"}
     assert "No historical data stored for AAA.US" in caplog.text

@@ -94,6 +94,7 @@ For comprehensive strategy analysis and performance testing, use the command-lin
 - **`signal-runner`** (console script) - Scan the ticker universe and list trading signals for a date range
 - **`backtest-runner`** (console script) - Complete signal-to-exit backtesting with configurable strategies
 - **`portfolio-runner`** (console script) - Portfolio-level backtesting with capital constraints
+- **`check-data`** (console script) - Nightly check of the downloaded prices and the database backup
 
 See [docs/scripts.md](docs/scripts.md) for complete documentation, usage examples, and all available options.
 

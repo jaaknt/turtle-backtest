@@ -342,3 +342,29 @@ class LightyearTransaction:
     tax: Decimal
     net_amount: Decimal
     source_file: str
+
+
+@dataclass(frozen=True)
+class HistoryDownload:
+    """What a price-history download did beyond adding bars.
+
+    Attributes:
+        rescaled: Ticker code -> factor applied to its stored adjusted closes
+        not_stored: Ticker codes whose download failed or was refused
+    """
+
+    rescaled: dict[str, float]
+    not_stored: list[str]
+
+
+@dataclass(frozen=True)
+class DataCheckResult:
+    """Findings of the nightly data check.
+
+    Attributes:
+        problems: Something is broken and needs fixing
+        review: Unusual but possibly right, worth a look
+    """
+
+    problems: list[str]
+    review: list[str]
