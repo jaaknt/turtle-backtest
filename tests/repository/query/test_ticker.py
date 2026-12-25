@@ -141,3 +141,12 @@ def test_ticker_query_qualified_symbols_exclude_the_shared_sectors_by_default() 
 
     params = engine.connect.return_value.execute.call_args.args[0].compile().params
     assert list(EXCLUDED_SECTORS) in params.values()
+
+
+def test_ticker_query_qualified_symbols_leave_renamed_tickers_out() -> None:
+    engine = _make_engine_mock([])
+    TickerQueryRepository(engine).get_qullamaggie_qualified_symbols()
+
+    stmt = engine.connect.return_value.execute.call_args.args[0]
+    assert "turtle.ticker.code NOT IN (SELECT turtle.ticker_group.ticker_code" in str(stmt)
+    assert "renamed" in stmt.compile().params.values()

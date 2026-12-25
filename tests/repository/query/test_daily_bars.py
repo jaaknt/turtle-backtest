@@ -242,3 +242,12 @@ def test_get_qualified_universe_bars_pl_keeps_null_sectors_out_when_no_sector_is
         _make_repo(mock_engine).get_qualified_universe_bars_pl(date(2024, 1, 2), date(2024, 1, 3), excluded_sectors=[])
 
     assert "turtle.company.sector IS NOT NULL" in str(read_database.call_args.kwargs["query"])
+
+
+@pytest.mark.parametrize("include_renamed", [False, True])
+def test_get_qualified_universe_bars_pl_leaves_renamed_tickers_out_unless_asked(mock_engine: MagicMock, include_renamed: bool) -> None:
+    with patch("turtlex.repository.query.daily_bars.pl.read_database", return_value=iter([_sample_universe_pl_df()])) as read_database:
+        _make_repo(mock_engine).get_qualified_universe_bars_pl(date(2024, 1, 2), date(2024, 1, 3), include_renamed=include_renamed)
+
+    filtered = "turtle.ticker.code NOT IN (SELECT turtle.ticker_group.ticker_code" in str(read_database.call_args.kwargs["query"])
+    assert filtered is not include_renamed

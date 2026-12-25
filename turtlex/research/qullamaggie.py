@@ -114,12 +114,14 @@ class Universe:
         symbols: Optional ticker codes to restrict the read to
         excluded_sectors: Sectors to leave out; the production EXCLUDED_SECTORS by default,
             ``()`` to lift the exclusion. A company with no sector is always left out
+        include_renamed: Also read the old tickers of renamed companies
     """
 
     min_market_cap: int = MIN_MARKET_CAP
     max_market_cap: int | None = None
     symbols: list[str] | None = None
     excluded_sectors: tuple[str, ...] = EXCLUDED_SECTORS
+    include_renamed: bool = False
 
 
 def load_bars(
@@ -153,6 +155,7 @@ def load_bars(
         max_market_cap=universe.max_market_cap,
         excluded_sectors=list(universe.excluded_sectors),
         symbols=universe.symbols,
+        include_renamed=universe.include_renamed,
     )
     return prepare_bars(df.rename({"close": "raw_close"}))
 

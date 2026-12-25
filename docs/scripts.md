@@ -38,7 +38,7 @@ The `download-eodhd-data` console script downloads bulk data from the EODHD API 
 - `exchange` — Exchange reference data (name, country, currency)
 - `us_ticker` — Full US ticker list for NYSE and NASDAQ (stored in `turtle.ticker`)
 - `company` — Extended fundamentals per ticker: sector, industry, market cap, P/E, volume (stored in `turtle.company`)
-- `history` — Full OHLCV price history per ticker (stored in `turtle.daily_bars`)
+- `history` — Full OHLCV price history per ticker (stored in `turtle.daily_bars`), followed by the [renamed ticker](#renamed-tickers) search
 
 **Usage:**
 
@@ -93,6 +93,25 @@ uv run download-eodhd-data --data history --start-date 2020-01-01 --end-date 202
 - A ticker whose downloaded closes differ irregularly from the stored ones may now be another company
   or listing (a merger or relisting). Nothing is stored for it, an ERROR is logged on
   every run, and `scripts/repair-daily-bars.py` is the place to add its correct source
+
+### Renamed tickers
+
+When a company changes its ticker, EODHD gives the new ticker the full history, while the old one stays in
+the database with its own copy. Both would then be in the $1.5B+ universe, and every trade before the
+rename would be counted twice. After each `--data history` run without `--ticker-limit`, the old tickers are
+added to `turtle.ticker_group` under the code `renamed`, and the Qullamaggie signal scan, the studies and
+`check-data` leave that group out. The new ticker stays, with the whole history.
+
+A ticker counts as renamed when another one traded for at least 7 more days and has the same raw close
+on at least half of the old ticker's last 250 trading days. Both have to be in the $1.5B+ universe, because
+smaller stocks can match by chance; studies that read below that floor (the relax sweep, the market-cap
+cohorts) can still count such a company twice. A ticker that trades again as another company is taken out
+of the group. The `active` group is not changed. A failed search doesn't fail the
+download; `check-data` reports it as a problem.
+
+```sql
+SELECT ticker_code, created_at FROM turtle.ticker_group WHERE code = 'renamed' ORDER BY created_at DESC;
+```
 
 ## repair-daily-bars
 
@@ -447,6 +466,7 @@ It continues where the last check of an earlier day stopped, so a missed night i
 
 - no full `download-eodhd-data --data history` run up to yesterday or today succeeded since midnight. This reads `turtle.job_runs`, so where `[job_runs]` is disabled it is always reported
 - that download got no bars for more than 15% of its tickers; about 7% are delisted and normally return none
+- the [renamed ticker](#renamed-tickers) search after that download failed
 - the newest bars are more than 4 days old, or fewer than 95% of the usual number of stocks have a bar on the newest day
 - the newest backup is missing, unreadable or from before midnight
 

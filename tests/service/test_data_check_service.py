@@ -191,6 +191,12 @@ def test_service_needs_last_nights_full_download(mocker: MockerFixture, run: Job
     assert _run(mocker, [run]).problems == problems
 
 
+def test_service_reports_a_failed_renamed_ticker_search(mocker: MockerFixture) -> None:
+    run = _download()
+    run.parameters["renamed"] = {"error": "boom"}
+    assert _run(mocker, [run]).problems == ["the renamed ticker search failed: boom"]
+
+
 def test_service_reports_what_a_failed_run_rescaled(mocker: MockerFixture) -> None:
     """The retry finds S00.US already on the new scale and reports nothing about it."""
     failed = _download(start=NOW - timedelta(hours=2), status="failed", history={"tickers": 40, "rescaled": {"S00.US": 0.5}})

@@ -5,6 +5,7 @@ from sqlalchemy import Engine, and_, select
 from turtlex.repository.tables import (
     COMMON_STOCK_TYPE,
     EXCLUDED_SECTORS,
+    RENAMED_TICKERS,
     US_EXCHANGES,
     company_table,
     ticker_group_table,
@@ -109,7 +110,8 @@ class TickerQueryRepository:
         """Return the Qullamaggie backtest universe: US common stocks by fundamentals.
 
         Mirrors the universe query of scripts/qullamaggie-backtest-v4.py:
-        USA common stocks with a minimum market cap, excluding the given sectors.
+        USA common stocks with a minimum market cap, excluding the given sectors and the
+        old tickers of renamed companies.
         Membership reflects the current company snapshot (market_cap/sector are
         not point-in-time values). The ``limit`` is applied in Python after the
         fetch, not in SQL.
@@ -125,6 +127,10 @@ class TickerQueryRepository:
               AND turtle.company.market_cap >= :min_market_cap
               AND turtle.company.sector IS NOT NULL
               AND turtle.company.sector NOT IN (:excluded_sectors)
+              AND turtle.ticker.code NOT IN (
+                SELECT turtle.ticker_group.ticker_code
+                FROM turtle.ticker_group
+                WHERE turtle.ticker_group.code = 'renamed')
             ORDER BY turtle.ticker.code
 
         Args:
@@ -153,6 +159,7 @@ class TickerQueryRepository:
                     # list is non-empty, and renders always-true for an empty one.
                     c.c.sector.is_not(None),
                     c.c.sector.not_in(excluded_sectors),
+                    t.c.code.not_in(RENAMED_TICKERS),
                 )
             )
             .order_by(t.c.code)

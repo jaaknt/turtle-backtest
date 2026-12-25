@@ -12,6 +12,7 @@ from turtlex.config.settings import Settings
 from turtlex.model import HistoryDownload
 from turtlex.service.eodhd_service import EodhdService
 from turtlex.service.job_run_service import JobRunRecorder
+from turtlex.service.renamed_ticker_service import RenamedTickerService
 
 logger = logging.getLogger(__name__)
 
@@ -156,6 +157,14 @@ def main() -> int:
             # Also after a failure: what was rescaled until then is already committed
             if args.data == "history":
                 recorder.add_parameters("history", asdict(history))
+        if args.data == "history" and args.ticker_limit is None:
+            # The prices are already stored: a failed search must not fail the run, which would also
+            # keep the nightly signal scan from starting. The group stays as it was; check-data reports it
+            try:
+                RenamedTickerService(settings.engine).update(date.today())
+            except Exception as e:
+                logger.exception("Renamed ticker search failed; the download itself succeeded")
+                recorder.add_parameters("renamed", {"error": str(e)})
         return 0
 
     return run_job("download-eodhd-data", args, settings, body)

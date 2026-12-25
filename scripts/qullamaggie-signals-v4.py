@@ -191,7 +191,7 @@ def holding_signal(signals: pl.DataFrame, symbol: str, entry_date: date) -> tupl
     Returns:
         tuple[date, int] | None: (signal date, 0-100 score), or None when no signal precedes the
             buy within the lookback window. A symbol outside the universe `qm.load_bars` selects
-            returns None unless `report_holdings` added its below-market-cap signals to `signals`
+            returns None unless `signals` covers it, as the ones `report_holdings` passes do
     """
     window = (
         signals.filter(
@@ -466,7 +466,7 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
 def report_holdings(
     lightyear: LightyearQueryRepository,
     bars_history: DailyBarsQueryRepository,
-    candidate_sig: pl.DataFrame,
+    universe_symbols: set[str],
     bull_dates: set[date],
     sectors: Mapping[str, str | None],
 ) -> None:
@@ -474,21 +474,18 @@ def report_holdings(
 
     Args:
         lightyear: Repository for the Lightyear portfolio reads
-        bars_history: Repository for the bars of holdings outside the universe
-        candidate_sig: Ungated, ranked s12 signals over the whole candidate window
+        bars_history: Repository for the bars of the held stocks
+        universe_symbols: Tickers in the signal universe today
         bull_dates: Dates on which the SPY regime allows entries
         sectors: Sector per ticker
     """
     holdings = load_holdings(lightyear)
     held = [h["symbol"] for h in holdings]
-    holding_sig = candidate_sig.filter(pl.col("symbol").is_in(held)).select("symbol", "date", "ranking")
-    # held stocks the universe dropped because today's market cap is under the floor
-    below_floor = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, symbols=held)
-    below_cap = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, below_floor)
-    outside = sorted(below_cap["symbol"].unique().to_list())
-    if outside:
-        below_cap_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(below_cap), bull_dates, CANDIDATE_START, BASE_SMA_T))
-        holding_sig = pl.concat([holding_sig, below_cap_sig.select("symbol", "date", "ranking")])
+    # also the held stocks the universe dropped since: market cap now under the floor, or renamed
+    held_universe = qm.Universe(min_market_cap=0, symbols=held, include_renamed=True)
+    held_bars = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, held_universe)
+    holding_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(held_bars), bull_dates, CANDIDATE_START, BASE_SMA_T))
+    outside = sorted(set(held_bars["symbol"].unique()) - universe_symbols)
     for h in holdings:
         h["sector"] = sectors.get(h["symbol"])
         match = holding_signal(holding_sig, h["symbol"], h["entry_date"])
@@ -497,7 +494,8 @@ def report_holdings(
     print("\n=== Current investments (turtle.lightyear_transaction, marked to latest raw close) ===")
     print(holdings_output)
     if outside:
-        print(f"Below the ${qm.MIN_MARKET_CAP / 1e9:.1f}B market-cap floor today, scored outside the universe: {', '.join(outside)}")
+        reason = f"Below the ${qm.MIN_MARKET_CAP / 1e9:.1f}B market-cap floor today or renamed"
+        print(f"{reason}, scored outside the universe: {', '.join(outside)}")
 
 
 def report_benchmarks(bars_history: DailyBarsQueryRepository, cohort_means: list[float]) -> None:
@@ -537,6 +535,7 @@ def main() -> None:
     # drop one. A held ticker outside the bars universe may be missing too. Both render as "--".
     sectors = TickerQueryRepository(settings.engine).get_sectors()
     df = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END)
+    universe_symbols = set(df["symbol"].unique())
 
     print("Computing indicators …", flush=True)
     df = add_report_columns(qm.add_indicators(df))
@@ -559,7 +558,7 @@ def main() -> None:
     cohort_means = report_cohorts(kept)
 
     print("Loading current investments …", flush=True)
-    report_holdings(LightyearQueryRepository(settings.engine), bars_history, candidate_sig, bull_dates, sectors)
+    report_holdings(LightyearQueryRepository(settings.engine), bars_history, universe_symbols, bull_dates, sectors)
 
     print("Loading benchmark returns …", flush=True)
     report_benchmarks(bars_history, cohort_means)

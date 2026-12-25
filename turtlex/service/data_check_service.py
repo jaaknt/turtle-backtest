@@ -223,6 +223,9 @@ class DataCheckService:
         if nightly:
             last = summarize_downloads(nightly[-1:])
             download.tickers, download.not_stored, download.empty = last.tickers, last.not_stored, last.empty
+            # The download succeeds without it, but new renames would stay in the universe twice
+            if "error" in (renamed := nightly[-1].parameters.get("renamed", {})):
+                problems.append(f"the renamed ticker search failed: {renamed['error']}")
         of_download = check_download(download, universe)
 
         rescaled = {s for s, factor in download.rescaled.items() if abs(factor - 1) > LARGE_RESCALING}

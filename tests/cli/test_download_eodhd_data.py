@@ -1,7 +1,7 @@
-"""Tests for what the download-eodhd-data CLI records about a history download."""
+"""Tests for what the download-eodhd-data CLI does around a history download."""
 
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
@@ -11,6 +11,18 @@ from turtlex.config.model import JobRunsConfig
 from turtlex.model import HistoryDownload
 
 
+def _patch_cli(mocker: MockerFixture, *arguments: str) -> MagicMock:
+    """Patch everything around main() and return the job-run repository."""
+    mocker.patch("sys.argv", ["download-eodhd-data", *arguments])
+    mocker.patch.object(download_eodhd_data, "setup_logging")
+    mocker.patch.object(download_eodhd_data, "Settings").from_toml.return_value.job_runs = JobRunsConfig(enabled=True)
+    mocker.patch.object(download_eodhd_data, "EodhdService", return_value=AsyncMock())
+    mocker.patch.object(download_eodhd_data, "RenamedTickerService")
+    mocker.patch("turtlex.service.job_run_service.resolve_version", return_value="1.0.0+test")
+    repository: MagicMock = mocker.patch.object(common, "JobRunRepository").return_value
+    return repository
+
+
 @pytest.mark.parametrize("fails", [False, True])
 def test_history_summary_is_recorded_even_if_the_download_fails(mocker: MockerFixture, fails: bool) -> None:
     async def download(summary: HistoryDownload, **_kwargs: Any) -> None:
@@ -18,16 +30,33 @@ def test_history_summary_is_recorded_even_if_the_download_fails(mocker: MockerFi
         if fails:
             raise RuntimeError("database gone")
 
-    mocker.patch("sys.argv", ["download-eodhd-data", "--data", "history"])
-    mocker.patch.object(download_eodhd_data, "setup_logging")
-    mocker.patch.object(download_eodhd_data, "Settings").from_toml.return_value.job_runs = JobRunsConfig(enabled=True)
-    service = mocker.patch.object(download_eodhd_data, "EodhdService").return_value
+    repository = _patch_cli(mocker, "--data", "history")
+    service = mocker.patch.object(download_eodhd_data, "EodhdService", return_value=AsyncMock()).return_value
     service.download_historical_data = download
-    service.close = AsyncMock()
-    mocker.patch("turtlex.service.job_run_service.resolve_version", return_value="1.0.0+test")
-    repository = mocker.patch.object(common, "JobRunRepository").return_value
 
     assert download_eodhd_data.main() == int(fails)
     recorded = repository.finish_run.call_args.kwargs
     assert recorded["status"] == ("failed" if fails else "success")
     assert recorded["parameters"]["history"]["rescaled"] == {"AAA.US": 0.125}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "searched"),
+    [(["--data", "history"], True), (["--data", "history", "--ticker-limit", "10"], False), (["--data", "company"], False)],
+)
+def test_renamed_tickers_are_searched_after_a_full_history_download(mocker: MockerFixture, arguments: list[str], searched: bool) -> None:
+    _patch_cli(mocker, *arguments)
+    renamed = mocker.patch.object(download_eodhd_data, "RenamedTickerService")
+
+    assert download_eodhd_data.main() == 0
+    assert renamed.return_value.update.called is searched
+
+
+def test_a_failed_renamed_ticker_search_is_recorded_but_does_not_fail_the_download(mocker: MockerFixture) -> None:
+    repository = _patch_cli(mocker, "--data", "history")
+    mocker.patch.object(download_eodhd_data, "RenamedTickerService").return_value.update.side_effect = RuntimeError("boom")
+
+    assert download_eodhd_data.main() == 0
+    recorded = repository.finish_run.call_args.kwargs
+    assert recorded["status"] == "success"
+    assert recorded["parameters"]["renamed"] == {"error": "boom"}

@@ -6,7 +6,14 @@ import polars as pl
 from sqlalchemy import Engine, Select, and_, select
 
 from turtlex.common.enums import TimeFrameUnit
-from turtlex.repository.tables import COMMON_STOCK_TYPE, EXCLUDED_SECTORS, company_table, daily_bars_table, ticker_table
+from turtlex.repository.tables import (
+    COMMON_STOCK_TYPE,
+    EXCLUDED_SECTORS,
+    RENAMED_TICKERS,
+    company_table,
+    daily_bars_table,
+    ticker_table,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +100,7 @@ class DailyBarsQueryRepository:
         max_market_cap: int | None = None,
         excluded_sectors: list[str] | None = None,
         symbols: list[str] | None = None,
+        include_renamed: bool = False,
     ) -> pl.DataFrame:
         """Return daily bars for every fundamentals-qualified US common stock in one query.
 
@@ -121,6 +129,8 @@ class DailyBarsQueryRepository:
                 An empty list lifts the exclusion. A company with no sector is always left out
             symbols: Optional ticker codes to restrict the read to, still subject to every filter
                 above — for a caller that needs a few named symbols on the universe's terms
+            include_renamed: Also return the old tickers of renamed companies, whose bars repeat
+                those of the new ticker
 
         Returns:
             Columns: symbol, date, open, high, low, close, adjusted_close, volume — ordered by
@@ -144,6 +154,7 @@ class DailyBarsQueryRepository:
                     # list is non-empty, and renders always-true for an empty one.
                     c.c.sector.is_not(None),
                     c.c.sector.not_in(excluded_sectors),
+                    *([] if include_renamed else [t.c.code.not_in(RENAMED_TICKERS)]),
                     *([b.c.symbol.in_(symbols)] if symbols is not None else []),
                     b.c.date >= start_date,
                     b.c.date <= end_date,

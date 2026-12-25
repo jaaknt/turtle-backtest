@@ -35,6 +35,7 @@ def test_default_universe_reads_the_production_universe() -> None:
         max_market_cap=None,
         excluded_sectors=list(research.EXCLUDED_SECTORS),
         symbols=None,
+        include_renamed=False,
     )
 
 
@@ -45,6 +46,7 @@ def test_universe_fields_reach_the_repository() -> None:
         max_market_cap=research.MIN_MARKET_CAP,
         symbols=["A.US"],
         excluded_sectors=(),
+        include_renamed=True,
     )
 
     research.load_bars(repo, START, END, universe)
@@ -56,4 +58,5 @@ def test_universe_fields_reach_the_repository() -> None:
         max_market_cap=research.MIN_MARKET_CAP,
         excluded_sectors=[],
         symbols=["A.US"],
+        include_renamed=True,
     )

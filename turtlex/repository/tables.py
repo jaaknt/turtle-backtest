@@ -5,7 +5,7 @@ This module contains Table objects used for all database operations
 in the repository layer.
 """
 
-from sqlalchemy import BigInteger, Column, Date, DateTime, Float, Integer, MetaData, Numeric, SmallInteger, Table, Text
+from sqlalchemy import BigInteger, Column, Date, DateTime, Float, Integer, MetaData, Numeric, SmallInteger, Table, Text, select
 from sqlalchemy.dialects.postgresql import ENUM, JSONB
 
 # Shared metadata instance for all table definitions
@@ -75,6 +75,11 @@ ticker_group_table = Table(
     Column("rate", Numeric),
     schema="turtle",
 )
+
+# Old tickers of renamed companies, whose history the new ticker has too. Kept up to date by
+# RenamedTickerService; the qualified-universe queries leave them out.
+RENAMED_GROUP = "renamed"
+RENAMED_TICKERS = select(ticker_group_table.c.ticker_code).where(ticker_group_table.c.code == RENAMED_GROUP)
 
 # exchange table definition (EODHD)
 exchange_table = Table(
