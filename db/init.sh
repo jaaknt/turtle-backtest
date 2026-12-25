@@ -3,7 +3,7 @@ set -e
 
 # Fail before creating anything: docker compose turns an unset variable into an empty string, and
 # CREATE USER ... PASSWORD '' succeeds but leaves a role that can never log in.
-: "${DB_WEB_PASSWORD:?DB_WEB_PASSWORD must be set (turtle_web role, turtle-web's docs/specs/web.md Step 0)}"
+: "${DB_WEB_PASSWORD:?DB_WEB_PASSWORD must be set (turtle_web role, turtle-web docs/specs/web.md Step 0)}"
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
     CREATE DATABASE trading

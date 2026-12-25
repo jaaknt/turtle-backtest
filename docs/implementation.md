@@ -68,10 +68,11 @@ turtle-backtest runs locally today. This guide covers moving it to a Hetzner VPS
 
 | Option | Pros | Cons |
 |--------|------|------|
-| **pg_dump → Hetzner Object Storage** | DB-level, point-in-time, S3-compatible | Needs `rclone` setup |
+| **pg_dump → Hetzner Storage Box** | DB-level, separate from the VPS, 1TB for ~€3.20/mo | Needs `rclone` setup |
+| pg_dump → Hetzner Object Storage | Same, S3-compatible | ~€6.49/mo base price however little is stored |
 | Hetzner Server Snapshots | Whole-server, one click | ~€0.01/GB/mo |
 
-**Recommended: Daily pg_dump → Hetzner Object Storage** (~€0.023/GB/mo). Weekly Hetzner Server Snapshots as a safety net.
+**Recommended: Daily pg_dump → Hetzner Storage Box** (BX11, excl. VAT). Weekly Hetzner Server Snapshots as a safety net.
 
 ### 7. Code Deployment
 
@@ -89,9 +90,9 @@ turtle-backtest runs locally today. This guide covers moving it to a Hetzner VPS
 | Item | Cost |
 | ------ | ------ |
 | CX32 VPS | ~8.35 |
-| Hetzner Object Storage (1GB) | ~0.02 |
+| Hetzner Storage Box BX11 (1TB) | ~3.20 |
 | Server Snapshots (weekly) | ~0.50 |
-| **Total** | **~9/mo** |
+| **Total** | **~12/mo** |
 
 ---
 
@@ -341,7 +342,24 @@ Full deploy steps including prerequisites and removal are in the comments at the
 
 **Backup service** (`deploy/turtle-backup.service` + `deploy/turtle-backup.timer`):
 
-Full deploy steps including rclone setup, prerequisites, and removal are in the comments at the top of `deploy/turtle-backup.timer`.
+Order a Storage Box (BX11 is enough) in the Hetzner Console and enable **SSH support** in its settings. Then connect it on the VPS, as the app user, replacing `uXXXXX` with the box's username:
+
+```bash
+sudo apt install -y rclone
+BOX=uXXXXX
+
+# A key without a passphrase, because the timer runs unattended. Asks for the box's password once
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/storagebox
+ssh-keyscan -p 23 $BOX.your-storagebox.de >> ~/.ssh/known_hosts
+ssh -p 23 $BOX@$BOX.your-storagebox.de install-ssh-key < ~/.ssh/storagebox.pub
+
+rclone config create hetzner sftp host=$BOX.your-storagebox.de user=$BOX port=23 \
+  key_file=~/.ssh/storagebox known_hosts_file=~/.ssh/known_hosts
+rclone mkdir hetzner:turtle-backups
+rclone lsd hetzner:                      # lists turtle-backups
+```
+
+`secrets.env` must hold `DB_ALEMBIC_PASSWORD` (Phase 3). Then enable the timer; removal steps are at the top of `deploy/turtle-backup.timer`.
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -349,6 +367,51 @@ ln -s ~/turtle-backtest/deploy/turtle-backup.service ~/.config/systemd/user/turt
 ln -s ~/turtle-backtest/deploy/turtle-backup.timer   ~/.config/systemd/user/turtle-backup.timer
 systemctl --user daemon-reload
 systemctl --user enable --now turtle-backup.timer
+
+# Don't wait for 06:00: make the first backup now and check that it arrived
+systemctl --user start turtle-backup.service
+journalctl --user -u turtle-backup.service -n 20
+rclone lsl hetzner:turtle-backups
+```
+
+The timer runs `deploy/turtle-backup.sh` every day at 06:00, after the 05:00 download. Copies are about 0.4GB each:
+
+| Copy | Kept | Use |
+| ------ | ------ | ------ |
+| `daily/trading_YYYYMMDD.dump` | 14 days | Undo a bad download, script or migration noticed soon |
+| `monthly/trading_YYYYMM.dump` | 12 months | Go back past an error noticed late; the month's first successful backup |
+
+A backup doesn't detect bad data, and nothing alerts on a failed run: check `systemctl --user status turtle-backup.service` now and then.
+
+#### Restore
+
+Restore into a separate database, never straight over `trading`, then copy back only what is damaged. Do this once after setup too: a backup that has never been restored is unproven.
+
+```bash
+rclone copy hetzner:turtle-backups/daily/trading_20261225.dump /var/tmp/
+sudo -u postgres createdb trading_restore
+sudo -u postgres pg_restore --exit-on-error -d trading_restore < /var/tmp/trading_20261225.dump
+
+# Compare with production, for example one ticker's row count and date range
+for db in trading trading_restore; do
+  sudo -u postgres psql -d $db -c "SELECT count(*), min(date), max(date) FROM turtle.daily_bars WHERE symbol = 'AZN.US'"
+done
+
+# Put one ticker's history back
+sudo -u postgres psql -d trading_restore -c "\copy (SELECT * FROM turtle.daily_bars WHERE symbol = 'AZN.US') TO '/var/tmp/azn.copy'"
+sudo -u postgres psql -d trading -v ON_ERROR_STOP=1 --single-transaction \
+  -c "DELETE FROM turtle.daily_bars WHERE symbol = 'AZN.US'" \
+  -c "\copy turtle.daily_bars FROM '/var/tmp/azn.copy'"
+
+# Clean up
+sudo -u postgres dropdb trading_restore
+sudo rm /var/tmp/trading_20261225.dump /var/tmp/azn.copy
+```
+
+After losing the server, repeat Phase 2 first: `pg_restore` needs the database roles that `db/init.sh` creates. Then restore into the empty `trading` database; `--clean` replaces the `turtle` schema that `init.sh` has already created:
+
+```bash
+sudo -u postgres pg_restore --clean --if-exists --exit-on-error -d trading < /var/tmp/trading_20261225.dump
 ```
 
 ---

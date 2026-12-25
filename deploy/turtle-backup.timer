@@ -8,15 +8,17 @@
 #   systemctl --user enable --now turtle-backup.timer
 #
 # PREREQUISITES
-#   rclone configured with a "hetzner" remote (S3-compatible Hetzner Object Storage)
-#     sudo apt install -y rclone
-#     rclone config   # provider: S3, endpoint: fsn1.your-objectstorage.com
+#   rclone configured with a "hetzner" remote (Hetzner Storage Box over SFTP)
+#     see docs/implementation.md, Phase 6
+#   DB_ALEMBIC_PASSWORD in ~/.config/turtle-backtest/secrets.env
 #   loginctl enable-linger <username>   # allows timer to fire without an active login session
 #
 # STATUS / LOGS
 #   systemctl --user status turtle-backup.timer
 #   systemctl --user list-timers turtle-backup.timer
 #   journalctl --user -u turtle-backup.service
+#   systemctl --user start turtle-backup.service   # back up now
+#   rclone lsl hetzner:turtle-backups              # stored copies
 #
 # REMOVE
 #   systemctl --user disable --now turtle-backup.timer
