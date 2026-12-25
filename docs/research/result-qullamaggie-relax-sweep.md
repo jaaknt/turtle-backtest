@@ -1,6 +1,6 @@
 # Qullamaggie Relax Sweep — bk50d_s20_v2.0 / 366d
 
-Run date: 2026-10-24 18:16:12 Tallinn time
+Run date: 2026-12-25 21:00:05 Tallinn time
 
 ## Configuration
 
@@ -14,7 +14,7 @@ Run date: 2026-10-24 18:16:12 Tallinn time
 | Signal layer | turtlex/research/qullamaggie.py (parity-tested against QullamaggieStrategy) |
 | Universe note | companies with a NULL sector are excluded from every variant, matching the production universe; the pre-migration run of this study admitted them, so the baseline row is not comparable with earlier versions of this document |
 | Variants | each relaxes exactly one dimension (see table) |
-| Combo selection | variants with Sortino AND Mean% >= 95% of baseline, ranked by F/mo; top-2 and top-3 combined (qualified: sma16, p2, p3, sect+CommRE, cd15, adr2.5) |
+| Combo selection | variants with Sortino AND Mean% >= 95% of baseline, ranked by F/mo; top-2 and top-3 combined (qualified: sma16, p2, p3, cd15, sect+CommRE, adr2.5) |
 | Universe load | mcap >= 1.0B, all sectors (variant filters applied per run) |
 
 Variant key: `cd15` cooldown 30→15d; `p3` min price $5→$3; `mcap1.0B` market-cap floor $1.5B→$1.0B; `sect+CommRE` re-admit Communication Services/Real Estate; `p2` min price $5→$2; `sma16`/`sma12` close-above-SMA50 threshold 20%→16%/12%; `adr2.5` ADR%(20) floor 3.0%→2.5%.
@@ -24,31 +24,31 @@ Variant key: `cd15` cooldown 30→15d; `p3` min price $5→$3; `mcap1.0B` market
 ```text
 Variant                                   N   F/mo   Win%    Mean%     Med%  Sortino      PF   MaxDD%
 ─────────────────────────────────────────────────────────────────────────────────────────────────────
-baseline (bk50d_s20_v2.0)              1517   11.1   75.1   +56.70   +41.23    3.447    9.54    37.35
-p2                                     1679   12.3   75.0   +62.42   +41.23    3.685   10.18    38.34
-cd15                                   1629   11.9   75.3   +57.24   +40.82    3.490    9.68    37.38
-adr2.5                                 1524   11.1   75.2   +56.61   +41.07    3.447    9.55    37.33
-p3                                     1636   11.9   74.9   +58.26   +41.01    3.437    9.56    38.06
-sect+CommRE                            1630   11.9   75.2   +56.01   +40.93    3.343    9.30    37.39
-sma16                                  1702   12.4   73.6   +56.25   +39.20    3.321    9.03    37.88
-sma12                                  1772   12.9   73.1   +55.33   +37.83    3.154    8.53    38.32
-mcap1.0B                               1733   12.6   72.8   +54.62   +38.53    3.102    8.29    38.26
-combo(sma16+p2)                        1915   14.0   73.4   +61.67   +39.29    3.520    9.53    38.93
-combo(sma16+p2+p3)                     1857   13.6   73.4   +58.15   +38.53    3.336    9.09    38.59
-combo(p2+cd15)                         1808   13.2   75.3   +62.87   +40.94    3.740   10.36    38.35
-combo(p2+cd15+adr2.5)                  1815   13.2   75.4   +62.80   +40.85    3.744   10.39    38.33
+baseline (bk50d_s20_v2.0)              1517   11.1   75.1   +56.17   +40.74    3.375    9.33    37.42
+p2                                     1666   12.2   75.1   +62.09   +40.78    3.612    9.96    38.31
+cd15                                   1627   11.9   75.2   +56.41   +40.05    3.394    9.39    37.45
+adr2.5                                 1523   11.1   75.1   +56.09   +40.70    3.375    9.33    37.39
+sect+CommRE                            1621   11.8   75.2   +55.77   +40.66    3.357    9.30    37.39
+p3                                     1629   11.9   75.0   +57.51   +40.34    3.346    9.30    38.08
+sma16                                  1695   12.4   74.0   +56.22   +38.48    3.281    8.95    37.89
+sma12                                  1761   12.9   73.4   +55.48   +37.75    3.130    8.48    38.31
+mcap1.0B                               1743   12.7   72.6   +54.42   +38.69    3.075    8.15    38.30
+combo(sma16+p2)                        1894   13.8   73.8   +61.86   +38.48    3.504    9.49    38.86
+combo(sma16+p2+p3)                     1841   13.4   73.8   +57.90   +37.83    3.276    8.96    38.58
+combo(p2+cd15)                         1791   13.1   75.2   +62.11   +40.27    3.612    9.99    38.33
+combo(p2+cd15+adr2.5)                  1797   13.1   75.3   +62.07   +40.05    3.616   10.01    38.31
 ```
 
 ## F/mo gain per unit of Sortino given up
 
-- `p2` — ΔF/mo +1.2, ΔSortino +0.239, ΔMean% +5.72pp → Sortino cost: none (improved)
-- `cd15` — ΔF/mo +0.8, ΔSortino +0.043, ΔMean% +0.54pp → Sortino cost: none (improved)
-- `adr2.5` — ΔF/mo +0.1, ΔSortino +0.000, ΔMean% -0.09pp → Sortino cost: none (improved)
-- `p3` — ΔF/mo +0.9, ΔSortino -0.010, ΔMean% +1.56pp → F/mo gain per unit Sortino lost: 90.8
-- `sma16` — ΔF/mo +1.4, ΔSortino -0.126, ΔMean% -0.45pp → F/mo gain per unit Sortino lost: 10.7
-- `sect+CommRE` — ΔF/mo +0.8, ΔSortino -0.104, ΔMean% -0.69pp → F/mo gain per unit Sortino lost: 8.0
-- `sma12` — ΔF/mo +1.9, ΔSortino -0.292, ΔMean% -1.37pp → F/mo gain per unit Sortino lost: 6.4
-- `mcap1.0B` — ΔF/mo +1.6, ΔSortino -0.345, ΔMean% -2.08pp → F/mo gain per unit Sortino lost: 4.6
+- `p2` — ΔF/mo +1.1, ΔSortino +0.237, ΔMean% +5.92pp → Sortino cost: none (improved)
+- `cd15` — ΔF/mo +0.8, ΔSortino +0.019, ΔMean% +0.24pp → Sortino cost: none (improved)
+- `adr2.5` — ΔF/mo +0.0, ΔSortino +0.000, ΔMean% -0.07pp → Sortino cost: none (improved)
+- `sect+CommRE` — ΔF/mo +0.8, ΔSortino -0.018, ΔMean% -0.40pp → F/mo gain per unit Sortino lost: 41.3
+- `p3` — ΔF/mo +0.8, ΔSortino -0.030, ΔMean% +1.35pp → F/mo gain per unit Sortino lost: 27.6
+- `sma16` — ΔF/mo +1.3, ΔSortino -0.094, ΔMean% +0.05pp → F/mo gain per unit Sortino lost: 13.8
+- `sma12` — ΔF/mo +1.8, ΔSortino -0.245, ΔMean% -0.68pp → F/mo gain per unit Sortino lost: 7.3
+- `mcap1.0B` — ΔF/mo +1.6, ΔSortino -0.300, ΔMean% -1.75pp → F/mo gain per unit Sortino lost: 5.5
 
 ## Caveats
 
