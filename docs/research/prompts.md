@@ -58,6 +58,7 @@ from an older run is not comparable with a `>= 44` one.
 | [Delisted stocks](#delisted-stocks) | `scripts/qullamaggie-delisted.py` | `result-qullamaggie-delisted.md` |
 | [Entry rules with delisted stocks](#entry-rules-with-delisted-stocks) | `scripts/qullamaggie-rules-delisted.py` | `result-qullamaggie-rules-delisted.md` |
 | [Ranking with delisted stocks](#ranking-with-delisted-stocks) | `scripts/qullamaggie-ranking-delisted.py` | `result-qullamaggie-ranking-delisted.md` |
+| [Portfolio with delisted stocks](#portfolio-with-delisted-stocks) | `scripts/qullamaggie-portfolio-delisted.py` | `result-qullamaggie-portfolio-delisted.md` |
 | [Signals: s12 with cohorts](#signals-s12-with-cohorts) | `scripts/qullamaggie-signals-v4.py` | screen |
 | [Trades: s12 open-trade performance](#trades-s12-open-trade-performance) | `scripts/qullamaggie-trades-v4.py` | `result-qullamaggie-trades-v4.md` |
 | [Maintenance: lint & tests](#maintenance-lint--tests) | — | — |
@@ -889,6 +890,17 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 - **Run:** needs the local copy of the bars from [Delisted stocks](#delisted-stocks); takes about half a minute
 - **Script:** `scripts/qullamaggie-ranking-delisted.py`
 - **Results:** `docs/research/result-qullamaggie-ranking-delisted.md`
+
+### Portfolio with delisted stocks
+
+**Goal:** Check on the same stocks whether the portfolio beats SPY, and with which entry rule, buying order, size per trade, monthly limit and exit.
+
+- **Method:** which trades a portfolio gets is partly luck, because its cash is soon spent. Every version runs 120 times per period, from 12 start months with 10 random orders each, and the medians are compared
+- **Whole run:** the main versions also run once through from 2010 to 2025, year by year against SPY
+- **Similar exits:** the one exit that passed the first run is repeated with similar settings, since a real effect doesn't depend on one exact setting
+- **Run:** needs the local copy of the bars from [Delisted stocks](#delisted-stocks); takes about a minute
+- **Script:** `scripts/qullamaggie-portfolio-delisted.py`
+- **Results:** `docs/research/result-qullamaggie-portfolio-delisted.md`
 
 ## Live signal generation
 
