@@ -1,5 +1,11 @@
 # US Stock Screening — Predictive Signal Discovery
 
+> ⚠ **The published results of this backtest are far too optimistic.** Its stocks are chosen by their market cap
+> today, and delisted companies are missing. With delisted stocks included, the mean `bk50d_s12_v2.0` trade falls
+> from +20% / +59% / +50% to +5% / +48% / +22% (2010–2015 / 2016–2020 / 2021–2025). A portfolio grew by about 7% a
+> year from 2010 to 2025, against 14% for SPY. This applies to every study that uses these stocks. See the
+> [summary with delisted stocks](summary-delisted-stocks.md).
+
 ## Objective
 
 Using the `turtle.daily_bars`, `turtle.company` and `turtle.ticker` PostgreSQL tables, identify which combination of **price action and volume metrics** best predicts top-quartile returns over a **12-month** holding period. The main metric to optimize is the per-trade Sortino ratio, annualized. Each signal trigger produces one trade return observation, regardless of how many signals fire on the same day. Returns are not aggregated by date. `annualization_factor = 365 / holding calendar days`
@@ -233,7 +239,7 @@ Execution              N   Win%    Mean%     Med%     PF  Sortino    CVaR%   F/m
 
 ## Constraints & Caveats
 
-- **Survivorship bias**: only use tickers present in the DB at the *entry* date, not just tickers that survived to today (market cap is exception as it changes slowly in time)
+- **Survivorship bias**: only use tickers present in the DB at the *entry* date, not just tickers that survived to today (market cap is exception as it changes slowly in time). **The published results don't meet this**: see the warning at the top; the market cap exception turned out to matter a lot
 - **Look-ahead bias**: all signals must be computable from data available on the signal date only; the entry price is the *next* day's open, which is deliberately not knowable when the signal fires
 
 ## Implementation
