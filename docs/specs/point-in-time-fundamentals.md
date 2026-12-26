@@ -73,7 +73,7 @@ Before writing migrations or paying for a Fundamentals burst, we probed EODHD li
 | Market cap method | Store **unadjusted (`raw`) shares** in `quarterly_fundamentals` (unadjusted from EODHD using `turtle.stock_split` at ingest time) and compute daily PIT market cap at query time using `turtle.stock_split` + `daily_bars.close`. Keep a nullable `market_cap` column for future providers (e.g. Sharadar) that supply it directly. |
 | Cron safety | Existing `download-eodhd-data` runs stay active-only (`--status active` is the default, and their queries filter on `status = 'active'`). Delisted tickers are opt-in via `--status inactive`, and `snapshot-company` skips inactive rows once Part B gives them a `company` row. |
 | Order (2026-12-26) | Delisted stocks first, without a migration or a purchase (Part A). Fundamentals only if A4 changes conclusions, or for the revenue study (Part B). |
-| Size filter without fundamentals (2026-12-26) | Traded value on the signal date: 50-day median of `adjusted_close * volume` at least $15M. EODHD adjusts volume for splits but not `close`, so `close * volume` is wrong by the split ratio before every split. Among today's active stocks it selects 2,289 against 2,190 at `market_cap >= 1.5B`, with 2,039 in both. |
+| Size filter without fundamentals (2026-12-26) | Traded value on the signal date: 50-day median of `adjusted_close * volume` at least $10M for signals in 2010-2015, $12M in 2016-2020 and $15M from 2021, following inflation. EODHD adjusts volume for splits but not `close`, so `close * volume` is wrong by the split ratio before every split. Among today's active stocks $15M selects 2,289 against 2,190 at `market_cap >= 1.5B`, with 2,039 in both. |
 | Exit when a stock stops trading (2026-12-26) | The last close, plus a stress test for collapses. |
 
 > **Pre-purchase gate (manual, before paying €59.99):** EODHD's public terms are silent on whether
@@ -95,7 +95,7 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
     rows were deleted on 2026-12-25).
   - Leaves out warrants, units, rights, when-issued lines, preferred shares and test symbols
     (`is_share`), by code and name.
-  - Doesn't store stocks that never traded $5M a day (50-day median): far below the $15M filter, so
+  - Doesn't store stocks that never traded $5M a day (50-day median): below the lowest limit of $10M, so
     that lower limits can still be tested.
   - Stores each history in one transaction. It can't be limited by date, because later runs skip
     the stock.
@@ -147,7 +147,7 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 
 - C minus B is the survivorship effect; B minus A is the effect of changing the filters. No sector
   filter in B and C, because delisted stocks have no sector.
-- Report s12, with s16 and s20 alongside, and repeat with $10M and $20M: $15M was a higher bar in 2010.
+- Report s12, with s16 and s20 alongside, and repeat with fixed limits of $10M, $15M and $20M.
 - `scripts/qullamaggie-delisted.py` writes `docs/research/result-qullamaggie-delisted.md`. Its run A
   repeats the trades of `result-qullamaggie-backtest-v4*.md`. It also reports the traded value limits,
   the stress test and a portfolio simulation of the three runs.

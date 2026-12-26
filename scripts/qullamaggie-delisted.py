@@ -59,8 +59,11 @@ PERIODS: tuple[Period, ...] = (
 DATA_END = date(2026, 6, 30)
 
 TRADED_VALUE_DAYS = 50
-MIN_TRADED_VALUES = (10_000_000, 15_000_000, 20_000_000)
-MAIN_TRADED_VALUE = 15_000_000  # selects about as many of today's stocks as a market cap of 1.5B
+# (first signal date, limit) of runs B and C. It rises with inflation; today's $15M selects about as
+# many of today's stocks as a market cap of 1.5B.
+TRADED_VALUE_LIMITS = ((PERIODS[0][0], 10_000_000), (PERIODS[1][0], 12_000_000), (PERIODS[2][0], 15_000_000))
+LIMITS_TEXT = ", ".join(f"${limit / 1e6:.0f}M from {first.year}" for first, limit in TRADED_VALUE_LIMITS)
+FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000)  # the same limit in every period, for comparison
 
 BASELINE = cohorts.STANDARD_ARMS[-1]  # s12
 ARMS = tuple(reversed(cohorts.STANDARD_ARMS))  # the baseline first
@@ -76,6 +79,29 @@ JUMP_LOOKBACK_DAYS = 365
 LABELS = {"A": "A today's universe", "B": "B listed", "C": "C with delisted"}
 LABEL_WIDTH = 30
 SIGNAL_COLUMNS = ["symbol", "date", "raw_close", "adr_pct", "pct_vs_sma50", "ranking"]
+DEFINITIONS = f"""The runs differ only in which stocks they may buy. Signals, ranking gate, entry, hold and exit are the same.
+
+- **A, today's universe:** stocks whose market cap is at least $1.5B **today**, outside Communication
+  Services and Real Estate. The baseline studies use it. It looks ahead: a 2012 signal counts
+  only if the company is large now, so most companies that shrank or failed since are missing. Delisted
+  stocks are in it only if the database still has a market cap for them.
+- **B, listed:** stocks that are **still listed today** and reached a minimum traded value a day **at the
+  time of the signal**: {LIMITS_TEXT}, following inflation. They can be in
+  any sector and have any market cap today. The size no longer looks ahead, but companies that were
+  delisted since are still missing.
+- **C, with delisted:** the stocks of B **plus those delisted since**, by the same traded value limits. Neither
+  the size nor the survival of a company is known in advance, so this is the most realistic run.
+
+B minus A shows the effect of choosing by size at the time instead of today (and of including all
+sectors), C minus B the effect of the missing delisted stocks.
+
+The rows below the line of a table are parts of a run, not further runs:
+
+- **B, not in today's universe:** the trades of B in stocks that A leaves out.
+- **C, delisted only:** the trades that C has and B doesn't.
+
+"""
+
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-delisted.md"
 
 
@@ -99,8 +125,8 @@ class Collected:
     """What is kept of each part.
 
     Attributes:
-        trades: Completed trades, with `arm` and `min_value` (0 for run A)
-        signals: The baseline's signals for the portfolio simulation, with `min_value`
+        trades: Completed trades, with `arm` and `size`, the size filter they passed (see `size_filters`)
+        signals: The baseline's signals for the portfolio simulation, with `size`
         bars: Adjusted bars of the stocks in `signals`
     """
 
@@ -149,6 +175,26 @@ def add_history_flags(trades: pl.DataFrame, bars: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+def size_filters(today: frozenset[str]) -> dict[str, pl.Expr]:
+    """The size filters by name: today's universe, the traded value limits and the fixed ones.
+
+    Args:
+        today: Codes of today's universe
+
+    Returns:
+        Filter name -> condition over a frame with `symbol`, `date` and `traded_value`.
+    """
+    # The latest limit whose first date has come; the first one also covers the cooldown warmup
+    limit = pl.lit(TRADED_VALUE_LIMITS[0][1])
+    for first, value in TRADED_VALUE_LIMITS[1:]:
+        limit = pl.when(pl.col("date") >= first).then(value).otherwise(limit)
+    return {
+        "today": pl.col("symbol").is_in(list(today)),
+        "limits": pl.col("traded_value") >= limit,
+        **{str(value): pl.col("traded_value") >= value for value in FIXED_LIMITS},
+    }
+
+
 def run_part(collected: Collected, df: pl.DataFrame, bull_dates: set[date], days: list[date], today: frozenset[str]) -> None:
     """Raise one part's signals for every algorithm and size filter, and keep their trades.
 
@@ -159,21 +205,18 @@ def run_part(collected: Collected, df: pl.DataFrame, bull_dates: set[date], days
         days: Trading days from the first signal date to the end of the data
         today: Codes of today's universe
     """
-    size_filters = {0: pl.col("symbol").is_in(list(today)), **{v: pl.col("traded_value") >= v for v in MIN_TRADED_VALUES}}
     in_window = pl.col("date") <= PERIODS[-1][1]
     signals = pl.concat(
         cohorts.ranked_signals(df, bull_dates, arm.sma_thresh, days[0], extra=[in_window, size_filter]).with_columns(
-            pl.lit(arm.label).alias("arm"), pl.lit(min_value, dtype=pl.Int64).alias("min_value")
+            pl.lit(arm.label).alias("arm"), pl.lit(size).alias("size")
         )
         for arm in ARMS
-        for min_value, size_filter in size_filters.items()
+        for size, size_filter in size_filters(today).items()
     )
     trades = cohorts.forward_returns(qm.resolve_entries(signals, df), df, days[-1])
-    collected.trades.append(
-        add_history_flags(trades, df).select("symbol", "date", "entry_date", "ret", "stopped", "jump", "arm", "min_value")
-    )
-    simulated = signals.filter(pl.col("arm") == BASELINE.label, pl.col("min_value").is_in([0, MAIN_TRADED_VALUE]))
-    collected.signals.append(simulated.select(*SIGNAL_COLUMNS, "min_value"))
+    collected.trades.append(add_history_flags(trades, df).select("symbol", "date", "entry_date", "ret", "stopped", "jump", "arm", "size"))
+    simulated = signals.filter(pl.col("arm") == BASELINE.label, pl.col("size").is_in(["today", "limits"]))
+    collected.signals.append(simulated.select(*SIGNAL_COLUMNS, "size"))
     collected.bars.append(
         df.filter(pl.col("symbol").is_in(simulated["symbol"].unique().implode())).select("symbol", "date", "adj_open", "adj_close")
     )
@@ -199,25 +242,25 @@ def collect(repo: DailyBarsQueryRepository, stocks: Stocks, bull_dates: set[date
         df = add_traded_value(qm.prepare_bars(raw.rename({"close": "raw_close"})))
         del raw
         # Most stocks never pass a size filter; without them the indicators need far less memory
-        large = (pl.col("traded_value").max().over("symbol") >= min(MIN_TRADED_VALUES)).fill_null(False)
+        large = (pl.col("traded_value").max().over("symbol") >= min(FIXED_LIMITS)).fill_null(False)
         df = qm.add_indicators(df.filter(large | pl.col("symbol").is_in(list(stocks.today))))
         run_part(collected, df, bull_dates, days, stocks.today)
         print(f"  {part[0]} – {part[-1]}: {df.height:,} bars of {df['symbol'].n_unique()} stocks", flush=True)
     return collected
 
 
-def run_filters(listed: frozenset[str], min_value: int = MAIN_TRADED_VALUE) -> dict[str, pl.Expr]:
-    """The rows of each run in a frame with `symbol` and `min_value`.
+def run_filters(listed: frozenset[str], size: str = "limits") -> dict[str, pl.Expr]:
+    """The rows of each run in a frame with `symbol` and `size`.
 
     Args:
         listed: Codes of the listed stocks
-        min_value: The traded value limit of runs B and C
+        size: The size filter of runs B and C, a name from `size_filters`
 
     Returns:
         Run name -> condition.
     """
-    large = pl.col("min_value") == min_value
-    return {"A": pl.col("min_value") == 0, "B": large & pl.col("symbol").is_in(list(listed)), "C": large}
+    large = pl.col("size") == size
+    return {"A": pl.col("size") == "today", "B": large & pl.col("symbol").is_in(list(listed)), "C": large}
 
 
 def stressed(trades: pl.DataFrame, total_loss: pl.Expr) -> np.ndarray:
@@ -269,7 +312,7 @@ def comparison_tables(trades: pl.DataFrame, stocks: Stocks, periods: list[Period
 
 
 def limit_tables(trades: pl.DataFrame, listed: frozenset[str], periods: list[Period]) -> list[str]:
-    """The baseline at every traded value limit, with and without delisted stocks.
+    """The baseline at every fixed traded value limit, with and without delisted stocks.
 
     Args:
         trades: All trades
@@ -283,11 +326,13 @@ def limit_tables(trades: pl.DataFrame, listed: frozenset[str], periods: list[Per
     for period in periods:
         t = trades.filter(pl.col("arm") == BASELINE.label, pl.col("date").is_between(*period))
         groups = [
-            (f"{LABELS[run]}, >= ${value / 1e6:.0f}M", cohorts.returns(t, run_filters(listed, value)[run]))
-            for value in MIN_TRADED_VALUES
+            (f"{LABELS[run]}, >= ${value / 1e6:.0f}M", cohorts.returns(t, run_filters(listed, str(value))[run]))
+            for value in FIXED_LIMITS
             for run in ("B", "C")
         ]
-        lines += cohorts.render_table(f"Traded value limits: {BASELINE.label}, {period_label(period)}", groups, [], LABEL_WIDTH, "Run")
+        lines += cohorts.render_table(
+            f"Fixed traded value limits: {BASELINE.label}, {period_label(period)}", groups, [], LABEL_WIDTH, "Run"
+        )
     return lines
 
 
@@ -371,14 +416,14 @@ def config_rows(stocks: Stocks, start: date) -> list[tuple[str, str]]:
         stocks: The stocks the study read
         start: First signal date
     """
-    limits = ", ".join(f"${v / 1e6:.0f}M" for v in MIN_TRADED_VALUES)
+    limits = ", ".join(f"${v / 1e6:.0f}M" for v in FIXED_LIMITS)
     return cohorts.config_rows(
         {
             "Period": f"{start} – {PERIODS[-1][1]}, bars to {DATA_END}",
             "Universe": f"A: market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
             "Traded value": f"{TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "
-            f">= ${MAIN_TRADED_VALUE / 1e6:.0f}M; also at {limits}",
+            f"at least **{LIMITS_TEXT}**; also fixed at {limits}",
             "Stocks with bars": f"{len(stocks.listed):,} listed, **{len(stocks.names) - len(stocks.listed):,} delisted**",
         }
     )
@@ -437,7 +482,7 @@ def main() -> None:
         ),
     ]
     print("\n".join(lines))
-    cohorts.write_result(args.output, "Qullamaggie Baseline With Delisted Stocks", config, lines)
+    cohorts.write_result(args.output, "Qullamaggie Baseline With Delisted Stocks", config, lines, results_intro=DEFINITIONS)
 
 
 if __name__ == "__main__":

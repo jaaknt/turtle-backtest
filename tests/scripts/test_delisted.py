@@ -62,7 +62,16 @@ def test_history_flags(study: ModuleType) -> None:
     assert out.filter("jump")["symbol"].to_list() == ["FELL", "ROSE", "EXIT"]
 
 
+def test_the_traded_value_limit_rises_by_period(study: ModuleType) -> None:
+    days = [date(2008, 6, 1), date(2015, 12, 31), date(2016, 1, 1), date(2020, 12, 31), date(2021, 1, 1), date(2025, 12, 31)]
+    limits = [10e6, 10e6, 12e6, 12e6, 15e6, 15e6]
+    limit_filter = study.size_filters(frozenset())["limits"]
+    for offset, passes in ((0.0, True), (-1.0, False)):
+        bars = pl.DataFrame({"symbol": "X", "date": days, "traded_value": [limit + offset for limit in limits]})
+        assert bars.select(limit_filter).to_series().to_list() == [passes] * len(days)
+
+
 def test_run_filters_split_the_trades(study: ModuleType) -> None:
-    trades = pl.DataFrame({"symbol": ["X", "X", "GONE", "GONE"], "min_value": [0, 15_000_000, 15_000_000, 10_000_000]})
+    trades = pl.DataFrame({"symbol": ["X", "X", "GONE", "GONE"], "size": ["today", "limits", "limits", "10000000"]})
     runs = study.run_filters(frozenset({"X"}))
     assert {run: trades.filter(condition).height for run, condition in runs.items()} == {"A": 1, "B": 1, "C": 2}
