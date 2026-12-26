@@ -55,6 +55,7 @@ from an older run is not comparable with a `>= 44` one.
 | [Portfolio pacing](#portfolio-pacing) | `scripts/qullamaggie-pacing.py` | `result-qullamaggie-pacing.md` |
 | [Portfolio simulation](#portfolio-simulation) | `scripts/qullamaggie-portfolio-sim.py` | `result-qullamaggie-portfolio-v4.md`, `-2010-2015.md`, `-2016-2020.md` |
 | [Exit strategy analyze](#exit-strategy-analyze) | `scripts/qullamaggie-exit-sweep.py` | `result-qullamaggie-exit-sweep.md` |
+| [Delisted stocks](#delisted-stocks) | `scripts/qullamaggie-delisted.py` | `result-qullamaggie-delisted.md` |
 | [Signals: s12 with cohorts](#signals-s12-with-cohorts) | `scripts/qullamaggie-signals-v4.py` | screen |
 | [Trades: s12 open-trade performance](#trades-s12-open-trade-performance) | `scripts/qullamaggie-trades-v4.py` | `result-qullamaggie-trades-v4.md` |
 | [Maintenance: lint & tests](#maintenance-lint--tests) | — | — |
@@ -835,6 +836,27 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
   runs its cooldown chain through the warmup window, the sim starts it at the evaluation start, so a small
   divergence is expected and a large one would invalidate every comparison in the doc.
 - **Note:** exits fill at the day's adjusted close, so stop-based rules are measured optimistically; the universe filter uses *current* `company.market_cap >= $1.5B`, which inflates every absolute figure (baseline included) and worsens the further back the window sits.
+
+## Survivorship check
+
+### Delisted stocks
+
+**Goal:** Measure how much the baseline owes to reading only stocks that are listed and large today, by comparing today's universe with one chosen by traded value on the signal date, without and with delisted stocks.
+
+- **Runs:** A (today's universe), B (listed stocks, traded value), C (B plus delisted stocks). C minus B is the survivorship effect, B minus A the effect of the different filters
+- **Period:** the three `backtest-v4` windows, 2010-01-01 : 2025-12-31; run A must repeat their trades
+- **Run:** needs the VPS, after `download-eodhd-data --data history --status inactive` has finished there
+
+  ```bash
+  ACTIVE_PROFILE=hetzner-db \
+    systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 \
+    uv run scripts/qullamaggie-delisted.py
+  ```
+
+- **Check by hand:** the trades listed at the end of the result. A fivefold price change in a day is either a real collapse or leftover bars after a merger
+- **Script:** `scripts/qullamaggie-delisted.py`
+- **Results:** `docs/research/result-qullamaggie-delisted.md`
+- **References:** `docs/specs/point-in-time-fundamentals.md` (step A4)
 
 ## Live signal generation
 

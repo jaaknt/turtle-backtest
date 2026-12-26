@@ -74,6 +74,8 @@ STUDIES=(
   "portfolio-sim-2016-2020|qullamaggie-portfolio-sim.py --start-date 2016-01-01 --end-date 2020-12-31 --output $RESULT_DIR/result-qullamaggie-portfolio-v4-2016-2020.md"
   "portfolio-sim-2021-2026|qullamaggie-portfolio-sim.py --start-date 2021-01-01 --end-date 2026-06-26 --output $RESULT_DIR/result-qullamaggie-portfolio-v4.md"
   "exit-sweep|qullamaggie-exit-sweep.py"
+  # ── Survivorship check ──
+  "delisted|qullamaggie-delisted.py"
   # ── Live signal generation (screen reports, meaningful only on the day they run) ──
   "signals-v4|qullamaggie-signals-v4.py"
   "trades-v4|qullamaggie-trades-v4.py"

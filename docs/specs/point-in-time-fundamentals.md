@@ -134,8 +134,8 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 - The rule lives in `qm.exit_index`, `qm.last_days_of_stopped` and `cohorts.forward_returns`. It
   covers all studies except `ranking-weights` (a frozen record) and `horizon-monthly` (it reports
   ended series itself).
-- Still to do in A4: a stress test that values collapses lower. `SIVB` ends at $106.04, but the same
-  shares later traded at $0.006 as `SIVBQ`.
+- The last close flatters a collapse: `SIVB` ends at $106.04, but the same shares later traded at
+  $0.006 as `SIVBQ`. The A4 study has a stress test for that.
 
 ### A4. Measure, all runs on the same day's data
 
@@ -148,8 +148,13 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 - C minus B is the survivorship effect; B minus A is the effect of changing the filters. No sector
   filter in B and C, because delisted stocks have no sector.
 - Report s12, with s16 and s20 alongside, and repeat with $10M and $20M: $15M was a higher bar in 2010.
-- Expected from the sample (measured with `close * volume`, so only a rough guide): some 700 more gated s12 trades for 2010-2025, against 1,887 today, and
-  about 5M more bars. Read the bars in alphabetical parts to stay under 4 GB.
+- `scripts/qullamaggie-delisted.py` writes `docs/research/result-qullamaggie-delisted.md`. Its run A
+  repeats the trades of `result-qullamaggie-backtest-v4*.md`. It also reports the traded value limits,
+  the stress test and a portfolio simulation of the three runs.
+- **Prices to check by hand:** after a merger or conversion, EODHD can keep a few bars at a meaningless
+  price, which shows as a false loss of over 90% (`BPY`, `CZZ` and `ECA` in the local trial,
+  3 of 315 trades). A rule would also hit real collapses, so the study lists every trade with a
+  fivefold change within a day, and reports run C without them for comparison.
 
 ### A5. Decide on Part B
 

@@ -162,6 +162,32 @@ class DailyBarsQueryRepository:
             )
             .order_by(b.c.symbol, b.c.date)
         )
+        return self._stream(stmt)
+
+    def get_symbols_bars_pl(self, symbols: list[str], start_date: date, end_date: date) -> pl.DataFrame:
+        """Return the daily bars of the given symbols, whatever their market cap, sector or status.
+
+        For a study that chooses its stocks itself, such as one that reads delisted stocks, which
+        have no company row. Streamed like `get_qualified_universe_bars_pl`.
+
+        Args:
+            symbols: Ticker codes to read
+            start_date: First bar date to include (inclusive)
+            end_date: Last bar date to include (inclusive)
+
+        Returns:
+            The columns of `get_qualified_universe_bars_pl`, ordered by symbol then date, also
+            without rows.
+        """
+        b = daily_bars_table
+        return self._stream(
+            select(b.c.symbol, b.c.date, b.c.open, b.c.high, b.c.low, b.c.close, b.c.adjusted_close, b.c.volume)
+            .where(and_(b.c.symbol.in_(symbols), b.c.date >= start_date, b.c.date <= end_date))
+            .order_by(b.c.symbol, b.c.date)
+        )
+
+    def _stream(self, stmt: Select[*tuple[Any, ...]]) -> pl.DataFrame:
+        """Read a multi-symbol bar query batch by batch; see `get_qualified_universe_bars_pl`."""
         with self._engine.connect().execution_options(stream_results=True, max_row_buffer=LOAD_BATCH_ROWS) as conn:
             batches = list(pl.read_database(query=stmt, connection=conn, iter_batches=True, batch_size=LOAD_BATCH_ROWS))
         if not batches:

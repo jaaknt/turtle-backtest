@@ -263,3 +263,15 @@ def test_get_delisted_matches_pl_keeps_its_columns_without_rows(mock_engine: Mag
 
     assert result.columns == ["symbol", "weeks", "last", "other", "other_listed", "other_last", "same"]
     assert conn.execute.call_args.args[1] == {"weeks": 52}
+
+
+def test_get_symbols_bars_pl_reads_only_the_symbols_and_needs_no_company(mock_engine: MagicMock) -> None:
+    with patch("turtlex.repository.query.daily_bars.pl.read_database", return_value=iter([])) as read:
+        result = _make_repo(mock_engine).get_symbols_bars_pl(["GONE.US"], date(2020, 1, 1), date(2020, 6, 30))
+
+    assert dict(result.schema) == UNIVERSE_BARS_SCHEMA
+    compiled = str(read.call_args.kwargs["query"].compile(compile_kwargs={"literal_binds": True}))
+    assert "GONE.US" in compiled
+    assert "2020-01-01" in compiled
+    assert "2020-06-30" in compiled
+    assert "company" not in compiled

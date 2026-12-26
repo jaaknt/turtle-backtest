@@ -134,7 +134,7 @@ class TestForwardReturns:
         out = cohorts.forward_returns(signals, bars)
         assert out["symbol"].to_list() == ["B", "A"]
         assert out["ret"].to_list() == pytest.approx([-0.5, 0.5])
-        assert out.columns == [*signals.columns, "ret"]
+        assert out.columns == [*signals.columns, "exit_date", "ret"]
 
     def test_signal_without_a_full_hold_is_dropped(self) -> None:
         bars = _frame(
@@ -178,6 +178,13 @@ class TestForwardReturns:
         )
         signals = _frame([{"symbol": "A", "date": D0, "entry_date": D0, "entry_price": 10.0}])
         assert cohorts.forward_returns(signals, bars).is_empty()
+
+    def test_data_end_is_the_callers_when_the_frame_ends_earlier(self) -> None:
+        """A part with only stopped stocks still sells them at their last close."""
+        bars = _frame([{"symbol": "A", "date": D0 + timedelta(days=d), "adj_close": 10.0 + d} for d in (0, 5)])
+        signals = _frame([{"symbol": "A", "date": D0, "entry_date": D0, "entry_price": 10.0}])
+        assert cohorts.forward_returns(signals, bars).is_empty()
+        assert cohorts.forward_returns(signals, bars, D0 + timedelta(days=qm.HOLD_CAL))["ret"].to_list() == pytest.approx([0.5])
 
 
 class TestExitHelpers:

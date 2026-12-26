@@ -132,43 +132,77 @@ def config_rows(rows: dict[str, str | None]) -> list[tuple[str, str]]:
     return [(name, value) for name in order if (value := merged[name]) is not None]
 
 
-def forward_returns(signals: pl.DataFrame, df: pl.DataFrame) -> pl.DataFrame:
+def forward_returns(signals: pl.DataFrame, df: pl.DataFrame, data_end: date | None = None) -> pl.DataFrame:
     """Attach each entered signal's return over a fixed calendar-day hold.
 
     The exit is the first bar on or after `entry_date + qm.HOLD_CAL`, or the last bar of a symbol
     that stopped trading before that (`qm.STOPPED_DAYS`), for example after a takeover. A signal
-    whose hold runs past the newest bar of the whole frame is dropped, also when its symbol already
+    whose hold runs past the end of the data is dropped, also when its symbol already
     stopped: counting it would favour stopped symbols over those still trading, whose trades can't
     complete yet.
 
     Args:
         signals: Signals carrying `entry_date` and `entry_price`, from `qm.resolve_entries`
         df: Bar frame with symbol, date and adj_close running past the last exit
+        data_end: Last trading day of the loaded period, for a caller whose `df` holds only some of
+            the stocks and might have no bar on that day; the newest bar in `df` when None
 
     Returns:
-        The signals whose hold is over, in their input order, with `ret` (a fraction) added.
+        The signals whose hold is over, in their input order, with `exit_date` and `ret` (a
+        fraction) added.
     """
     target = signals.with_row_index("_row").with_columns((pl.col("entry_date") + pl.duration(days=qm.HOLD_CAL)).alias("_exit_target"))
     # Project before filtering, so the filter copies three columns rather than the whole indicator frame.
-    closes = df.select("symbol", pl.col("date").alias("_exit_date"), pl.col("adj_close").cast(pl.Float64).alias("_exit_price")).filter(
+    closes = df.select("symbol", pl.col("date").alias("exit_date"), pl.col("adj_close").cast(pl.Float64).alias("_exit_price")).filter(
         pl.col("symbol").is_in(target["symbol"].unique().implode())
     )
-    last = closes.group_by("symbol").agg(pl.col("_exit_date").max().alias("_last_date"))
-    data_end = pl.lit(df["date"].max(), dtype=pl.Date)
-    stopped = (pl.col("_last_date") < data_end - pl.duration(days=qm.STOPPED_DAYS)) & (pl.col("_exit_target") <= data_end)
+    last = closes.group_by("symbol").agg(pl.col("exit_date").max().alias("_last_date"))
+    end = pl.lit(data_end or df["date"].max(), dtype=pl.Date)
+    stopped = (pl.col("_last_date") < end - pl.duration(days=qm.STOPPED_DAYS)) & (pl.col("_exit_target") <= end)
     target = (
         target.join(last, on="symbol")
         .filter((pl.col("_last_date") >= pl.col("_exit_target")) | stopped)
         .with_columns(pl.min_horizontal("_exit_target", "_last_date").alias("_exit_target"))
     )
     exited = target.sort("_exit_target").join_asof(
-        closes.sort("_exit_date"), left_on="_exit_target", right_on="_exit_date", by="symbol", strategy="forward", check_sortedness=False
+        closes.sort("exit_date"), left_on="_exit_target", right_on="exit_date", by="symbol", strategy="forward", check_sortedness=False
     )
     return (
         exited.with_columns(((pl.col("_exit_price") - pl.col("entry_price")) / pl.col("entry_price")).alias("ret"))
         .sort("_row")
-        .drop("_row", "_exit_target", "_last_date", "_exit_date", "_exit_price")
+        .drop("_row", "_exit_target", "_last_date", "_exit_price")
     )
+
+
+def ranked_signals(
+    df: pl.DataFrame,
+    bull_dates: set[date],
+    sma_thresh: float,
+    start: date,
+    *,
+    extra: Sequence[pl.Expr],
+    drop: Sequence[str] = (),
+    gated: bool = True,
+) -> pl.DataFrame:
+    """Raise one arm's signals with their ranking.
+
+    The ranking gate follows the cooldown: a trigger the gate rejects still starts its symbol's
+    cooldown, as in `QullamaggieStrategy`.
+
+    Args:
+        df: Indicator frame from `qm.add_indicators`
+        bull_dates: Dates passing the SPY regime gate
+        sma_thresh: Minimum fraction above the 50-day SMA
+        start: First signal date
+        extra: Conditions that join the candidate filter, ahead of the cooldown
+        drop: Names from `qm.entry_filters` to remove
+        gated: Keep only signals ranked at or above `qm.MIN_RANKING`
+
+    Returns:
+        The signals sorted by (date, symbol), with the indicator columns and `ranking`.
+    """
+    signals = qm.add_ranking(qm.get_signals(df, bull_dates, start, sma_thresh, drop=drop, extra=extra))
+    return signals.filter(pl.col("ranking") >= qm.MIN_RANKING) if gated else signals
 
 
 def cohort_trades(
@@ -186,8 +220,7 @@ def cohort_trades(
     """Raise one arm's signals, enter them next bar and attach their fixed-hold returns.
 
     The window end and the `require` guards join the candidate filter, ahead of the cooldown,
-    as production's would. The ranking gate follows the cooldown: a trigger the gate rejects
-    still starts its symbol's cooldown, as in `QullamaggieStrategy`.
+    as production's would.
 
     Args:
         df: Indicator frame from `qm.add_indicators`, running past `end` by the hold
@@ -202,12 +235,10 @@ def cohort_trades(
 
     Returns:
         One row per completed trade, sorted by (date, symbol), with the indicator columns,
-        `ranking`, `entry_date`, `entry_price` and `ret`.
+        `ranking`, `entry_date`, `entry_price`, `exit_date` and `ret`.
     """
     extra = [pl.col("date") <= end, *(pl.col(c).is_not_null() for c in require)]
-    signals = qm.add_ranking(qm.get_signals(df, bull_dates, start, sma_thresh, drop=drop, extra=extra))
-    if gated:
-        signals = signals.filter(pl.col("ranking") >= qm.MIN_RANKING)
+    signals = ranked_signals(df, bull_dates, sma_thresh, start, extra=extra, drop=drop, gated=gated)
     return forward_returns(qm.resolve_entries(signals, bars), df)
 
 

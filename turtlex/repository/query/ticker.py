@@ -1,6 +1,6 @@
 import logging
 
-from sqlalchemy import Engine, and_, select
+from sqlalchemy import Engine, and_, exists, select
 
 from turtlex.repository.tables import (
     COMMON_STOCK_TYPE,
@@ -8,6 +8,7 @@ from turtlex.repository.tables import (
     RENAMED_TICKERS,
     US_EXCHANGES,
     company_table,
+    daily_bars_table,
     ticker_group_table,
     ticker_table,
 )
@@ -169,6 +170,31 @@ class TickerQueryRepository:
         if limit is not None:
             codes = codes[:limit]
         return codes
+
+    def get_stocks_with_bars(self) -> list[tuple[str, str, bool]]:
+        """Return every US common stock that has daily bars, listed or delisted.
+
+        Unlike `get_qullamaggie_qualified_symbols` this needs no company row, which delisted
+        stocks lack. The old tickers of renamed companies are left out here too.
+
+        Returns:
+            (ticker code, name, whether it is listed) per stock, ordered by code.
+        """
+        t = ticker_table
+        stmt = (
+            select(t.c.code, t.c.name, t.c.status)
+            .where(
+                and_(
+                    t.c.country == "USA",
+                    t.c.type == COMMON_STOCK_TYPE,
+                    t.c.code.not_in(RENAMED_TICKERS),
+                    exists().where(daily_bars_table.c.symbol == t.c.code),
+                )
+            )
+            .order_by(t.c.code)
+        )
+        with self._engine.connect() as conn:
+            return [(row.code, row.name or "", row.status == "active") for row in conn.execute(stmt).fetchall()]
 
     def get_sectors(self) -> dict[str, str]:
         """Return the sector of every company that has one, for reporting.

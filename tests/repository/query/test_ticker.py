@@ -150,3 +150,13 @@ def test_ticker_query_qualified_symbols_leave_renamed_tickers_out() -> None:
     stmt = engine.connect.return_value.execute.call_args.args[0]
     assert "turtle.ticker.code NOT IN (SELECT turtle.ticker_group.ticker_code" in str(stmt)
     assert "renamed" in stmt.compile().params.values()
+
+
+def test_get_stocks_with_bars_reads_delisted_stocks_without_a_company() -> None:
+    engine = _make_engine_mock([MagicMock(code="A.US", status="active"), MagicMock(code="GONE.US", status="inactive")])
+    rows = TickerQueryRepository(engine).get_stocks_with_bars()
+    assert [(code, listed) for code, _name, listed in rows] == [("A.US", True), ("GONE.US", False)]
+    sql = str(engine.connect.return_value.execute.call_args.args[0])
+    assert "turtle.company" not in sql
+    assert "EXISTS (SELECT" in sql
+    assert "ticker_group" in sql  # the renamed tickers stay out
