@@ -20,6 +20,7 @@ import polars as pl
 
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 
 CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "traded-universe"
@@ -28,39 +29,34 @@ CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "traded-universe"
 DATA_START = date(2010, 1, 1)
 DATA_END = date(2026, 6, 30)
 
+Period = tuple[date, date]
+
+# First and last signal date of the periods every study reports separately, those of qullamaggie-backtest-v4.py
+PERIODS: tuple[Period, ...] = (
+    (DATA_START, date(2015, 12, 31)),
+    (date(2016, 1, 1), date(2020, 12, 31)),
+    (date(2021, 1, 1), date(2025, 12, 31)),
+)
+
 TRADED_VALUE_DAYS = 50
 # (first signal date, dollars a day). It rises with inflation; today's $15M selects about as many of
 # today's stocks as a market cap of 1.5B.
-TRADED_VALUE_LIMITS = ((DATA_START, 10_000_000), (date(2016, 1, 1), 12_000_000), (date(2021, 1, 1), 15_000_000))
+TRADED_VALUE_LIMITS = ((PERIODS[0][0], 10_000_000), (PERIODS[1][0], 12_000_000), (PERIODS[2][0], 15_000_000))
 LIMITS_TEXT = ", ".join(f"${limit / 1e6:.0f}M from {first.year}" for first, limit in TRADED_VALUE_LIMITS)
 
+MARKET_WARMUP_DAYS = 900  # more SPY history before the bars, for the longest average the SPY filter study tries
 PART_SIZE = 500
 READERS = 3  # parts read at the same time; most of a read is waiting for the network
 BAR_COLUMNS = ["symbol", "date", "raw_close", "adj_open", "adj_close", "adj_high", "adj_low", "volume", "traded_value"]
 
-# Prices checked by hand and found false, with what is done about each. There is no automatic rule: a
-# real collapse looks the same as an error. Only the bars a study reads are corrected, not the database.
-CORRECTIONS = {
-    "TRLA.US": "taken over by Zillow in February 2015; stray bars from September 2017 dropped",
-    "ECA.US": "became Ovintiv in January 2020; stray bars after that dropped, and those before 2016, which show "
-    "about 1,000 shares a day at a wrong price",
-    "CZZ.US": "stopped trading in March 2021; stray bars after that dropped",
-    "BPY.US": "taken over in July 2021; stray bars after that dropped",
-    "PTX.US": "the reverse split of October 2016 was applied twice; the unadjusted close, which already contains it, used instead",
-    "BAS.US": "two price scales around the bankruptcy of December 2016; all bars put on the scale of the new shares, "
-    "which keeps the real 85% loss",
-}
-# First and last bar that belong to the stock
-REAL_BARS = {
-    "TRLA.US": (date.min, date(2015, 2, 17)),
-    "ECA.US": (date(2016, 1, 4), date(2020, 1, 24)),
-    "CZZ.US": (date.min, date(2021, 3, 8)),
-    "BPY.US": (date.min, date(2021, 7, 26)),
-}
-# BAS's bars of these days are in old shares, 570.09 to a new one: the adjusted price is right, the volume isn't.
-# On all its other days, and on all of PTX's, the unadjusted price is the right one
-BAS_OLD_SHARES = (date(2016, 1, 4), date(2016, 12, 15))
-BAS_OLD_PER_NEW = 570.09
+
+def period_label(period: Period) -> str:
+    """The period as the tables print it, `2010-01-01 – 2015-12-31`.
+
+    Args:
+        period: First and last signal date
+    """
+    return f"{period[0]} – {period[1]}"
 
 
 def add_traded_value(df: pl.DataFrame) -> pl.DataFrame:
@@ -90,31 +86,20 @@ def traded_enough() -> pl.Expr:
     return pl.col("traded_value") >= limit
 
 
-def correct_prices(df: pl.DataFrame) -> pl.DataFrame:
-    """Apply `CORRECTIONS` to the bars of the stocks they name.
+def corrected(df: pl.DataFrame) -> pl.DataFrame:
+    """Correct the false prices of `turtlex.research.price_corrections` in one part of the cache.
 
     Args:
         df: Bar frame with BAR_COLUMNS, sorted by symbol and date
 
     Returns:
-        The frame, still sorted, with the false bars dropped or rescaled and `traded_value` recomputed
-        for these stocks. All other stocks are unchanged.
+        The frame, still sorted, with `traded_value` recomputed for the stocks that were corrected.
     """
-    named = pl.col("symbol").is_in(list(CORRECTIONS))
+    named = pl.col("symbol").is_in([*fixes.CORRECTIONS, *fixes.dropped()])
     wrong = df.filter(named)
     if wrong.is_empty():
         return df
-    for symbol, (first, last) in REAL_BARS.items():
-        wrong = wrong.filter((pl.col("symbol") != symbol) | pl.col("date").is_between(first, last))
-    old_shares = (pl.col("symbol") == "BAS.US") & pl.col("date").is_between(*BAS_OLD_SHARES)
-    unadjusted = pl.col("symbol").is_in(["PTX.US", "BAS.US"]) & ~old_shares
-    scale = pl.when(unadjusted).then(pl.col("raw_close") / pl.col("adj_close")).otherwise(1.0)
-    new_volume = (pl.col("volume") / BAS_OLD_PER_NEW).round().cast(df.schema["volume"])
-    wrong = wrong.with_columns(
-        pl.col("adj_open", "adj_close", "adj_high", "adj_low") * scale,
-        pl.when(old_shares).then(new_volume).otherwise("volume").alias("volume"),
-    )
-    return pl.concat([df.filter(~named), add_traded_value(wrong).select(df.columns)]).sort("symbol", "date")
+    return pl.concat([df.filter(~named), add_traded_value(fixes.correct_prices(wrong)).select(df.columns)]).sort("symbol", "date")
 
 
 @dataclass(frozen=True)
@@ -123,10 +108,11 @@ class TradedUniverse:
 
     Attributes:
         directory: Where the cache is
-        names: Ticker code -> company name, of every stock that was read
+        names: Ticker code -> company name, of every stock that was read; without the foreign ones
         listed: Codes of the stocks that are still listed
         today: Codes of the default universe (`qm.Universe`); a few of them are delisted
-        market: SPY's bars with date, adj_open, adj_close and `bull`, whether the regime gate passes
+        market: SPY's bars with date, raw_close, adj_open, adj_close and `bull`, whether the regime gate
+            passes. They start MARKET_WARMUP_DAYS before the stocks' bars
     """
 
     directory: Path
@@ -149,10 +135,28 @@ class TradedUniverse:
         """The adjusted bars with `traded_value`, a few hundred stocks at a time.
 
         A stock that never reached the lowest limit is only in them if it is in `today`. The cache holds
-        the bars as the database has them; `correct_prices` is applied here.
+        the bars as the database has them; `corrected` is applied here.
         """
         for path in sorted(self.directory.glob("part-*.parquet")):
-            yield correct_prices(pl.read_parquet(path))
+            yield corrected(pl.read_parquet(path))
+
+
+def read_market(repo: DailyBarsQueryRepository) -> pl.DataFrame:
+    """Read SPY's bars, as `TradedUniverse.market` holds them.
+
+    Args:
+        repo: Repository for bar reads, on the database with the full history
+
+    Raises:
+        ValueError: If the bars don't go back far enough.
+    """
+    first_bar = DATA_START - timedelta(days=qm.WARMUP_DAYS + MARKET_WARMUP_DAYS)
+    spy = repo.get_bars_pl(qm.MARKET_TICKER, first_bar, DATA_END).with_columns(symbol=pl.lit(qm.MARKET_TICKER))
+    market = qm.prepare_bars(spy.rename({"close": "raw_close"}))
+    if market.is_empty() or market["date"][0] > first_bar + timedelta(days=qm.ENTRY_SEARCH_DAYS):
+        raise ValueError(f"the bars don't go back to {first_bar}; run this with ACTIVE_PROFILE=hetzner-db")
+    bull = qm.load_spy_regime(repo, DATA_START, DATA_END)
+    return market.select("date", "raw_close", "adj_open", "adj_close", pl.col("date").is_in(sorted(bull)).alias("bull"))
 
 
 def build_cache(repo: DailyBarsQueryRepository, tickers: TickerQueryRepository, directory: Path = CACHE_DIR) -> None:
@@ -170,11 +174,7 @@ def build_cache(repo: DailyBarsQueryRepository, tickers: TickerQueryRepository, 
     if all(listed for _code, _name, listed in rows):
         raise ValueError("no delisted stock has bars; run download-eodhd-data --data history --status inactive first")
     first_bar = DATA_START - timedelta(days=qm.WARMUP_DAYS)
-    spy = repo.get_bars_pl(qm.MARKET_TICKER, first_bar, DATA_END).with_columns(symbol=pl.lit(qm.MARKET_TICKER))
-    market = qm.prepare_bars(spy.rename({"close": "raw_close"}))
-    if market.is_empty() or market["date"][0] > first_bar + timedelta(days=qm.ENTRY_SEARCH_DAYS):
-        raise ValueError(f"the bars don't go back to {first_bar}; run this with ACTIVE_PROFILE=hetzner-db")
-    bull = qm.load_spy_regime(repo, DATA_START, DATA_END)
+    market = read_market(repo)
     today = frozenset(tickers.get_qullamaggie_qualified_symbols())
 
     directory.mkdir(parents=True, exist_ok=True)
@@ -182,7 +182,6 @@ def build_cache(repo: DailyBarsQueryRepository, tickers: TickerQueryRepository, 
     (directory / "stocks.parquet").unlink(missing_ok=True)
     for old in directory.glob("part-*.parquet"):
         old.unlink()
-    market = market.select("date", "adj_open", "adj_close", pl.col("date").is_in(sorted(bull)).alias("bull"))
     market.write_parquet(directory / "market.parquet")
 
     symbols = sorted(code for code, _name, _listed in rows)
@@ -219,7 +218,14 @@ def load_cache(directory: Path = CACHE_DIR) -> TradedUniverse:
         raise FileNotFoundError(
             f"no complete cache in {directory}; build it with scripts/qullamaggie-delisted.py --build-cache (ACTIVE_PROFILE=hetzner-db)"
         )
-    stocks = pl.read_parquet(directory / "stocks.parquet")
+    stocks = pl.read_parquet(directory / "stocks.parquet").filter(~pl.col("symbol").is_in(list(fixes.dropped())))
+    # The old shares of a bankrupt company are a delisted stock, in today's universe if the new ones are
+    old = stocks.filter(pl.col("symbol").is_in(list(fixes.NEW_SHARES))).with_columns(
+        pl.col("symbol").replace({symbol: fixes.old_shares(symbol) for symbol in fixes.NEW_SHARES}),
+        pl.col("name") + " (old shares)",
+        pl.lit(False).alias("listed"),
+    )
+    stocks = pl.concat([stocks, old])
     return TradedUniverse(
         directory,
         dict(stocks.select("symbol", "name").iter_rows()),

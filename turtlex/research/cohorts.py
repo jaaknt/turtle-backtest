@@ -8,8 +8,14 @@ lives here, so a study script is its docstring, its configuration table and a `C
 
 Signals come from `turtlex.research.qullamaggie`, which is parity-tested against
 `QullamaggieStrategy`, and every metric from `turtlex.backtest.metrics`.
+
+Two universes are available on the command line. The default one, `--universe today`, holds the stocks
+that are large today. `--universe traded` holds those that traded enough on the signal date, delisted
+ones included, from the local copy of `turtlex.research.traded_universe`; it writes a result document
+of its own, with a table per period.
 """
 
+import argparse
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -20,9 +26,11 @@ import polars as pl
 
 from turtlex.backtest.metrics import TradeMetrics, compute_trade_metrics
 from turtlex.common.report import config_table, run_timestamp
+from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import qullamaggie as qm
+from turtlex.research import traded_universe as tu
 
 EVAL_START = date(2015, 1, 1)
 EVAL_END = date(2026, 6, 26)
@@ -216,10 +224,12 @@ def cohort_trades(
     gated: bool = True,
     start: date = EVAL_START,
     end: date = EVAL_END,
+    extra: Sequence[pl.Expr] = (),
+    data_end: date | None = None,
 ) -> pl.DataFrame:
     """Raise one arm's signals, enter them next bar and attach their fixed-hold returns.
 
-    The window end and the `require` guards join the candidate filter, ahead of the cooldown,
+    The window end, the `require` guards and `extra` join the candidate filter, ahead of the cooldown,
     as production's would.
 
     Args:
@@ -232,14 +242,16 @@ def cohort_trades(
         gated: Keep only signals ranked at or above `qm.MIN_RANKING`
         start: First signal date
         end: Last signal date
+        extra: Further conditions on a candidate bar, such as the universe's size filter
+        data_end: Last trading day of the loaded period, see `forward_returns`
 
     Returns:
         One row per completed trade, sorted by (date, symbol), with the indicator columns,
         `ranking`, `entry_date`, `entry_price`, `exit_date` and `ret`.
     """
-    extra = [pl.col("date") <= end, *(pl.col(c).is_not_null() for c in require)]
-    signals = ranked_signals(df, bull_dates, sma_thresh, start, extra=extra, drop=drop, gated=gated)
-    return forward_returns(qm.resolve_entries(signals, bars), df)
+    conditions = [pl.col("date") <= end, *(pl.col(c).is_not_null() for c in require), *extra]
+    signals = ranked_signals(df, bull_dates, sma_thresh, start, extra=conditions, drop=drop, gated=gated)
+    return forward_returns(qm.resolve_entries(signals, bars), df, data_end)
 
 
 def returns(trades: pl.DataFrame, condition: pl.Expr | None = None) -> np.ndarray:
@@ -268,7 +280,12 @@ def bucket_groups(trades: pl.DataFrame, column: str | pl.Expr, buckets: Sequence
     return [(label, returns(trades, (value >= lo) & (value < hi))) for label, lo, hi in buckets]
 
 
-def _metrics(rets: np.ndarray) -> TradeMetrics | None:
+def metrics(rets: np.ndarray) -> TradeMetrics | None:
+    """The trade metrics of a set of returns, or None below MIN_TRADES of them.
+
+    Args:
+        rets: Returns as fractions, one per trade held `qm.HOLD_CAL` days
+    """
     if len(rets) < MIN_TRADES:
         return None
     return compute_trade_metrics(rets * 100, qm.HOLD_CAL, min_losers=MIN_LOSERS)
@@ -306,13 +323,13 @@ def render_table(
 
     lines = [f"### {heading}", "", header, rule]
     for label, rets in groups:
-        m = _metrics(rets)
+        m = metrics(rets)
         dashes = f"{label:<{label_width}}  {len(rets):>5}  {'—':>7}  {'—':>7}  {'—':>6}  {'—':>8}  {'—':>6}  {'—':>8}"
         lines.append(row(label, m) if m else dashes)
     if footer:
         lines.append(rule)
     for label, rets in footer:
-        m = _metrics(rets)
+        m = metrics(rets)
         if m:
             lines.append(row(label, m))
     lines.append("")
@@ -426,3 +443,143 @@ def run_cohort_study(spec: CohortSpec) -> None:
         print("\n".join(table))
 
     write_result(spec.result_path, spec.title, config, lines, spec.preamble)
+
+
+def traded_config_rows(rows: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Replace the period and universe of a study's configuration rows by those of the traded universe.
+
+    Args:
+        rows: The study's own rows, from `config_rows`
+
+    Returns:
+        The rows in the same order.
+    """
+    own = {
+        "Period": f"{tu.PERIODS[0][0]} – {tu.PERIODS[-1][1]}, one table per period",
+        "Universe": f"**US common stocks, listed and delisted, with a {tu.TRADED_VALUE_DAYS}-day median traded value before "
+        f"the signal date of at least {tu.LIMITS_TEXT}; no sector filter**",
+    }
+    return [(name, own.get(name, value)) for name, value in rows]
+
+
+def traded_part_trades(
+    df: pl.DataFrame,
+    bull_dates: set[date],
+    sma_thresh: float,
+    data_end: date,
+    *,
+    drop: Sequence[str] = (),
+    require: Sequence[str] = (),
+    gated: bool = True,
+    extra: Sequence[pl.Expr] = (),
+) -> pl.DataFrame:
+    """Raise one arm's trades on one part of the traded universe, over all periods.
+
+    Args:
+        df: Indicator frame of the part, with `traded_value`
+        bull_dates: Dates passing the SPY regime gate
+        sma_thresh: Minimum fraction above the 50-day SMA
+        data_end: Last trading day of the cache
+        drop: Names from `qm.entry_filters` to remove
+        require: Columns that must be non-null on a candidate bar
+        gated: Keep only signals ranked at or above `qm.MIN_RANKING`
+        extra: Further conditions on a candidate bar
+
+    Returns:
+        The trades, as from `cohort_trades`.
+    """
+    start, end = tu.PERIODS[0][0], tu.PERIODS[-1][1]
+    conditions = [tu.traded_enough(), *extra]
+    return cohort_trades(
+        df, df, bull_dates, sma_thresh, drop=drop, require=require, gated=gated, start=start, end=end, extra=conditions, data_end=data_end
+    )
+
+
+def traded_trades(spec: CohortSpec, stocks: tu.TradedUniverse) -> list[pl.DataFrame]:
+    """Raise a study's trades on the traded universe, over all periods.
+
+    The stocks are walked part by part, which gives the same trades as one read: no step of the
+    signal path crosses symbols.
+
+    Args:
+        spec: The study's definition
+        stocks: The cached universe
+
+    Returns:
+        One frame per arm, as from `cohort_trades` but in the order of the parts.
+    """
+    bull_dates, data_end = stocks.bull_dates, stocks.days[-1]
+    by_arm: list[list[pl.DataFrame]] = [[] for _ in spec.arms]
+    for part in stocks.parts():
+        df = qm.add_indicators(part)
+        if spec.add_indicators is not None:
+            df = spec.add_indicators(df)
+        for arm, trades in zip(spec.arms, by_arm, strict=True):
+            trades.append(
+                traded_part_trades(df, bull_dates, arm.sma_thresh, data_end, drop=spec.drop, require=spec.require, gated=spec.gated)
+            )
+    return [pl.concat(trades) for trades in by_arm]
+
+
+def run_traded_study(spec: CohortSpec) -> None:
+    """Run a cohort study on the traded universe and write its result document.
+
+    The document stands next to the study's own one, as `<name>-delisted.md`.
+
+    Args:
+        spec: The study's definition
+    """
+    stocks = tu.load_cache()
+    config = config_table(traded_config_rows(spec.config_rows))
+    print("\n" + config, flush=True)
+
+    lines: list[str] = []
+    for arm, trades in zip(spec.arms, traded_trades(spec, stocks), strict=True):
+        for period in tu.PERIODS:
+            table = spec.tables(arm, trades.filter(pl.col("date").is_between(*period)))
+            lines.extend(f"{line}, {tu.period_label(period)}" if line.startswith("### ") else line for line in table)
+    print("\n".join(lines))
+    write_result(traded_path(spec.result_path), f"{spec.title} With Delisted Stocks", config, lines, spec.preamble)
+
+
+def traded_path(path: Path) -> Path:
+    """Where a study's result on the traded universe goes: `<name>-delisted.md` next to its own document.
+
+    Args:
+        path: The study's own result document
+    """
+    return path.with_stem(f"{path.stem}-delisted")
+
+
+def parse_traded(description: str) -> bool:
+    """Parse the command line of a cohort study.
+
+    Args:
+        description: What the study is, for `--help`
+
+    Returns:
+        Whether to run on the traded universe rather than on today's.
+    """
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument(
+        "--universe",
+        choices=("today", "traded"),
+        default="today",
+        help="today: stocks that are large today. traded: stocks that traded enough on the signal date, delisted ones "
+        "included, from the local copy that qullamaggie-delisted.py --build-cache stores",
+    )
+    return bool(parser.parse_args().universe == "traded")
+
+
+def main(spec: CohortSpec) -> None:
+    """Command line of a cohort study: run it on the universe `--universe` names.
+
+    Args:
+        spec: The study's definition
+    """
+    traded = parse_traded(spec.title)
+    setup_logging()
+    if traded:
+        run_traded_study(spec)
+    else:
+        run_cohort_study(spec)

@@ -19,7 +19,8 @@ scratch instead of re-filtering one shared candidate set.
 Periods are chosen for this question rather than the usual 2015-2026 cohort window: a regime
 filter only earns its keep in a downturn, so both windows straddle one — 2006-2010 covers the
 2008 crash, 2018-2023 covers 2018 Q4, the 2020 Covid crash and 2022. Each window is loaded and
-simulated on its own so neither drags in the other's bars.
+simulated on its own so neither drags in the other's bars. With `--universe traded` the windows are
+those of the local copy with delisted stocks instead: 2010-2015, 2016-2020 and 2021-2025.
 """
 
 from datetime import date, timedelta
@@ -34,6 +35,7 @@ from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
+from turtlex.research import traded_universe as tu
 
 # Both windows straddle a bear market, which is the only condition under which a regime filter
 # can pay for itself. Each is loaded separately — a single span would pull 20 years of the
@@ -67,18 +69,21 @@ CONFIG_ROWS = cohorts.config_rows(
     }
 )
 
-RESULTS_INTRO = (
+OVERLAP_NOTE = (
     "Each row is the **whole** signal population under that regime setting, so the rows overlap and do "
     "not sum to `regime off` — a signal clearing SMA150 usually clears SMA350 too. `SMA200 *` is the "
     "production setting; `regime off` applies no market filter at all. The gate runs before the 30-day "
     "cooldown, as in production, so a different lookback also changes which triggers win the cooldown "
     "slot — the row counts are not a pure subset relationship either.\n\n"
+)
+RESULTS_INTRO = OVERLAP_NOTE + (
     "Both windows deliberately straddle a bear market, since that is the only condition under which a "
     "regime filter can pay for itself: 2006-2010 covers the 2008 crash, 2018-2023 covers 2018 Q4, the "
     "2020 Covid crash and 2022. They are **not** comparable with the other cohort studies, which all "
     "run 2015-2026.\n\n"
 )
 
+TITLE = "Qullamaggie SPY Regime (market SMA) Cohort Analysis"
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-spy-sma.md"
 
 
@@ -161,11 +166,46 @@ def run_window(bars_history: DailyBarsQueryRepository, eval_start: date, eval_en
     return lines
 
 
+# ── The traded universe ───────────────────────────────────────────────────────
+
+
+def run_traded() -> None:
+    """Sweep the lookbacks on the traded universe, all periods from one pass over its parts."""
+    stocks = tu.load_cache()
+    spy = stocks.market.rename({"raw_close": "close"})
+    regimes = {lb: regime_dates(spy, lb) for lb in SMA_LOOKBACKS}
+    data_end = stocks.days[-1]
+    found: dict[tuple[str, int | None], list[pl.DataFrame]] = {(arm.label, lb): [] for arm in cohorts.STANDARD_ARMS for lb in SMA_LOOKBACKS}
+    for part in stocks.parts():
+        df = qm.add_indicators(part)
+        for arm in cohorts.STANDARD_ARMS:
+            for lb in SMA_LOOKBACKS:
+                drop = ("regime",) if lb is None else ()
+                trades = cohorts.traded_part_trades(df, regimes[lb] or set(), arm.sma_thresh, data_end, drop=drop)
+                found[arm.label, lb].append(trades.select("date", "ret"))
+    by_variant = {variant: pl.concat(frames) for variant, frames in found.items()}
+
+    lines: list[str] = []
+    for period in tu.PERIODS:
+        in_period = pl.col("date").is_between(*period)
+        for arm in cohorts.STANDARD_ARMS:
+            groups = [(regime_label(lb), cohorts.returns(by_variant[arm.label, lb], in_period)) for lb in SMA_LOOKBACKS]
+            heading = f"{tu.period_label(period)} — {arm.label}"
+            lines += cohorts.render_table(heading, groups, [], label_width=12, label_header="Regime")
+    print("\n".join(lines))
+    config = config_table(cohorts.traded_config_rows([("Period" if name == "Periods" else name, value) for name, value in CONFIG_ROWS]))
+    cohorts.write_result(cohorts.traded_path(RESULT_PATH), f"{TITLE} With Delisted Stocks", config, lines, results_intro=OVERLAP_NOTE)
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 
 def main() -> None:
+    traded = cohorts.parse_traded(TITLE)
     setup_logging()
+    if traded:
+        run_traded()
+        return
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
 
@@ -176,7 +216,7 @@ def main() -> None:
     for eval_start, eval_end in PERIODS:
         lines += run_window(bars_history, eval_start, eval_end)
 
-    cohorts.write_result(RESULT_PATH, "Qullamaggie SPY Regime (market SMA) Cohort Analysis", config, lines, results_intro=RESULTS_INTRO)
+    cohorts.write_result(RESULT_PATH, TITLE, config, lines, results_intro=RESULTS_INTRO)
 
 
 if __name__ == "__main__":

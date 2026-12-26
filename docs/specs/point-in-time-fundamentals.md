@@ -151,10 +151,10 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 - `scripts/qullamaggie-delisted.py` writes `docs/research/result-qullamaggie-delisted.md`. Its run A
   repeats the trades of `result-qullamaggie-backtest-v4*.md`. It also reports the traded value limits,
   the stress test and a portfolio simulation of the three runs.
-- **Prices to check by hand:** after a merger or conversion, EODHD can keep a few bars at a meaningless
-  price, which shows as a false loss of over 90%. The study lists every trade with a fivefold price
-  change in a day; the errors found that way are corrected in the local copy of the bars, not in the
-  database, with the reason for each in `CORRECTIONS` (`turtlex/research/traded_universe.py`).
+- **False prices:** after a merger or conversion, EODHD can keep bars at a meaningless price, which shows
+  as a false loss of over 90%. It also has foreign companies under the tickers of former US ones, and
+  splits applied twice. 98 stocks were checked by hand; they are corrected when the local copy of the bars
+  is read, not in the database, with the reason for each in `turtlex/research/price_corrections.py`.
 
 ### A5. Decide on Part B
 

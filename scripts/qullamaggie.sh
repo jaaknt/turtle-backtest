@@ -76,6 +76,7 @@ STUDIES=(
   "exit-sweep|qullamaggie-exit-sweep.py"
   # ── Survivorship check ──
   "delisted|qullamaggie-delisted.py"
+  "rules-delisted|qullamaggie-rules-delisted.py"
   # ── Live signal generation (screen reports, meaningful only on the day they run) ──
   "signals-v4|qullamaggie-signals-v4.py"
   "trades-v4|qullamaggie-trades-v4.py"

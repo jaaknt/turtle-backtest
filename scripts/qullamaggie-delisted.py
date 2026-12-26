@@ -42,18 +42,10 @@ from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.research import cohorts
+from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 from turtlex.research.portfolio_sim import SimMarket, SimParams, gate_signals, resolve_signals, run_sim
-
-Period = tuple[date, date]
-
-# The windows of qullamaggie-backtest-v4.py, so that run A repeats its numbers.
-PERIODS: tuple[Period, ...] = (
-    (tu.DATA_START, date(2015, 12, 31)),
-    (date(2016, 1, 1), date(2020, 12, 31)),
-    (date(2021, 1, 1), date(2025, 12, 31)),
-)
 
 FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000)  # the same limit in every period, for comparison
 
@@ -63,7 +55,8 @@ ARMS = tuple(reversed(cohorts.STANDARD_ARMS))  # the baseline first
 INIT_EQUITY = 30_000.0
 POS_FRACTION = 0.03
 # A price that changes by this factor within a day is a real collapse or an error in the data. No rule
-# can tell them apart, so the report lists them; the errors found so far are in tu.CORRECTIONS.
+# can tell them apart, so the report lists them; the errors found so far are in
+# turtlex.research.price_corrections.
 JUMP = 5.0
 JUMP_LOOKBACK_DAYS = 365
 
@@ -93,7 +86,8 @@ The rows below the line of a table are parts of a run, not further runs:
 
 These prices were checked by hand, found false and corrected in every run:
 
-{"".join(f"- `{symbol}`: {text}{chr(10)}" for symbol, text in tu.CORRECTIONS.items())}
+- **Foreign companies under the ticker of a former US one, dropped:** {", ".join(f"`{s}`" for s in sorted(fixes.dropped()))}
+{"".join(f"- `{symbol}`: {text}{chr(10)}" for symbol, text in fixes.CORRECTIONS.items())}
 """
 
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-delisted.md"
@@ -167,7 +161,7 @@ def run_part(collected: Collected, df: pl.DataFrame, bull_dates: set[date], days
         days: Trading days from the first signal date to the end of the data
         today: Codes of today's universe
     """
-    in_window = pl.col("date") <= PERIODS[-1][1]
+    in_window = pl.col("date") <= tu.PERIODS[-1][1]
     signals = pl.concat(
         cohorts.ranked_signals(df, bull_dates, arm.sma_thresh, days[0], extra=[in_window, size_filter]).with_columns(
             pl.lit(arm.label).alias("arm"), pl.lit(size).alias("size")
@@ -212,15 +206,6 @@ def stressed(trades: pl.DataFrame, total_loss: pl.Expr) -> np.ndarray:
     return cohorts.returns(trades.with_columns(pl.when(total_loss).then(-1.0).otherwise("ret").alias("ret")))
 
 
-def period_label(period: Period) -> str:
-    """The period as the tables print it, `2010-01-01 – 2015-12-31`.
-
-    Args:
-        period: First and last signal date
-    """
-    return f"{period[0]} – {period[1]}"
-
-
 def comparison_tables(trades: pl.DataFrame, stocks: tu.TradedUniverse) -> list[str]:
     """One table per algorithm and period: the three runs, then what B and C add to today's universe.
 
@@ -235,14 +220,14 @@ def comparison_tables(trades: pl.DataFrame, stocks: tu.TradedUniverse) -> list[s
     in_today = pl.col("symbol").is_in(list(stocks.today))
     lines: list[str] = []
     for arm in ARMS:
-        for period in PERIODS:
+        for period in tu.PERIODS:
             t = trades.filter(pl.col("arm") == arm.label, pl.col("date").is_between(*period))
             groups = [(LABELS[run], cohorts.returns(t, condition)) for run, condition in runs.items()]
             missing = [
                 ("B, not in today's universe", cohorts.returns(t, runs["B"] & ~in_today)),
                 ("C, delisted only", cohorts.returns(t, runs["C"] & ~runs["B"])),
             ]
-            lines += cohorts.render_table(f"{arm.label}, {period_label(period)}", groups, missing, LABEL_WIDTH, "Run")
+            lines += cohorts.render_table(f"{arm.label}, {tu.period_label(period)}", groups, missing, LABEL_WIDTH, "Run")
     return lines
 
 
@@ -258,13 +243,13 @@ def market_table(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
     """
     header = f"{'Period':<25} {'Run':<{LABEL_WIDTH}} {'N':>5} {'Mean%':>7} {'SPY%':>7} {'Diff':>7} {'Beat SPY%':>10}"
     lines = [f"### Against SPY over the same days, with dividends: {BASELINE.label}", "", header, "─" * len(header)]
-    for period in PERIODS:
+    for period in tu.PERIODS:
         t = trades.filter(pl.col("arm") == BASELINE.label, pl.col("date").is_between(*period))
         for run, condition in run_filters(listed).items():
             chosen = t.filter(condition)
             ret, spy = chosen["ret"].to_numpy() * 100, chosen["spy_ret"].to_numpy() * 100
             lines.append(
-                f"{period_label(period):<25} {LABELS[run]:<{LABEL_WIDTH}} {chosen.height:>5} {ret.mean():>+7.2f} {spy.mean():>+7.2f} "
+                f"{tu.period_label(period):<25} {LABELS[run]:<{LABEL_WIDTH}} {chosen.height:>5} {ret.mean():>+7.2f} {spy.mean():>+7.2f} "
                 f"{(ret - spy).mean():>+7.2f} {(ret > spy).mean() * 100:>10.1f}"
             )
     return [*lines, ""]
@@ -281,7 +266,7 @@ def limit_tables(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
         The table lines.
     """
     lines: list[str] = []
-    for period in PERIODS:
+    for period in tu.PERIODS:
         t = trades.filter(pl.col("arm") == BASELINE.label, pl.col("date").is_between(*period))
         groups = [
             (f"{LABELS[run]}, >= ${value / 1e6:.0f}M", cohorts.returns(t, run_filters(listed, str(value))[run]))
@@ -289,7 +274,7 @@ def limit_tables(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
             for run in ("B", "C")
         ]
         lines += cohorts.render_table(
-            f"Fixed traded value limits: {BASELINE.label}, {period_label(period)}", groups, [], LABEL_WIDTH, "Run"
+            f"Fixed traded value limits: {BASELINE.label}, {tu.period_label(period)}", groups, [], LABEL_WIDTH, "Run"
         )
     return lines
 
@@ -304,7 +289,7 @@ def stress_tables(trades: pl.DataFrame) -> list[str]:
         The table lines.
     """
     lines: list[str] = []
-    for period in PERIODS:
+    for period in tu.PERIODS:
         t = trades.filter(pl.col("date").is_between(*period))
         stopped = t.filter("stopped")
         groups = [
@@ -314,7 +299,7 @@ def stress_tables(trades: pl.DataFrame) -> list[str]:
             (f"C, without {JUMP:.0f}-fold changes", cohorts.returns(t, ~pl.col("jump"))),
         ]
         footer = [("stopped stocks only", cohorts.returns(stopped))]
-        lines += cohorts.render_table(f"Stress test: {BASELINE.label}, {period_label(period)}", groups, footer, LABEL_WIDTH, "Run")
+        lines += cohorts.render_table(f"Stress test: {BASELINE.label}, {tu.period_label(period)}", groups, footer, LABEL_WIDTH, "Run")
     return lines
 
 
@@ -333,7 +318,7 @@ def portfolio_table(days: list[date], collected: Collected, listed: frozenset[st
     collected.bars.clear()
     header = f"{'Period':<25} {'Run':<{LABEL_WIDTH}} {'Final$':>9} {'CAGR%':>7} {'MaxDD%':>7} {'Sortino':>8} {'taken':>6} {'skip':>6}"
     lines = [f"### Portfolio: {BASELINE.label}, {POS_FRACTION:.0%} per trade from ${INIT_EQUITY:,.0f}", "", header, "─" * len(header)]
-    for period in PERIODS:
+    for period in tu.PERIODS:
         calendar = [day for day in days if period[0] <= day <= period[1]]
         market = SimMarket.from_bars(bars.filter(pl.col("date").is_between(*period)), calendar)
         for run, condition in run_filters(listed).items():
@@ -341,7 +326,7 @@ def portfolio_table(days: list[date], collected: Collected, listed: frozenset[st
             by_day, _, _ = gate_signals(resolve_signals(market, chosen), qm.MIN_RANKING)
             r = run_sim(market, by_day, SimParams(POS_FRACTION, INIT_EQUITY))
             lines.append(
-                f"{period_label(period):<25} {LABELS[run]:<{LABEL_WIDTH}} {r['final']:>9,.0f} {r['cagr'] * 100:>+7.2f} "
+                f"{tu.period_label(period):<25} {LABELS[run]:<{LABEL_WIDTH}} {r['final']:>9,.0f} {r['cagr'] * 100:>+7.2f} "
                 f"{r['max_dd'] * 100:>7.2f} {r['sortino']:>8.3f} {r['taken']:>6} {r['skipped']:>6}"
             )
     return [*lines, ""]
@@ -374,7 +359,7 @@ def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
     limits = ", ".join(f"${v / 1e6:.0f}M" for v in FIXED_LIMITS)
     return cohorts.config_rows(
         {
-            "Period": f"{PERIODS[0][0]} – {PERIODS[-1][1]}, bars to {tu.DATA_END}",
+            "Period": f"{tu.PERIODS[0][0]} – {tu.PERIODS[-1][1]}, bars to {tu.DATA_END}",
             "Universe": f"A: market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
             "Traded value": f"{tu.TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "

@@ -56,6 +56,7 @@ from an older run is not comparable with a `>= 44` one.
 | [Portfolio simulation](#portfolio-simulation) | `scripts/qullamaggie-portfolio-sim.py` | `result-qullamaggie-portfolio-v4.md`, `-2010-2015.md`, `-2016-2020.md` |
 | [Exit strategy analyze](#exit-strategy-analyze) | `scripts/qullamaggie-exit-sweep.py` | `result-qullamaggie-exit-sweep.md` |
 | [Delisted stocks](#delisted-stocks) | `scripts/qullamaggie-delisted.py` | `result-qullamaggie-delisted.md` |
+| [Entry rules with delisted stocks](#entry-rules-with-delisted-stocks) | `scripts/qullamaggie-rules-delisted.py` | `result-qullamaggie-rules-delisted.md` |
 | [Signals: s12 with cohorts](#signals-s12-with-cohorts) | `scripts/qullamaggie-signals-v4.py` | screen |
 | [Trades: s12 open-trade performance](#trades-s12-open-trade-performance) | `scripts/qullamaggie-trades-v4.py` | `result-qullamaggie-trades-v4.md` |
 | [Maintenance: lint & tests](#maintenance-lint--tests) | — | — |
@@ -234,6 +235,11 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Header:** a `## Configuration` table (`| Parameter | Value |`) carrying every filter once at the top of the
   doc, rendered by `turtlex/common/report.py:config_table`. Values that depart from this shared setup — a
   dropped filter, an ungated run, a non-standard algorithm set — are bolded by the caller.
+- **With delisted stocks:** `--universe traded` runs a study on the stocks that traded enough on the signal date,
+  delisted ones included, instead of today's large stocks. It has one table per `backtest-v4` window
+  (2010-2015, 2016-2020, 2021-2025) and writes `result-qullamaggie-cohorts-<name>-delisted.md`. It reads the local
+  copy of the bars, see [Delisted stocks](#delisted-stocks). Not available for the sector, market cap and
+  limit-order studies: delisted stocks have neither a sector nor a market cap
 - **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/result-qullamaggie-backtest-v4.md`
 
 ### ROC 12m cohorts
@@ -861,6 +867,17 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 - **Script:** `scripts/qullamaggie-delisted.py`
 - **Results:** `docs/research/result-qullamaggie-delisted.md`
 - **References:** `docs/specs/point-in-time-fundamentals.md` (step A4)
+
+### Entry rules with delisted stocks
+
+**Goal:** Check every entry rule of the baseline on the stocks that traded enough on the signal date, delisted ones included (run C above).
+
+- **Method:** change one rule at a time and raise the signals again, for each of the three `backtest-v4` windows
+- **Decision rule:** a rule may change only if the other version is better in all three periods, by mean trade and by Sortino, and the 90% range of the difference leaves out 0
+- **Volume:** the stored volume counts shares after later splits, so a volume limit looks ahead. Judge it by the table with the shares really traded at the time
+- **Run:** needs the local copy of the bars from [Delisted stocks](#delisted-stocks); takes about four minutes
+- **Script:** `scripts/qullamaggie-rules-delisted.py`
+- **Results:** `docs/research/result-qullamaggie-rules-delisted.md`
 
 ## Live signal generation
 
