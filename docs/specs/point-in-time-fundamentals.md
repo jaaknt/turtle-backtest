@@ -121,15 +121,21 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 
 ### A3. Exit when a stock stops trading
 
-- `cohorts.forward_returns` drops a trade whose bars end before the 366 days are over. In the sample
-  that is 11 of 49 trades, mostly takeovers. `portfolio_sim` and `portfolio_replay` keep the cash
-  locked at the last price until day 366 instead.
-- New rule everywhere: sell at the last close and free the cash that day.
-- Only for stocks that really stopped: the last bar must lie well before the end of the loaded data.
-  A trade that is merely too recent is still skipped.
-- Also check the scripts with their own exit logic (`exit-sweep`, `ranking-weights`, `backtest-v4`).
-- Stress test: value collapses lower. `SIVB` ends at $106.04, but the same shares later traded at
-  $0.006 as `SIVBQ`.
+- A stock that stops trading during the hold is sold at its last close, and the portfolio simulations
+  have the cash back that day. Before, `cohorts.forward_returns` dropped such trades (80 of the 588
+  delisted s12 trades in the local trial, on average +22%), and the simulations kept the cash locked
+  at the last price until day 366.
+- A trade counts only if its 366 days are over by the end of the data, also when its stock stopped
+  earlier. Otherwise recent takeovers would count while the surviving trades from the same days don't.
+- A stock has stopped when its last bar is more than 7 days older than the newest bar loaded.
+- The per-trade metrics annualize such a trade as a full 366-day hold, its proceeds idle until then.
+- The cached signals of `ranking-lab` and `pacing` predate this rule; rebuild them with
+  `qullamaggie-ranking-lab.py --build-cache` before using either with delisted stocks.
+- The rule lives in `qm.exit_index`, `qm.last_days_of_stopped` and `cohorts.forward_returns`. It
+  covers all studies except `ranking-weights` (a frozen record) and `horizon-monthly` (it reports
+  ended series itself).
+- Still to do in A4: a stress test that values collapses lower. `SIVB` ends at $106.04, but the same
+  shares later traded at $0.006 as `SIVBQ`.
 
 ### A4. Measure, all runs on the same day's data
 

@@ -13,10 +13,11 @@ price band stays on the raw close, because adjusting it would leak knowledge of 
 had not happened yet as of the signal date.
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+import numpy as np
 import polars as pl
 
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
@@ -49,8 +50,16 @@ MIN_MARKET_CAP = 1_500_000_000
 ENTRY_SEARCH_DAYS = 7
 
 # Holding period — the baseline bk50d_s12_v2.0 holds every trade this many calendar days and
-# exits at the close of the first bar on or after entry + HOLD_CAL. Every study shares it.
+# exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
+# that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
+# a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they
+# went straight into an equally good trade.
 HOLD_CAL = 366
+HOLD_TEXT = f"{HOLD_CAL}d (calendar); a stock that stops trading is sold at its last close"
+
+# A symbol has stopped trading when its last bar is more than this many calendar days older than the
+# newest bar loaded, so that a few missing bars don't close a trade.
+STOPPED_DAYS = 7
 
 # QullamaggieRanking gate — matches the portfolio-runner --min-signal-ranking default.
 MIN_RANKING = 44
@@ -387,6 +396,84 @@ def resolve_entries(signals: pl.DataFrame, bars: pl.DataFrame) -> pl.DataFrame:
         & (pl.col("entry_price") > 0)
         & (pl.col("entry_date") <= pl.col("date") + pl.duration(days=ENTRY_SEARCH_DAYS))
     ).sort(["date", "symbol"])
+
+
+def newest_bar(sym_dates: Mapping[str, np.ndarray]) -> int:
+    """The newest bar date of all symbols, where the loaded data ends.
+
+    Args:
+        sym_dates: Each symbol's bar dates as days since the epoch, ascending
+
+    Returns:
+        The date as days since the epoch, 0 without any bars.
+    """
+    return max((int(dates[-1]) for dates in sym_dates.values() if len(dates)), default=0)
+
+
+def has_stopped(last_day: int, data_end: int) -> bool:
+    """Whether a symbol stopped trading before the loaded data ends (`STOPPED_DAYS`).
+
+    `cohorts.forward_returns` applies the same comparison to whole columns.
+
+    Args:
+        last_day: The symbol's last bar date as days since the epoch
+        data_end: Newest bar date of all symbols, from `newest_bar`
+    """
+    return last_day < data_end - STOPPED_DAYS
+
+
+def exit_index(dates: np.ndarray, entry_dint: int, data_end: int) -> int | None:
+    """Index of the bar a fixed-hold trade exits on, for studies that walk per-symbol arrays.
+
+    The rule of `cohorts.forward_returns`: the first bar on or after entry + `HOLD_CAL`, or the last
+    bar of a symbol that stopped trading before that. A trade whose hold runs past the loaded data
+    has no exit, also when its symbol already stopped.
+
+    Args:
+        dates: The symbol's bar dates as days since the epoch, ascending
+        entry_dint: Entry date as days since the epoch
+        data_end: Newest bar date of all symbols, from `newest_bar`
+
+    Returns:
+        The index into `dates`, or None if the hold isn't over by `data_end`.
+    """
+    target = entry_dint + HOLD_CAL
+    idx = int(np.searchsorted(dates, target))
+    if idx < len(dates):
+        return idx
+    return len(dates) - 1 if target <= data_end and has_stopped(int(dates[-1]), data_end) else None
+
+
+def last_days_of_stopped(sym_dates: Mapping[str, np.ndarray]) -> dict[str, int]:
+    """The last bar date of each symbol that stopped trading before the loaded data ends.
+
+    A portfolio simulation sells a position there and has its cash back that day, instead of
+    carrying the last close until the hold is over.
+
+    Args:
+        sym_dates: Each symbol's bar dates as days since the epoch, ascending
+
+    Returns:
+        Symbol -> last bar date as days since the epoch, for the stopped symbols only.
+    """
+    data_end = newest_bar(sym_dates)
+    return {sym: int(dates[-1]) for sym, dates in sym_dates.items() if len(dates) and has_stopped(int(dates[-1]), data_end)}
+
+
+def exit_day(stopped: Mapping[str, int], symbol: str, entry_dint: int, hold_cal: int) -> int:
+    """The day a portfolio simulation sells a position: the end of its hold, or the symbol's last bar if it stopped before.
+
+    Args:
+        stopped: Last bar date of each stopped symbol, from `last_days_of_stopped`
+        symbol: The position's symbol
+        entry_dint: Entry date as days since the epoch
+        hold_cal: The hold in calendar days
+
+    Returns:
+        The exit date as days since the epoch.
+    """
+    end = entry_dint + hold_cal
+    return min(end, stopped.get(symbol, end))
 
 
 def add_ranking(signals: pl.DataFrame) -> pl.DataFrame:

@@ -360,6 +360,7 @@ class MarketData:
     sym_close: dict[str, np.ndarray]
     sym_atr: dict[str, np.ndarray]
     sym_ma: dict[str, dict[str, np.ndarray]]
+    stopped: dict[str, int]  # last bar date-int of each symbol that stopped trading
 
     def idx_on(self, symbol: str, dint: int) -> int:
         """Index of the symbol's last bar on or before `dint`, or -1 if it has none."""
@@ -421,6 +422,7 @@ def build_market(bars: pl.DataFrame, bull_dates: set[date], cal: list[date]) -> 
         sym_close=sym_close,
         sym_atr=sym_atr,
         sym_ma=sym_ma,
+        stopped=qm.last_days_of_stopped(sym_dates),
     )
 
 
@@ -612,7 +614,8 @@ class _Run:
             entry_px=s.entry_price,
             entry_dint=dint,
             entry_idx=entry_idx,
-            exit_int=dint + self.rule.hold_cal,
+            # The last close of a stock that stops trading counts as a "time" exit, as in portfolio_sim
+            exit_int=qm.exit_day(self.market.stopped, s.symbol, dint, self.rule.hold_cal),
             # A missing ATR would otherwise stop the trade out instantly; fall back
             # to the entry price, which puts the stop at or below zero (inactive).
             entry_atr=atr if not math.isnan(atr) else s.entry_price,

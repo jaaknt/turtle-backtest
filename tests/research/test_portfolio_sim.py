@@ -71,6 +71,19 @@ class TestRunSim:
         assert res["trades"] == [{"entry_date": CAL[1], "sig_date": CAL[0], "symbol": "AAA", "ret": pytest.approx(0.3), "ranking": 60}]
         assert res["final"] == pytest.approx(1150.0)
 
+    def test_a_stopped_stock_is_sold_at_its_last_close_and_its_cash_reused(self) -> None:
+        """AAA's last bar is on day 2 of 20; the cash buys BBB on that day."""
+        cal = [START + timedelta(days=i) for i in range(20)]
+        rows = [{"symbol": "AAA", "date": cal[i], "adj_close": 10.0 + i, "adj_open": 10.0} for i in range(3)]
+        rows += [{"symbol": "BBB", "date": d, "adj_close": 5.0, "adj_open": 5.0} for d in cal]
+        market = SimMarket.from_bars(pl.DataFrame(rows), cal)
+        signals = {to_dint(cal[1]): [_signal("AAA", 1, 60, 10.0)], to_dint(cal[2]): [_signal("BBB", 2, 60, 5.0)]}
+        res = run_sim(market, signals, SimParams(1.0, 1000.0))
+
+        assert (res["taken"], res["skipped"]) == (2, 0)
+        assert [(t["symbol"], t["ret"]) for t in res["trades"]] == [("AAA", pytest.approx(0.2)), ("BBB", pytest.approx(0.0))]
+        assert res["final"] == pytest.approx(1200.0)
+
     def test_an_open_position_is_marked_to_market_at_period_end(self) -> None:
         market = _market({"AAA": [10.0] * 9 + [20.0]})
         res = run_sim(market, {to_dint(CAL[1]): [_signal("AAA", 1, 60, 10.0)]}, SimParams(0.5, 1000.0))

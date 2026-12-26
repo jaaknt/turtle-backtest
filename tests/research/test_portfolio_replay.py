@@ -142,3 +142,17 @@ def test_run_sim_reports_one_entry_date_per_funded_position(market: Market) -> N
     res = run_sim(market, calendar, signals, "score")
     assert len(res["entries"]) == res["taken"]
     assert all(d in calendar for d in res["entries"])
+
+
+def test_run_sim_sells_a_stopped_stock_and_reuses_its_cash() -> None:
+    """AAA's last bar is on day 2 of 20; the cash buys BBB on that day."""
+    calendar = [date(2020, 1, 1) + timedelta(days=i) for i in range(20)]
+    rows = [{"symbol": "AAA", "date": d, "adj_close": 10.0} for d in calendar[:3]]
+    rows += [{"symbol": "BBB", "date": d, "adj_close": 5.0} for d in calendar]
+    first = (calendar[1] - _EPOCH).days
+    signals = [
+        {"symbol": "AAA", "entry_dint": first, "entry_px": 10.0, "score": 1.0},
+        {"symbol": "BBB", "entry_dint": first + 1, "entry_px": 5.0, "score": 1.0},
+    ]
+    res = run_sim(Market(pl.DataFrame(rows)), calendar, signals, "score", pos_fraction=1.0)
+    assert res["entries"] == [calendar[1], calendar[2]]

@@ -1,7 +1,7 @@
 """Shared pipeline for the scripts/qullamaggie-cohorts-*.py studies.
 
 A cohort study drops one production entry filter, raises signals for each algorithm arm,
-holds every entry a fixed 366 calendar days (`qm.HOLD_CAL`), and tabulates the returns by
+holds every entry a fixed 366 calendar days (`qm.HOLD_TEXT`), and tabulates the returns by
 buckets of the variable the dropped filter used to cap. The studies differ only in which
 filter they drop, which variable they bucket and how they label the table; everything else
 lives here, so a study script is its docstring, its configuration table and a `CohortSpec`.
@@ -108,7 +108,7 @@ def config_rows(rows: dict[str, str | None]) -> list[tuple[str, str]]:
     """
     standard: dict[str, str | None] = {
         "Period": f"{EVAL_START} – {EVAL_END}",
-        "Hold": f"{qm.HOLD_CAL}d (calendar)",
+        "Hold": qm.HOLD_TEXT,
         "Cohorts": ", ".join(arm.label for arm in STANDARD_ARMS) + f" ({qm.HOLD_CAL}d)",
         "Cohort variable": None,
         "Entry": "next trading day's split/dividend-adjusted open",
@@ -135,16 +135,18 @@ def config_rows(rows: dict[str, str | None]) -> list[tuple[str, str]]:
 def forward_returns(signals: pl.DataFrame, df: pl.DataFrame) -> pl.DataFrame:
     """Attach each entered signal's return over a fixed calendar-day hold.
 
-    The exit is the first bar on or after `entry_date + qm.HOLD_CAL`. A signal whose symbol's
-    data ends before that date is dropped rather than exited early, so every return covers
-    the full hold.
+    The exit is the first bar on or after `entry_date + qm.HOLD_CAL`, or the last bar of a symbol
+    that stopped trading before that (`qm.STOPPED_DAYS`), for example after a takeover. A signal
+    whose hold runs past the newest bar of the whole frame is dropped, also when its symbol already
+    stopped: counting it would favour stopped symbols over those still trading, whose trades can't
+    complete yet.
 
     Args:
         signals: Signals carrying `entry_date` and `entry_price`, from `qm.resolve_entries`
         df: Bar frame with symbol, date and adj_close running past the last exit
 
     Returns:
-        The signals that complete the hold, in their input order, with `ret` (a fraction) added.
+        The signals whose hold is over, in their input order, with `ret` (a fraction) added.
     """
     target = signals.with_row_index("_row").with_columns((pl.col("entry_date") + pl.duration(days=qm.HOLD_CAL)).alias("_exit_target"))
     # Project before filtering, so the filter copies three columns rather than the whole indicator frame.
@@ -152,7 +154,13 @@ def forward_returns(signals: pl.DataFrame, df: pl.DataFrame) -> pl.DataFrame:
         pl.col("symbol").is_in(target["symbol"].unique().implode())
     )
     last = closes.group_by("symbol").agg(pl.col("_exit_date").max().alias("_last_date"))
-    target = target.join(last, on="symbol").filter(pl.col("_last_date") >= pl.col("_exit_target"))
+    data_end = pl.lit(df["date"].max(), dtype=pl.Date)
+    stopped = (pl.col("_last_date") < data_end - pl.duration(days=qm.STOPPED_DAYS)) & (pl.col("_exit_target") <= data_end)
+    target = (
+        target.join(last, on="symbol")
+        .filter((pl.col("_last_date") >= pl.col("_exit_target")) | stopped)
+        .with_columns(pl.min_horizontal("_exit_target", "_last_date").alias("_exit_target"))
+    )
     exited = target.sort("_exit_target").join_asof(
         closes.sort("_exit_date"), left_on="_exit_target", right_on="_exit_date", by="symbol", strategy="forward", check_sortedness=False
     )

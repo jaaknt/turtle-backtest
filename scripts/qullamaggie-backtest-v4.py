@@ -354,7 +354,10 @@ def config_rows(window: Window) -> list[tuple[str, str]]:
         ("Exit", "close of the first bar at or after entry + hold"),
         ("SMA thresh sweep", sma_vals),
         ("Tight range", "disabled (commented out)"),
-        ("Hold sweep", f"{qm.HOLD_CAL}d (calendar); entries without {qm.HOLD_CAL}d of forward data are skipped"),
+        (
+            "Hold sweep",
+            f"{qm.HOLD_TEXT}; entries whose hold isn't over by the end of the data are skipped",
+        ),
         ("Ranking", "QullamaggieRanking (ADR 40 / SMA50 35 / price 25)"),
         ("Ranking gate sweep", f"ungated, ≥ {GATES_STR}"),
         ("vol_dry_up", "disabled (commented out)"),

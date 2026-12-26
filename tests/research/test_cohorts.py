@@ -146,6 +146,65 @@ class TestForwardReturns:
         signals = _frame([{"symbol": "A", "date": D0, "entry_date": D0, "entry_price": 10.0}])
         assert cohorts.forward_returns(signals, bars).is_empty()
 
+    def test_a_stopped_stock_is_sold_at_its_last_close(self) -> None:
+        """TAKEN stopped after 100 days; LATE too, but its hold isn't over by the newest bar."""
+        late = D0 + timedelta(days=50)
+        bars = _frame(
+            [
+                {"symbol": "TAKEN", "date": D0, "adj_close": 10.0},
+                {"symbol": "TAKEN", "date": D0 + timedelta(days=100), "adj_close": 14.0},
+                {"symbol": "LATE", "date": late, "adj_close": 10.0},
+                {"symbol": "LATE", "date": D0 + timedelta(days=100), "adj_close": 14.0},
+                {"symbol": "LIVE", "date": D0 + timedelta(days=qm.HOLD_CAL), "adj_close": 1.0},
+            ]
+        )
+        signals = _frame(
+            [
+                {"symbol": "TAKEN", "date": D0, "entry_date": D0, "entry_price": 10.0},
+                {"symbol": "LATE", "date": late, "entry_date": late, "entry_price": 10.0},
+            ]
+        )
+        out = cohorts.forward_returns(signals, bars)
+        assert out["symbol"].to_list() == ["TAKEN"]
+        assert out["ret"].to_list() == pytest.approx([0.4])
+
+    def test_a_stock_missing_only_the_newest_bars_has_not_stopped(self) -> None:
+        bars = _frame(
+            [
+                {"symbol": "A", "date": D0, "adj_close": 10.0},
+                {"symbol": "A", "date": D0 + timedelta(days=qm.HOLD_CAL - 1), "adj_close": 12.0},
+                {"symbol": "B", "date": D0 + timedelta(days=qm.HOLD_CAL), "adj_close": 1.0},
+            ]
+        )
+        signals = _frame([{"symbol": "A", "date": D0, "entry_date": D0, "entry_price": 10.0}])
+        assert cohorts.forward_returns(signals, bars).is_empty()
+
+
+class TestExitHelpers:
+    DATES = np.array([100, 101, 200, 100 + qm.HOLD_CAL + 1])
+
+    def test_exit_index_is_the_first_bar_after_the_hold(self) -> None:
+        assert qm.exit_index(self.DATES, 100, data_end=1000) == 3
+
+    def test_exit_index_needs_the_hold_to_be_over(self) -> None:
+        assert qm.exit_index(self.DATES[:3], 100, data_end=100 + qm.HOLD_CAL - 1) is None
+        assert qm.exit_index(self.DATES[:3], 100, data_end=100 + qm.HOLD_CAL) == 2
+
+    def test_exit_index_does_not_sell_a_stock_missing_only_the_newest_bars(self) -> None:
+        last = 100 + qm.HOLD_CAL - 1
+        dates = np.array([100, last])
+        assert qm.exit_index(dates, 100, data_end=last + qm.STOPPED_DAYS) is None
+        assert qm.exit_index(dates, 100, data_end=last + qm.STOPPED_DAYS + 1) == 1
+
+    def test_only_symbols_missing_more_than_a_few_days_are_stopped(self) -> None:
+        end = 500
+        sym_dates = {
+            "LIVE": np.array([1, end]),
+            "GAP": np.array([1, end - qm.STOPPED_DAYS]),
+            "GONE": np.array([1, end - qm.STOPPED_DAYS - 1]),
+        }
+        assert qm.last_days_of_stopped(sym_dates) == {"GONE": end - qm.STOPPED_DAYS - 1}
+
 
 class TestCohortTrades:
     def test_ranking_gate_window_end_and_returns(self) -> None:

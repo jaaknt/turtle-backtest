@@ -169,6 +169,7 @@ def get_signals(df: pl.DataFrame, bull_dates: set[date], allowed_syms: set[str],
 
 def run_trades(signals: pl.DataFrame, sym_dates: dict[str, np.ndarray], sym_closes: dict[str, np.ndarray]) -> list[dict]:
     records: list[dict] = []
+    data_end = qm.newest_bar(sym_dates)
     for row in signals.iter_rows(named=True):
         sym = row["symbol"]
         if sym not in sym_dates:
@@ -179,10 +180,8 @@ def run_trades(signals: pl.DataFrame, sym_dates: dict[str, np.ndarray], sym_clos
         idx_entry = int(np.searchsorted(dates, entry_int))
         if idx_entry >= len(dates) or dates[idx_entry] != entry_int:
             continue
-        if dates[-1] < entry_int + qm.HOLD_CAL:
-            continue
-        idx_exit = int(np.searchsorted(dates, entry_int + qm.HOLD_CAL))
-        if idx_exit >= len(dates):
+        idx_exit = qm.exit_index(dates, entry_int, data_end)
+        if idx_exit is None:
             continue
         entry_px = float(row["entry_price"])
         # Seed the drawdown window with the entry fill, so a gap down from the open counts.
@@ -356,7 +355,7 @@ def main() -> None:
         fh.write("## Configuration\n\n")
         fh.write("| Parameter | Value |\n|---|---|\n")
         fh.write(f"| Eval period | {EVAL_START} – {EVAL_END} |\n")
-        fh.write(f"| Hold | {qm.HOLD_CAL}d (calendar); entries without {qm.HOLD_CAL}d of forward data skipped |\n")
+        fh.write(f"| Hold | {qm.HOLD_TEXT}; entries whose hold isn't over by the end of the data skipped |\n")
         fh.write(f"| Baseline | {LABEL}: 50d-high breakout, close >20% above SMA50, next-day adjusted-open entry |\n")
         fh.write(
             "| Baseline fixed filters | roc_12m<100%, vol_surge<2.0x, RSI<70, ADR>=3.0%, "

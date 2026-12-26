@@ -7,9 +7,10 @@ replay rather than stopping at trade-level cohorts.
 The replay is deliberately the same one `scripts/qullamaggie-ranking-weights.py` performs:
 next trading day's adjusted open, position sized at a fixed fraction of portfolio value,
 same-day competitors funded best-scored first, skip when cash is short, fixed calendar-time
-exit, still-open positions marked to market at period end. That script keeps its own private
-copy of this code — it is a frozen record generator whose committed output must not move, so
-it is deliberately left alone rather than repointed here.
+exit, still-open positions marked to market at period end. Unlike it, the replay sells a stock that
+stops trading at its last close. That script keeps its own private copy of this code — it is a
+frozen record generator whose committed output must not move, so it is deliberately left alone
+rather than repointed here.
 
 Two properties matter for the lab and are easy to lose:
 
@@ -53,6 +54,7 @@ class Market:
             g = grp.sort("date")
             self.dates[str(sym)] = np.array([(d - _EPOCH).days for d in g["date"].to_list()], dtype=np.int64)
             self.closes[str(sym)] = g["adj_close"].cast(pl.Float64).to_numpy(allow_copy=True)
+        self.stopped = qm.last_days_of_stopped(self.dates)
 
     def price_on(self, symbol: str, dint: int) -> float:
         """Last adjusted close at or before `dint`.
@@ -94,7 +96,7 @@ def run_sim(
         score_key: Name of the score column deciding funding priority
         init_equity: Starting cash
         pos_fraction: Fraction of marked-to-market portfolio value per position
-        hold_cal: Calendar days a position is held before it is closed
+        hold_cal: Calendar days a position is held before it is closed, unless its symbol stops trading
         max_new_per_month: Cap on positions opened per calendar month, or None for no cap.
             The cap is causal — within a month signals are taken as they arrive, best-scored
             first on any given day, until it is hit. Selecting "the best N of the month" would
@@ -145,7 +147,8 @@ def run_sim(
             if cash + 1e-9 < target:
                 continue
             cash -= target
-            positions.append({"symbol": s["symbol"], "shares": target / s["entry_px"], "exit_int": dint + hold_cal})
+            exit_int = qm.exit_day(market.stopped, s["symbol"], dint, hold_cal)
+            positions.append({"symbol": s["symbol"], "shares": target / s["entry_px"], "exit_int": exit_int})
             entries.append(day)
             opened_this_month += 1
 

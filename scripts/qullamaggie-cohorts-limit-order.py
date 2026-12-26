@@ -19,7 +19,7 @@ Limit sweep: place a resting limit buy at signal_day_close * (1 - X%) for X% in 
              good for 30 calendar days from the signal day. It fills on the first trading day within
              that window whose low <= limit price (entry price = limit price); if no day in the
              window touches the limit, the order expires unfilled. Hold 366 calendar days from the
-             fill day (same qm.HOLD_CAL forward-data requirement as the backtest).
+             fill day (same exit rule as the backtest, qm.exit_index).
 
 Also reports monthly seasonality (Mean%/N by entry year x month) for the EOD baseline of each cohort.
 
@@ -54,7 +54,7 @@ SMA_THRESHS = [(0.20, "bk50d_s20_v2.0"), (0.16, "bk50d_s16_v2.0"), (0.12, "bk50d
 
 CONFIG_ROWS: list[tuple[str, str]] = [
     ("Period", f"{EVAL_START} – {EVAL_END}"),
-    ("Hold", f"{qm.HOLD_CAL}d (calendar)"),
+    ("Hold", qm.HOLD_TEXT),
     ("Cohorts", ", ".join(label for _t, label in SMA_THRESHS) + f" ({qm.HOLD_CAL}d)"),
     ("Cohort variable", "**entry convention — next-open vs EOD vs a resting limit order**"),
     ("Entry", "**three conventions reported side by side; see Baselines and Limit sweep below**"),
@@ -93,6 +93,7 @@ def run_trades_eod(
 ) -> list[dict]:
     """Buy at signal-day close (backtest-v4 baseline). Records entry year/month for the monthly breakdown."""
     records: list[dict] = []
+    data_end = qm.newest_bar(sym_dates)
     for row in signals.iter_rows(named=True):
         sym = row["symbol"]
         if sym not in sym_dates:
@@ -103,8 +104,8 @@ def run_trades_eod(
         idx_entry = int(np.searchsorted(dates, entry_int))
         if idx_entry >= len(dates) or dates[idx_entry] != entry_int:
             continue
-        idx_exit = int(np.searchsorted(dates, entry_int + qm.HOLD_CAL))
-        if idx_exit >= len(dates):
+        idx_exit = qm.exit_index(dates, entry_int, data_end)
+        if idx_exit is None or idx_exit == idx_entry:  # a signal on a stopped stock's last bar can't be held
             continue
         ret = float(closes[idx_exit] / closes[idx_entry] - 1.0)
         records.append({"year": row["date"].year, "month": row["date"].month, "ret": ret})
@@ -126,6 +127,7 @@ def run_trades_open(
     caller can report how many signals it dropped for want of a next bar.
     """
     records: list[dict] = []
+    data_end = qm.newest_bar(sym_dates)
     for row in entered.iter_rows(named=True):
         sym = row["symbol"]
         if sym not in sym_dates:
@@ -133,8 +135,8 @@ def run_trades_open(
         dates = sym_dates[sym]
         closes = sym_closes[sym]
         entry_int = (row["entry_date"] - _EPOCH).days
-        idx_exit = int(np.searchsorted(dates, entry_int + qm.HOLD_CAL))
-        if idx_exit >= len(dates):
+        idx_exit = qm.exit_index(dates, entry_int, data_end)
+        if idx_exit is None:
             continue
         ret = float(closes[idx_exit] / float(row["entry_price"]) - 1.0)
         records.append({"year": row["date"].year, "month": row["date"].month, "ret": ret})
@@ -154,6 +156,7 @@ def run_trades_limit(
     price. Returns (records, n_attempted, n_filled).
     """
     records: list[dict] = []
+    data_end = qm.newest_bar(sym_dates)
     n_attempted = 0
     n_filled = 0
     for row in signals.iter_rows(named=True):
@@ -187,8 +190,8 @@ def run_trades_limit(
         n_filled += 1
 
         fill_day_int = int(dates[fill_idx])
-        idx_exit = int(np.searchsorted(dates, fill_day_int + qm.HOLD_CAL))
-        if idx_exit >= len(dates):
+        idx_exit = qm.exit_index(dates, fill_day_int, data_end)
+        if idx_exit is None:
             continue
 
         ret = float(closes[idx_exit] / limit_price - 1.0)
@@ -257,8 +260,8 @@ def build_calendar_table(records: list[dict], label: str) -> str:
 def fill_pct_of(m: dict, n_signals: int) -> str:
     """Completed trades as a share of signals generated.
 
-    The two reference rows are not 100% fills: both drop entries lacking 366d of forward
-    data, and next-open additionally drops signals with no next bar. Reporting the real
+    The two reference rows are not 100% fills: both drop entries whose hold isn't
+    over by the end of the data, and next-open additionally drops signals with no next bar. Reporting the real
     share keeps their Mean%/Sortino gap readable as an entry-convention effect rather
     than an invisible difference in sample composition.
     """

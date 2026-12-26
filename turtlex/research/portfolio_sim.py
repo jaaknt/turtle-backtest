@@ -2,7 +2,8 @@
 
 Signals are bought at the next trading day's split/dividend-adjusted open (matching
 `SignalProcessor.calculate_entry_data`), each sized as a fraction of the portfolio's value
-marked to market, and closed at the first close on or after entry + `hold_cal` calendar days.
+marked to market, and closed at the first close on or after entry + `hold_cal` calendar days, or
+at the last close of a stock that stops trading before that.
 A signal that cannot be funded in full is skipped. Positions still open on the last day are
 marked to market, not force-closed. Fractional shares, no commission or slippage.
 
@@ -49,6 +50,7 @@ class SimMarket:
         sym_dates: Each symbol's bar dates as date-ints, ascending
         sym_closes: Each symbol's adjusted closes, aligned with `sym_dates`
         sym_opens: Each symbol's adjusted opens, aligned with `sym_dates`
+        stopped: Last bar date-int of each symbol that stopped trading (`qm.last_days_of_stopped`)
     """
 
     cal: list[date]
@@ -57,6 +59,7 @@ class SimMarket:
     sym_dates: dict[str, np.ndarray]
     sym_closes: dict[str, np.ndarray]
     sym_opens: dict[str, np.ndarray]
+    stopped: dict[str, int]
 
     @classmethod
     def from_bars(cls, bars: pl.DataFrame, cal: list[date]) -> SimMarket:
@@ -79,7 +82,7 @@ class SimMarket:
             sym_closes[name] = g["adj_close"].cast(pl.Float64).to_numpy(allow_copy=True)
             sym_opens[name] = g["adj_open"].cast(pl.Float64).to_numpy(allow_copy=True)
         cal_int = [to_dint(d) for d in cal]
-        return cls(cal, cal_int, frozenset(cal_int), sym_dates, sym_closes, sym_opens)
+        return cls(cal, cal_int, frozenset(cal_int), sym_dates, sym_closes, sym_opens, qm.last_days_of_stopped(sym_dates))
 
     def price_on(self, sym: str, dint: int) -> float | None:
         """The symbol's adjusted close on or before `dint`, or None if it has no bar yet.
@@ -179,7 +182,7 @@ class SimParams:
     Attributes:
         pos_fraction: Fraction of the marked-to-market portfolio value per position
         init_equity: Starting cash
-        hold_cal: Calendar days a position is held before it is closed
+        hold_cal: Calendar days a position is held before it is closed, unless its symbol stops trading
         rank_funding: Fund same-day signals best-ranked first (stable, so ties keep arrival
             order) rather than in arrival order. Entries arrive in bursts and cash runs out
             mid-burst, so this ordering decides which trades exist at all.
@@ -226,7 +229,7 @@ class _Book:
         return sum(p.shares * (self.market.price_on(p.sym, dint) or 0.0) for p in self.positions)
 
     def close_due(self, dint: int) -> None:
-        """Close every position whose time cap has come, at today's close.
+        """Close every position whose time cap or symbol's last trading day has come, at today's close.
 
         Proceeds are added to cash one position at a time, in order, so the float sums do not
         depend on how many positions close together.
@@ -265,9 +268,8 @@ class _Book:
                 continue
             self.cash -= target
             entry_px = s["entry_px"]  # next trading day's adjusted open, resolved once in resolve_signals
-            self.positions.append(
-                _Position(s["symbol"], target / entry_px, entry_px, day, s["date"], dint + self.params.hold_cal, s["ranking"])
-            )
+            exit_int = qm.exit_day(self.market.stopped, s["symbol"], dint, self.params.hold_cal)
+            self.positions.append(_Position(s["symbol"], target / entry_px, entry_px, day, s["date"], exit_int, s["ranking"]))
             self.entries.append(day)
 
     def close_day(self, dint: int) -> None:

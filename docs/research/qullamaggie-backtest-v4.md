@@ -22,6 +22,9 @@ Using the `turtle.daily_bars`, `turtle.company` and `turtle.ticker` PostgreSQL t
   The forward load is capped at the later of what the last entry could need — so a 2010-2015 run
   pulls ~7 years of bars, not ~18 — and entries whose exit would fall past 2026-06-30 are skipped.
   For the 2021-2025 baseline that means entries through roughly 2025-06 complete; later ones do not.
+- A stock that stops trading during the hold, for example after a takeover, is sold at its last close.
+  Such a trade counts only if its 366 days are over by the end of the data, like any other, and the
+  metrics annualize it as a full hold: its proceeds are treated as idle until day 366.
 - Exclude tickers with fewer than 300 trading days of history
 - Exclude tickers in sectors: Communication Services, Real Estate (`turtle.company` where `company.sector not in ('Communication Services', 'Real Estate')` and `company.ticker_code = ticker.code`)
 

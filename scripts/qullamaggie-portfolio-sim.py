@@ -22,7 +22,8 @@ Rules:
     SignalProcessor.calculate_entry_data), sizing = {3%,4%,5%} of current portfolio
     value (cash + open positions marked to market).
   - If available cash < the target, skip the trade (no liquidity).
-  - Exit at the close of the first trading day >= entry + qm.HOLD_CAL calendar days
+  - Exit at the close of the first trading day >= entry + qm.HOLD_CAL calendar days, or at the
+    last close of a stock that stops trading before that
     (open positions at period end are marked to market, not force-closed). Other exits are
     measured by scripts/qullamaggie-exit-sweep.py.
   - Fractional shares, no commission/slippage.
@@ -115,7 +116,7 @@ def config_rows(window: Window) -> list[tuple[str, str]]:
     # rather than being repeated here. Same `| Parameter | Value |` shape as the cohort studies.
     return [
         ("Period", f"{window.start} – {window.end}"),
-        ("Hold", f"{qm.HOLD_CAL}d (calendar)"),
+        ("Hold", qm.HOLD_TEXT),
         ("Algorithms", ", ".join(f"bk50d_{n}_v2.0 (%abv_SMA50>{t * 100:.0f}%)" for n, t in CONFIGS)),
         ("Entry", "next trading day's split/dividend-adjusted open"),
         ("Initial equity", f"${INIT_EQUITY:,.0f}"),
