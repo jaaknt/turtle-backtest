@@ -116,6 +116,10 @@ cohorts) can still count such a company twice. A ticker that trades again as ano
 of the group. The `active` group is not changed. A failed search doesn't fail the
 download; `check-data` reports it as a problem.
 
+A full `--status inactive` history download adds delisted stocks to the same group if at least half of their
+last 52 weekly closes equal those of a listed stock, or of a delisted one that traded longer. This search
+covers the whole history and stocks of any size, but leaves stocks still in the $1.5B+ universe to the nightly search.
+
 ```sql
 SELECT ticker_code, created_at FROM turtle.ticker_group WHERE code = 'renamed' ORDER BY created_at DESC;
 ```

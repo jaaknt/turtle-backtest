@@ -8,7 +8,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from turtlex.service import renamed_ticker_service
-from turtlex.service.renamed_ticker_service import MIN_BARS, RenamedTickerService, find_renamed
+from turtlex.service.renamed_ticker_service import MIN_BARS, RenamedTickerService, find_delisted_duplicates, find_renamed
 
 START = date(2026, 1, 1)
 RENAMED_ON = 60
@@ -95,3 +95,54 @@ def test_update_keeps_a_member_that_only_gets_another_securitys_bars(mocker: Moc
     bogus = _series("OLD.US", RENAMED_ON, 100, 0.17)
     _, update_members = _update(mocker, {"OLD.US"}, pl.concat([OLD, bogus, NEW]))
     update_members.assert_called_once_with("renamed", add=set(), remove=set())
+
+
+def _match(symbol: str, other: str, same: int, last: int = 0, other_last: int | None = None, weeks: int = 52) -> dict[str, Any]:
+    """One row of get_delisted_matches_pl; `other` is a listed ticker unless `other_last` is given."""
+    return {
+        "symbol": symbol,
+        "weeks": weeks,
+        "last": START + timedelta(days=last),
+        "other": other,
+        "other_listed": other_last is None,
+        "other_last": None if other_last is None else START + timedelta(days=other_last),
+        "same": same,
+    }
+
+
+@pytest.mark.parametrize(
+    ("matches", "duplicates"),
+    [
+        pytest.param([_match("COG", "CTRA", 52)], {"COG": "CTRA"}, id="lives on under a listed ticker"),
+        pytest.param([_match("COG", "CTRA", 26)], {"COG": "CTRA"}, id="exactly half the closes"),
+        pytest.param([_match("COG", "CTRA", 25)], {}, id="fewer than half"),
+        pytest.param([_match("COG", "CTRA", 7, weeks=7)], {}, id="too few weeks"),
+        pytest.param(
+            [_match("SIVB", "SIVBQ", 50, last=0, other_last=70), _match("SIVBQ", "SIVB", 30, last=70, other_last=0)],
+            {"SIVB": "SIVBQ"},
+            id="of two delisted ones the longer traded stays",
+        ),
+        pytest.param(
+            [_match("AAA", "BBB", 52, other_last=0), _match("BBB", "AAA", 52, other_last=0)], {"AAA": "BBB"}, id="one of two equals stays"
+        ),
+        pytest.param(
+            [_match("OLD", "MID", 52, other_last=70), _match("OLD", "NEW", 40)], {"OLD": "NEW"}, id="a listed ticker is preferred"
+        ),
+    ],
+)
+def test_delisted_duplicates(matches: list[dict[str, Any]], duplicates: dict[str, str]) -> None:
+    assert find_delisted_duplicates(pl.DataFrame(matches, schema_overrides={"other_last": pl.Date()})) == duplicates
+
+
+def test_delisted_update_leaves_members_and_todays_universe_alone(mocker: MockerFixture) -> None:
+    bars = mocker.patch.object(renamed_ticker_service, "DailyBarsQueryRepository").return_value
+    bars.get_delisted_matches_pl.return_value = pl.DataFrame(
+        [_match("COG", "CTRA", 52), _match("BK", "BNY", 52), _match("FDP", "DMC", 52)], schema_overrides={"other_last": pl.Date()}
+    )
+    tickers = mocker.patch.object(renamed_ticker_service, "TickerQueryRepository").return_value
+    tickers.get_group_ticker_codes.return_value = {"BK"}
+    tickers.get_qullamaggie_qualified_symbols.return_value = ["FDP"]
+    groups = mocker.patch.object(renamed_ticker_service, "TickerGroupRepository").return_value
+
+    assert RenamedTickerService(mocker.MagicMock()).update_delisted() == {"COG": "CTRA"}
+    groups.update_members.assert_called_once_with("renamed", add={"COG"}, remove=set())

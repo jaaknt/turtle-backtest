@@ -251,3 +251,15 @@ def test_get_qualified_universe_bars_pl_leaves_renamed_tickers_out_unless_asked(
 
     filtered = "turtle.ticker.code NOT IN (SELECT turtle.ticker_group.ticker_code" in str(read_database.call_args.kwargs["query"])
     assert filtered is not include_renamed
+
+
+# --- get_delisted_matches_pl ---
+
+
+def test_get_delisted_matches_pl_keeps_its_columns_without_rows(mock_engine: MagicMock) -> None:
+    conn = mock_engine.connect.return_value.__enter__.return_value
+    conn.execute.return_value = []
+    result = _make_repo(mock_engine).get_delisted_matches_pl(52)
+
+    assert result.columns == ["symbol", "weeks", "last", "other", "other_listed", "other_last", "same"]
+    assert conn.execute.call_args.args[1] == {"weeks": 52}

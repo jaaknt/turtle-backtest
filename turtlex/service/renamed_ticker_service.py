@@ -28,6 +28,9 @@ MIN_SAME_CLOSES = 0.5
 # Calendar days the new ticker must have traded on after the old one's last bar, so that a few
 # missing bars don't make a live ticker look stopped
 STOPPED_DAYS = 7
+# A delisted stock's newest weekly closes, about a year, compared with all other stocks
+COMPARED_WEEKS = 52
+MIN_WEEKS = 8
 
 
 def _same_history(traded: pl.DataFrame, symbols: list[str]) -> pl.DataFrame:
@@ -77,6 +80,22 @@ def find_renamed(bars: pl.DataFrame) -> dict[str, str]:
     return dict(pairs.select("symbol", "new").iter_rows())
 
 
+def find_delisted_duplicates(matches: pl.DataFrame) -> dict[str, str]:
+    """Return the delisted stocks whose history another ticker repeats, delisted -> other.
+
+    A listed ticker always stays, and of two delisted ones the one that traded longer: a company can
+    be renamed, or lose its listing, more than once.
+
+    Args:
+        matches: Frame from `DailyBarsQueryRepository.get_delisted_matches_pl`
+    """
+    longer = (pl.col("other_last") > pl.col("last")) | ((pl.col("other_last") == pl.col("last")) & (pl.col("other") > pl.col("symbol")))
+    duplicates = matches.filter(
+        pl.col("weeks") >= MIN_WEEKS, pl.col("same") >= pl.col("weeks") * MIN_SAME_CLOSES, pl.col("other_listed") | longer
+    ).sort("symbol", "other_listed", "same", "other")
+    return dict(duplicates.select("symbol", "other").iter_rows())
+
+
 class RenamedTickerService:
     """Keeps the "renamed" ticker group, whose members the $1.5B+ universe leaves out."""
 
@@ -118,4 +137,23 @@ class RenamedTickerService:
             logger.info(f"{old} was renamed to {new}, leaving {old} out of the universe")
         for ticker in sorted(trading_again):
             logger.info(f"{ticker} trades again, back in the universe")
+        return added
+
+    def update_delisted(self) -> dict[str, str]:
+        """Add the delisted stocks whose history another ticker repeats to the group.
+
+        `update` can't find them: it reads only the last two years of the $1.5B+ universe. Nor does
+        it remove them, because a delisted stock gets no new bars. Recently delisted stocks still in
+        that universe are left to `update`, which makes sure that the ticker that stays is in it too.
+
+        Returns:
+            dict[str, str]: The tickers added, delisted -> the one that stays
+        """
+        skipped = self._tickers.get_group_ticker_codes(RENAMED_GROUP) | set(self._tickers.get_qullamaggie_qualified_symbols())
+        duplicates = find_delisted_duplicates(self._bars.get_delisted_matches_pl(COMPARED_WEEKS))
+        added = {old: other for old, other in duplicates.items() if old not in skipped}
+        self._groups.update_members(RENAMED_GROUP, add=set(added), remove=set())
+        for old, other in added.items():
+            logger.debug(f"{old} repeats the history of {other}, leaving {old} out of the universe")
+        logger.info(f"{len(added)} delisted stocks repeat another ticker's history, left out of the universe")
         return added

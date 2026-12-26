@@ -56,6 +56,7 @@ def test_renamed_tickers_are_searched_after_a_full_history_download(mocker: Mock
 
     assert download_eodhd_data.main() == 0
     assert renamed.return_value.update.called is searched
+    assert renamed.return_value.update_delisted.called is ("inactive" in arguments)
 
 
 def test_a_failed_renamed_ticker_search_is_recorded_but_does_not_fail_the_download(mocker: MockerFixture) -> None:

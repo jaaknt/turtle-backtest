@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any
 
 import polars as pl
-from sqlalchemy import Engine, Select, and_, select
+from sqlalchemy import Engine, Select, and_, select, text
 
 from turtlex.common.enums import TimeFrameUnit
 from turtlex.repository.tables import (
@@ -167,3 +167,56 @@ class DailyBarsQueryRepository:
         if not batches:
             return pl.DataFrame(schema=UNIVERSE_BARS_SCHEMA)
         return pl.concat(batches, rechunk=True)
+
+    def get_delisted_matches_pl(self, weeks: int) -> pl.DataFrame:
+        """Return which tickers share weekly closes with each delisted common stock.
+
+        Compares the raw closes of each delisted stock's newest Wednesdays with those of every other
+        common stock on the same dates. The database does the comparison, because the bars of all
+        stocks don't fit into the memory of a small machine.
+
+        Args:
+            weeks: Number of a delisted stock's newest weekly closes to compare
+
+        Returns:
+            Columns: symbol, weeks (closes compared), last (its newest), other, other_listed,
+            other_last (the newest weekly close of a delisted `other`, else null) and same (number
+            of equal closes).
+        """
+        stmt = text("""
+            with weekly as (
+                select b.symbol, b.date, b.close, row_number() over (partition by b.symbol order by b.date desc) as age
+                  from turtle.daily_bars b
+                       inner join turtle.ticker t on t.code = b.symbol
+                 where t.status = 'inactive' and t.type = 'Common Stock'
+                   and extract(isodow from b.date) = 3 and b.volume > 0
+            ), recent as materialized (
+                select symbol, date, close from weekly where age <= :weeks
+            ), stocks as materialized (
+                select symbol, count(*) as weeks, max(date) as last from recent group by symbol
+            ), pairs as (
+                select r.symbol, b.symbol as other, count(*) as same
+                  from recent r
+                       inner join turtle.daily_bars b on b.date = r.date and b.close = r.close and b.symbol <> r.symbol
+                 where b.volume > 0
+                 group by r.symbol, b.symbol
+            )
+            select p.symbol, s.weeks, s.last, p.other, t.status = 'active' as other_listed, o.last as other_last, p.same
+              from pairs p
+                   inner join stocks s on s.symbol = p.symbol
+                   inner join turtle.ticker t on t.code = p.other and t.type = 'Common Stock'
+                   left join stocks o on o.symbol = p.other
+             where p.same * 10 >= s.weeks
+             order by p.symbol, p.other
+        """)
+        schema = {
+            "symbol": pl.String(),
+            "weeks": pl.Int64(),
+            "last": pl.Date(),
+            "other": pl.String(),
+            "other_listed": pl.Boolean(),
+            "other_last": pl.Date(),
+            "same": pl.Int64(),
+        }
+        with self._engine.connect() as conn:
+            return pl.DataFrame([tuple(row) for row in conn.execute(stmt, {"weeks": weeks})], schema=schema, orient="row")

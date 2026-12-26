@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 _NOT_A_SHARE_CODE = re.compile(
     r"""(?: [A-Z]{4}[WUR]
           | [A-Z]TEST (?:-.*)?
+          | Z[A-Z]ZZ[A-Z]*  # Nasdaq's test symbols, such as ZAZZT
           | .*-(?:WS|WT[A-Z]?|WD|WI|W|UN|U|RW|RI|RT|R|CL|V|P[A-Z]?) (?:-[A-Z]+)?
         ) (?:_old\d*)?""",
     re.VERBOSE,

@@ -109,10 +109,15 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 
 ### A2. Clean up
 
-- **Duplicates:** extend the renamed-ticker search to the whole history of the delisted stocks. The
-  nightly rule can't find them: it needs a $1.5B market cap on both sides and looks back two years.
-- **Broken histories:** leave out stocks with impossible price jumps. Set the rule on the downloaded
-  data, so that real collapses and reverse splits pass.
+- **Duplicates:** the delisted download ends with a search for stocks whose history another ticker
+  repeats, and adds them to the `renamed` group: at least half of the last 52 weekly closes equal those
+  of a listed stock, or of a delisted one that traded longer. The nightly rule can't find them: it
+  needs a $1.5B market cap on both sides and looks back two years. In a local trial, duplicates made up
+  202 of the 796 delisted s12 trades.
+- **Broken histories:** no automatic rule. Only 4 of the other 594 trades had a day on which the price
+  rose fivefold within the trade or the year before it, and at least two of those are real collapses
+  (`NOVA`, `FTCHF`), so leaving them out would bring survivorship bias back. The A4 study lists such
+  trades instead.
 
 ### A3. Exit when a stock stops trading
 

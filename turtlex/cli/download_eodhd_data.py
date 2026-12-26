@@ -189,7 +189,9 @@ def main() -> int:
             # Also after a failure: what was rescaled until then is already committed
             if args.data == "history":
                 recorder.add_parameters("history", asdict(history))
-        if args.data == "history" and args.ticker_limit is None and not delisted:
+        if args.data == "history" and args.ticker_limit is None and delisted:
+            RenamedTickerService(settings.engine).update_delisted()
+        elif args.data == "history" and args.ticker_limit is None:
             # The prices are already stored: a failed search must not fail the run, which would also
             # keep the nightly signal scan from starting. The group stays as it was; check-data reports it
             try:

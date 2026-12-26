@@ -118,13 +118,28 @@ async def test_delisted_without_bars_leaves_out_other_securities(session: AsyncM
     assert "NOT (EXISTS" in sql
 
 
-@pytest.mark.parametrize("code", ["TWTR", "P_old", "AAC_old3", "RDS-A", "JW-B", "UNT", "GOOGL", "SNOW", "BLUR"])
+@pytest.mark.parametrize("code", ["TWTR", "P_old", "AAC_old3", "RDS-A", "JW-B", "UNT", "GOOGL", "SNOW", "BLUR", "ZVO", "ZZZOD"])
 def test_is_share_keeps_shares(code: str) -> None:
     assert is_share(code, "Unit Corporation")
 
 
 @pytest.mark.parametrize(
-    "code", ["AEVA-WS", "BAC-WS-A", "AAC-UN", "GCMGW", "TDACU_old", "CNACR", "CELG-R_old", "ARMK-WI", "CFC-P-B", "NTEST-V", "ZTEST"]
+    "code",
+    [
+        "AEVA-WS",
+        "BAC-WS-A",
+        "AAC-UN",
+        "GCMGW",
+        "TDACU_old",
+        "CNACR",
+        "CELG-R_old",
+        "ARMK-WI",
+        "CFC-P-B",
+        "NTEST-V",
+        "ZTEST",
+        "ZAZZT",
+        "ZVZZCNX",
+    ],
 )
 def test_is_share_rejects_other_securities_by_code(code: str) -> None:
     assert not is_share(code, "Some Company Inc")

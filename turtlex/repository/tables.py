@@ -81,7 +81,8 @@ ticker_group_table = Table(
     schema="turtle",
 )
 
-# Old tickers of renamed companies, whose history the new ticker has too. Kept up to date by
+# Old tickers of renamed companies, whose history the new ticker has too, and delisted stocks whose
+# history another ticker repeats. Kept up to date by
 # RenamedTickerService; the qualified-universe queries leave them out.
 RENAMED_GROUP = "renamed"
 RENAMED_TICKERS = select(ticker_group_table.c.ticker_code).where(ticker_group_table.c.code == RENAMED_GROUP)
