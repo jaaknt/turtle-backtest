@@ -57,6 +57,7 @@ from an older run is not comparable with a `>= 44` one.
 | [Exit strategy analyze](#exit-strategy-analyze) | `scripts/qullamaggie-exit-sweep.py` | `result-qullamaggie-exit-sweep.md` |
 | [Delisted stocks](#delisted-stocks) | `scripts/qullamaggie-delisted.py` | `result-qullamaggie-delisted.md` |
 | [Entry rules with delisted stocks](#entry-rules-with-delisted-stocks) | `scripts/qullamaggie-rules-delisted.py` | `result-qullamaggie-rules-delisted.md` |
+| [Ranking with delisted stocks](#ranking-with-delisted-stocks) | `scripts/qullamaggie-ranking-delisted.py` | `result-qullamaggie-ranking-delisted.md` |
 | [Signals: s12 with cohorts](#signals-s12-with-cohorts) | `scripts/qullamaggie-signals-v4.py` | screen |
 | [Trades: s12 open-trade performance](#trades-s12-open-trade-performance) | `scripts/qullamaggie-trades-v4.py` | `result-qullamaggie-trades-v4.md` |
 | [Maintenance: lint & tests](#maintenance-lint--tests) | — | — |
@@ -878,6 +879,16 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 - **Run:** needs the local copy of the bars from [Delisted stocks](#delisted-stocks); takes about four minutes
 - **Script:** `scripts/qullamaggie-rules-delisted.py`
 - **Results:** `docs/research/result-qullamaggie-rules-delisted.md`
+
+### Ranking with delisted stocks
+
+**Goal:** Check on the same stocks whether a higher `QullamaggieRanking` score means a better trade, and whether `MIN_RANKING = 44` is a sensible limit.
+
+- **Method:** take the signals at 12% and 20% above the 50-day average without the limit. Compare signals of the same month, so that a score which is only high in good months gets no credit; then other limits, and other scores that keep the same number of trades
+- **2020:** most signals of 2016-2020 come from that year, so the main tables are repeated without it
+- **Run:** needs the local copy of the bars from [Delisted stocks](#delisted-stocks); takes about half a minute
+- **Script:** `scripts/qullamaggie-ranking-delisted.py`
+- **Results:** `docs/research/result-qullamaggie-ranking-delisted.md`
 
 ## Live signal generation
 
