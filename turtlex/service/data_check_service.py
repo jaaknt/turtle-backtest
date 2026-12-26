@@ -205,7 +205,8 @@ class DataCheckService:
         downloads = [
             run
             for run in self._job_runs.get_finished_runs("download-eodhd-data", previous[-1].start_at if previous else midnight)
-            if run.parameters["cli"]["data"] == "history"
+            # Runs from before --status existed don't record it
+            if run.parameters["cli"]["data"] == "history" and run.parameters["cli"].get("status") != "inactive"
         ]
         # A run for a few tickers or an old period doesn't replace the nightly one
         nightly = [

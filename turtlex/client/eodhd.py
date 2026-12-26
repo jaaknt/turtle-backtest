@@ -5,17 +5,34 @@ import httpx
 from httpx import URL, AsyncClient
 from pydantic import ValidationError
 from tenacity import (
+    RetryCallState,
     before_sleep_log,
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
-    wait_fixed,
 )
 
 from turtlex.config.model import AppConfig
 from turtlex.schema import Company, DailyBar, Exchange, Ticker
 
 logger = logging.getLogger(__name__)
+
+# EODHD answers 429 to more than 1000 requests a minute. Two waits outlast that minute; a 429
+# that remains after them means the daily quota is used up
+RATE_LIMIT_WAIT_SECONDS = 31.0
+RETRY_WAIT_SECONDS = 2.0
+
+
+def _is_rate_limited(error: BaseException | None) -> bool:
+    return isinstance(error, httpx.HTTPStatusError) and error.response.status_code == httpx.codes.TOO_MANY_REQUESTS
+
+
+def _is_retryable(error: BaseException) -> bool:
+    return isinstance(error, httpx.RequestError) or _is_rate_limited(error)
+
+
+def _retry_wait(state: RetryCallState) -> float:
+    return RATE_LIMIT_WAIT_SECONDS if state.outcome and _is_rate_limited(state.outcome.exception()) else RETRY_WAIT_SECONDS
 
 
 class EodhdApiClient:
@@ -31,9 +48,9 @@ class EodhdApiClient:
         self._client = AsyncClient(base_url=self.BASE_URL, timeout=30.0)
 
     @retry(
-        retry=retry_if_exception_type(httpx.RequestError),
+        retry=retry_if_exception(_is_retryable),
         stop=stop_after_attempt(3),
-        wait=wait_fixed(2),
+        wait=_retry_wait,
         before_sleep=before_sleep_log(logger, logging.DEBUG),
         reraise=True,
     )
@@ -51,7 +68,11 @@ class EodhdApiClient:
         logger.debug(f"Fetching data from EODHD: {URL(path, params=safe_params)}")
 
         response = await self._client.get(url)
-        response.raise_for_status()  # Raise an exception for 4xx/5xx responses
+        try:
+            response.raise_for_status()  # Raise an exception for 4xx/5xx responses
+        except httpx.HTTPStatusError as e:
+            # The message holds the full URL and callers log it, so take the API key out
+            raise httpx.HTTPStatusError(str(e).replace(self.api_key, "***"), request=e.request, response=e.response) from None
         return response.json()
 
     async def get_exchanges(self) -> list[Exchange]:
@@ -63,14 +84,18 @@ class EodhdApiClient:
             return [Exchange(**data) for data in response_data]
         raise TypeError("Unexpected response format from EODHD API for exchanges")
 
-    async def get_tickers_for_exchange(self, ticker_code: str) -> list[Ticker]:
+    async def get_tickers_for_exchange(self, ticker_code: str, *, delisted: bool = False) -> list[Ticker]:
         """
         Fetches the list of all available tickers for a given exchange.
 
         Records that fail schema validation (e.g. a null Name) are logged and
         skipped so one malformed upstream record does not fail the whole download.
+
+        Args:
+            ticker_code: EODHD exchange code (e.g., "US")
+            delisted: Fetch the delisted tickers instead of the listed ones
         """
-        response_data = await self._get(f"exchange-symbol-list/{ticker_code}")
+        response_data = await self._get(f"exchange-symbol-list/{ticker_code}", params={"delisted": "1"} if delisted else None)
         if not isinstance(response_data, list):
             raise TypeError("Unexpected response format from EODHD API for tickers")
         tickers: list[Ticker] = []

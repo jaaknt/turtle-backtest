@@ -1,5 +1,6 @@
 """Tests for what the download-eodhd-data CLI does around a history download."""
 
+from datetime import date
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -42,7 +43,12 @@ def test_history_summary_is_recorded_even_if_the_download_fails(mocker: MockerFi
 
 @pytest.mark.parametrize(
     ("arguments", "searched"),
-    [(["--data", "history"], True), (["--data", "history", "--ticker-limit", "10"], False), (["--data", "company"], False)],
+    [
+        (["--data", "history"], True),
+        (["--data", "history", "--ticker-limit", "10"], False),
+        (["--data", "company"], False),
+        (["--data", "history", "--status", "inactive"], False),
+    ],
 )
 def test_renamed_tickers_are_searched_after_a_full_history_download(mocker: MockerFixture, arguments: list[str], searched: bool) -> None:
     _patch_cli(mocker, *arguments)
@@ -60,3 +66,21 @@ def test_a_failed_renamed_ticker_search_is_recorded_but_does_not_fail_the_downlo
     recorded = repository.finish_run.call_args.kwargs
     assert recorded["status"] == "success"
     assert recorded["parameters"]["renamed"] == {"error": "boom"}
+
+
+def test_delisted_history_starts_in_2008_by_default(mocker: MockerFixture) -> None:
+    repository = _patch_cli(mocker, "--data", "history", "--status", "inactive")
+    service = mocker.patch.object(download_eodhd_data, "EodhdService", return_value=AsyncMock()).return_value
+
+    assert download_eodhd_data.main() == 0
+    service.download_historical_data.assert_not_awaited()
+    kwargs = service.download_delisted_history.await_args.kwargs
+    assert (kwargs["start_date"], kwargs["end_date"]) == ("2008-01-01", date.today().isoformat())
+    assert repository.finish_run.call_args.kwargs["status"] == "success"
+
+
+@pytest.mark.parametrize("arguments", [["--data", "company"], ["--data", "history", "--start-date", "2015-01-01"]])
+def test_unsuitable_options_are_refused_for_delisted_stocks(mocker: MockerFixture, arguments: list[str]) -> None:
+    _patch_cli(mocker, *arguments, "--status", "inactive")
+    with pytest.raises(SystemExit):
+        download_eodhd_data.main()

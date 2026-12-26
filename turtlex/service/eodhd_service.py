@@ -4,9 +4,11 @@ import math
 from datetime import date, datetime, timedelta
 from itertools import takewhile
 from statistics import median
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import httpx
+import polars as pl
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from turtlex.client.eodhd import EodhdApiClient
@@ -14,6 +16,7 @@ from turtlex.config.settings import Settings
 from turtlex.model import HistoryDownload
 from turtlex.repository.ingest import CompanyRepository, DailyBarsRepository, ExchangeRepository, TickerRepository
 from turtlex.repository.ingest.daily_bars import StoredBar
+from turtlex.repository.tables import TickerStatus
 from turtlex.schema import Company, DailyBar
 
 logger = logging.getLogger(__name__)
@@ -37,6 +40,11 @@ MIN_DIFFERENT_CLOSES = 5
 MAX_CLOSE_FACTOR = 3.0
 # After a gap, download this far back past the last stored bar to have bars to compare
 GAP_OVERLAP_DAYS = 30
+# Delisted stocks that never traded this many dollars a day, as a 50-day median, are not stored.
+# Far below the $15M a day that stands in for a $1.5B market cap, so studies can test lower limits
+MIN_DELISTED_TRADED_VALUE = 5_000_000
+TRADED_VALUE_DAYS = 50
+QUOTA_STATUS_CODES = {httpx.codes.PAYMENT_REQUIRED, httpx.codes.TOO_MANY_REQUESTS}
 
 
 class Rescaling(NamedTuple):
@@ -123,6 +131,31 @@ def find_rescaling(bars: list[DailyBar], stored: dict[date, StoredBar]) -> Resca
     return Rescaling(last_date, factor, close_factor, volume_factor)
 
 
+def _raise_if_quota_used_up(results: list[Any]) -> None:
+    """Stop a download whose remaining requests would all fail too, each after the client's long waits."""
+    for result in results:
+        if isinstance(result, httpx.HTTPStatusError) and result.response.status_code in QUOTA_STATUS_CODES:
+            raise RuntimeError("EODHD's request quota is used up; run the same command again after it resets") from result
+
+
+def peak_traded_value(bars: list[DailyBar]) -> float:
+    """
+    Return the highest 50-day median of a ticker's daily traded value.
+
+    EODHD adjusts volume for splits but not close, so only the adjusted close matches it. That one is
+    also adjusted for dividends, which understates the older bars of a high-dividend stock somewhat.
+
+    Args:
+        bars: Bars of one ticker, oldest first
+
+    Returns:
+        Dollars a day, or 0.0 for a ticker with fewer than 50 bars
+    """
+    traded = pl.Series([bar.adjusted_close * bar.volume for bar in bars], dtype=pl.Float64)
+    peak = traded.rolling_median(TRADED_VALUE_DAYS).max()
+    return peak if isinstance(peak, float) else 0.0
+
+
 class EodhdService:
     """
     Service for downloading and storing EODHD data into the PostgreSQL database.
@@ -152,20 +185,21 @@ class EodhdService:
             logger.error(f"Error downloading or storing exchanges: {e}", exc_info=True)
             raise
 
-    async def download_us_tickers(self, batch_size: int = 1000) -> None:
+    async def download_us_tickers(self, batch_size: int = 1000, status: TickerStatus = "active") -> None:
         """
         Downloads ticker data for the 'US' exchange from EODHD and stores it in the database.
 
         Args:
             batch_size: Number of rows to insert per batch (default: 1000)
+            status: "inactive" for the delisted tickers instead of the listed ones
         """
         logger.info("Starting EODHD US ticker data download...")
         try:
-            tickers = await self.api_client.get_tickers_for_exchange("US")
-            logger.info(f"Fetched {len(tickers)} tickers from EODHD for US exchange.")
+            tickers = await self.api_client.get_tickers_for_exchange("US", delisted=status == "inactive")
+            logger.info(f"Fetched {len(tickers)} {status} tickers from EODHD for US exchange.")
             async with self.AsyncSessionLocal() as session:
                 repo = TickerRepository(session)
-                total = await repo.upsert(tickers, batch_size=batch_size)
+                total = await repo.upsert(tickers, batch_size=batch_size, status=status)
             logger.info(f"Successfully stored/updated {total} US tickers in the database.")
         except Exception as e:
             logger.error(f"Error downloading or storing US tickers: {e}", exc_info=True)
@@ -250,6 +284,7 @@ class EodhdService:
                         f"collected {len(batch_price_records)} records. "
                         f"Total: {total_stocks_processed} stocks, {total_records_inserted} records inserted."
                     )
+                    _raise_if_quota_used_up(batch_results)
 
                     if i + API_BATCH_SIZE < len(us_stocks):
                         await asyncio.sleep(BATCH_DELAY_SECONDS)
@@ -265,6 +300,62 @@ class EodhdService:
         except Exception as e:
             logger.error(f"Error downloading or storing historical data: {e}", exc_info=True)
             raise
+
+    async def download_delisted_history(
+        self, summary: HistoryDownload, start_date: str, end_date: str, ticker_limit: int | None = None
+    ) -> None:
+        """
+        Downloads the price history of delisted US stocks that have no stored bars yet.
+
+        Each history is stored in one transaction, so an interrupted run can simply be started
+        again. Stocks that never traded MIN_DELISTED_TRADED_VALUE a day are not stored.
+
+        Args:
+            summary: Filled in while downloading
+            start_date: First bar date to download (YYYY-MM-DD)
+            end_date: Last bar date to download (YYYY-MM-DD)
+            ticker_limit: Optional limit on number of tickers to process
+
+        Raises:
+            RuntimeError: If EODHD's request quota is used up
+        """
+        before = date.fromisoformat(end_date) + timedelta(days=1)
+        async with self.AsyncSessionLocal() as session:
+            tickers = (await TickerRepository(session).fetch_delisted_without_bars())[:ticker_limit]
+            bars_repo = DailyBarsRepository(session)
+            summary.tickers = len(tickers)
+            logger.info(f"Downloading {len(tickers)} delisted US stocks from {start_date} to {end_date}")
+
+            for i in range(0, len(tickers), API_BATCH_SIZE):
+                batch = tickers[i : i + API_BATCH_SIZE]
+                results = await asyncio.gather(
+                    *(self.api_client.get_eod_historical_data(ticker, start_date, end_date) for ticker in batch), return_exceptions=True
+                )
+                for ticker, result in zip(batch, results, strict=True):
+                    error = result if isinstance(result, BaseException) else None
+                    if isinstance(result, list) and not result:
+                        summary.empty.append(ticker)
+                    elif isinstance(result, list) and peak_traded_value(result) < MIN_DELISTED_TRADED_VALUE:
+                        summary.too_small += 1
+                    elif isinstance(result, list):
+                        try:
+                            await bars_repo.replace_history(ticker, before, result)
+                        except (DataError, IntegrityError) as e:
+                            # Bad bars, such as a date sent twice, would stop every later run here too
+                            await session.rollback()
+                            error = e.orig or e  # e itself prints the whole INSERT
+                    if error:
+                        logger.error(f"No historical data stored for {ticker}: {type(error).__name__}: {error}")
+                        summary.not_stored.append(ticker)
+                done = i + len(batch)
+                stored = done - summary.too_small - len(summary.empty) - len(summary.not_stored)
+                logger.info(
+                    f"{done}/{len(tickers)} delisted stocks: {stored} stored, {summary.too_small} too small, "
+                    f"{len(summary.empty)} without bars, {len(summary.not_stored)} failed"
+                )
+                _raise_if_quota_used_up(results)
+                if i + API_BATCH_SIZE < len(tickers):
+                    await asyncio.sleep(BATCH_DELAY_SECONDS)
 
     async def _reconcile_with_stored(
         self,
@@ -388,6 +479,7 @@ class EodhdService:
                         f"inserted {inserted} records. "
                         f"Total: {total_tickers_processed} tickers, {total_records_inserted} records inserted."
                     )
+                    _raise_if_quota_used_up(batch_results)
 
                     if i + API_BATCH_SIZE < len(us_stocks):
                         await asyncio.sleep(BATCH_DELAY_SECONDS)

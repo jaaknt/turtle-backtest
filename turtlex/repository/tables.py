@@ -5,6 +5,8 @@ This module contains Table objects used for all database operations
 in the repository layer.
 """
 
+from typing import Literal
+
 from sqlalchemy import BigInteger, Column, Date, DateTime, Float, Integer, MetaData, Numeric, SmallInteger, Table, Text, select
 from sqlalchemy.dialects.postgresql import ENUM, JSONB
 
@@ -14,6 +16,9 @@ metadata = MetaData()
 # PostgreSQL enum types (already created by migrations, create_type=False)
 ticker_status_type = ENUM("active", "inactive", name="ticker_status", schema="turtle", create_type=False)
 data_source_type = ENUM("eodhd", "alpaca", "yahoo", name="data_source_type", schema="turtle", create_type=False)
+
+# A ticker that EODHD lists is active, a delisted one inactive
+TickerStatus = Literal["active", "inactive"]
 
 # daily_bars table definition
 daily_bars_table = Table(

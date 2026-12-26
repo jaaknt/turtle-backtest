@@ -5,12 +5,14 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from turtlex.model import HistoryDownload
 from turtlex.repository.ingest.daily_bars import StoredBar
 from turtlex.schema import DailyBar
-from turtlex.service.eodhd_service import EodhdService, Rescaling, find_rescaling
+from turtlex.service.eodhd_service import EodhdService, Rescaling, find_rescaling, peak_traded_value
 
 DAYS = [date(2026, 11, 2) + timedelta(days=i) for i in range(10)]
 
@@ -96,12 +98,14 @@ def service() -> Iterator[tuple[EodhdService, AsyncMock, AsyncMock]]:
         client.return_value.get_eod_historical_data = api
         svc = EodhdService(MagicMock())
         svc.AsyncSessionLocal = MagicMock()
-        svc.AsyncSessionLocal.return_value.__aenter__ = AsyncMock()
+        svc.AsyncSessionLocal.return_value.__aenter__ = AsyncMock(return_value=AsyncMock())
         svc.AsyncSessionLocal.return_value.__aexit__ = AsyncMock(return_value=False)
         ticker_repo.return_value.fetch_us_downloadable_tickers = AsyncMock(
             return_value=[SimpleNamespace(code="AAA.US"), SimpleNamespace(code="BBB.US")]
         )
+        ticker_repo.return_value.fetch_delisted_without_bars = AsyncMock(return_value=["AAA.US", "BBB.US"])
         repo = bars_repo.return_value
+        repo.replace_history = AsyncMock()
         repo.fetch_stored_bars = AsyncMock(return_value={"AAA.US": _stored(), "BBB.US": _stored()})
         repo.fetch_last_dates = AsyncMock(return_value={})
         repo.rescale_history = AsyncMock()
@@ -191,3 +195,63 @@ async def test_history_summary_survives_a_failing_download(service: tuple[EodhdS
         await svc.download_historical_data(summary, start_date="2026-11-01", end_date="2026-11-30")
 
     assert summary.rescaled == {"AAA.US": 0.125}
+
+
+LONG = [date(2020, 1, 1) + timedelta(days=i) for i in range(120)]
+
+
+def test_peak_traded_value_is_the_highest_median() -> None:
+    bars = _bars(10.0, close=1.0, volume=100, days=LONG[:60]) + _bars(10.0, close=10.0, volume=500, days=LONG[60:])  # 1:10 reverse split
+    assert peak_traded_value(bars) == 5000.0
+    one_busy_day = _bars(10.0, volume=100, days=LONG[:60]) + _bars(10.0, volume=10**9, days=LONG[60:61])
+    assert peak_traded_value(one_busy_day) == 1000.0
+    assert peak_traded_value(bars[:49]) == 0.0
+
+
+async def _download_delisted(svc: EodhdService) -> HistoryDownload:
+    summary = HistoryDownload()
+    await svc.download_delisted_history(summary, "2008-01-01", "2026-11-30")
+    return summary
+
+
+@pytest.mark.anyio
+async def test_delisted_history_stores_only_stocks_that_traded_enough(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+    svc, api, repo = service
+    big = _bars(50.0, volume=100_000, days=LONG)
+    api.side_effect = lambda ticker, start, end: big if ticker == "AAA.US" else _bars(49.0, volume=100_000, ticker=ticker, days=LONG)
+    summary = await _download_delisted(svc)
+
+    repo.replace_history.assert_awaited_once_with("AAA.US", date(2026, 12, 1), big)
+    repo.upsert_batch.assert_not_awaited()
+    assert summary == HistoryDownload(tickers=2, too_small=1)
+
+
+@pytest.mark.anyio
+async def test_delisted_history_continues_after_a_failed_ticker(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+    svc, api, _ = service
+    api.side_effect = [TypeError("bad response"), []]
+    assert await _download_delisted(svc) == HistoryDownload(tickers=2, not_stored=["AAA.US"], empty=["BBB.US"])
+
+
+@pytest.mark.anyio
+async def test_delisted_history_continues_after_bars_the_database_refuses(service: tuple[EodhdService, AsyncMock, AsyncMock]) -> None:
+    svc, api, repo = service
+    api.side_effect = lambda ticker, start, end: _bars(50.0, volume=100_000, ticker=ticker, days=LONG)
+    repo.replace_history.side_effect = [IntegrityError("insert", {}, Exception("duplicate key")), len(LONG)]
+    assert await _download_delisted(svc) == HistoryDownload(tickers=2, not_stored=["AAA.US"])
+    assert repo.replace_history.await_count == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status_code", [402, 429])
+@pytest.mark.parametrize("method", ["download_delisted_history", "download_historical_data"])
+async def test_history_stops_when_the_quota_is_used_up(
+    service: tuple[EodhdService, AsyncMock, AsyncMock], method: str, status_code: int
+) -> None:
+    svc, api, _ = service
+    request = httpx.Request("GET", "https://eodhd.com")
+    api.side_effect = httpx.HTTPStatusError("limit", request=request, response=httpx.Response(status_code, request=request))
+    summary = HistoryDownload()
+    with pytest.raises(RuntimeError, match="quota is used up"):
+        await getattr(svc, method)(summary, start_date="2008-01-01", end_date="2026-11-30")
+    assert summary.not_stored == ["AAA.US", "BBB.US"]

@@ -355,6 +355,7 @@ class HistoryDownload:
         rescaled_close: Ticker code -> factor applied to its stored raw prices, where they changed
         not_stored: Ticker codes whose download failed or was refused
         empty: Ticker codes for which EODHD returned no bars, mostly delisted ones
+        too_small: Number of delisted stocks not stored because they never traded enough
     """
 
     tickers: int = 0
@@ -362,6 +363,7 @@ class HistoryDownload:
     rescaled_close: dict[str, float] = field(default_factory=dict)
     not_stored: list[str] = field(default_factory=list)
     empty: list[str] = field(default_factory=list)
+    too_small: int = 0
 
 
 @dataclass(frozen=True)

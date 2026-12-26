@@ -154,10 +154,10 @@ def test_unreadable_backup_is_a_problem(mocker: MockerFixture, error: Exception)
     assert check_backup("box:daily", MIDNIGHT)[0].startswith("can't list the backups in box:daily: ")
 
 
-def _download(start: datetime = NOW - timedelta(hours=1), status: str = "success", **changes: Any) -> JobRun:
+def _download(start: datetime = NOW - timedelta(hours=1), run_status: str = "success", **changes: Any) -> JobRun:
     history = changes.pop("history", None)
     cli = {"data": "history", "ticker_limit": None, "end_date": start.date().isoformat()} | changes
-    return JobRun(start, status, {"cli": cli} | ({"history": history} if history else {}))
+    return JobRun(start, run_status, {"cli": cli} | ({"history": history} if history else {}))
 
 
 def _run(mocker: MockerFixture, downloads: list[JobRun], checks: list[JobRun] | None = None, bars: pl.DataFrame | None = None) -> Any:
@@ -182,8 +182,10 @@ NO_DOWNLOAD = ["no full history download succeeded on 2026-11-14"]
         (_download(), []),
         (_download(data="company"), NO_DOWNLOAD),
         (_download(ticker_limit=10), NO_DOWNLOAD),
+        (_download(status="active"), []),
+        (_download(status="inactive"), NO_DOWNLOAD),
         (_download(end_date="2024-12-31"), NO_DOWNLOAD),
-        (_download(status="failed"), NO_DOWNLOAD),
+        (_download(run_status="failed"), NO_DOWNLOAD),
         (_download(start=NOW - timedelta(hours=20)), NO_DOWNLOAD),
     ],
 )
@@ -199,7 +201,7 @@ def test_service_reports_a_failed_renamed_ticker_search(mocker: MockerFixture) -
 
 def test_service_reports_what_a_failed_run_rescaled(mocker: MockerFixture) -> None:
     """The retry finds S00.US already on the new scale and reports nothing about it."""
-    failed = _download(start=NOW - timedelta(hours=2), status="failed", history={"tickers": 40, "rescaled": {"S00.US": 0.5}})
+    failed = _download(start=NOW - timedelta(hours=2), run_status="failed", history={"tickers": 40, "rescaled": {"S00.US": 0.5}})
     result = _run(mocker, [failed, _download(history={"tickers": 40})])
     assert result.problems == []
     assert result.review == ["history rescaled by more than 10%: S00.US x0.5"]

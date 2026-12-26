@@ -36,9 +36,11 @@ The `download-eodhd-data` console script downloads bulk data from the EODHD API 
 **Datasets:**
 
 - `exchange` — Exchange reference data (name, country, currency)
-- `us_ticker` — Full US ticker list for NYSE and NASDAQ (stored in `turtle.ticker`)
+- `us_ticker` — Full US ticker list for NYSE and NASDAQ (stored in `turtle.ticker`); with `--status inactive`, the delisted tickers
 - `company` — Extended fundamentals per ticker: sector, industry, market cap, P/E, volume (stored in `turtle.company`)
 - `history` — Full OHLCV price history per ticker (stored in `turtle.daily_bars`), followed by the [renamed ticker](#renamed-tickers) search
+
+**Delisted stocks:** `--data history --status inactive` downloads the full history, from 2008 on, of each delisted US stock that has no bars yet. It leaves out warrants, units, rights and test symbols, and doesn't store stocks that never traded $5M a day (50-day median). An interrupted run can simply be started again. The other downloads read active tickers only, and the universe queries don't return the downloaded stocks, because they have no `turtle.company` row.
 
 **Usage:**
 
@@ -57,14 +59,19 @@ uv run download-eodhd-data --data history --start-date 2024-01-01 --end-date 202
 
 # Test historical download with 10 tickers
 uv run download-eodhd-data --data history --ticker-limit 10 --start-date 2024-06-01 --end-date 2024-06-30
+
+# Download delisted stocks: their list first, then their full price history
+uv run download-eodhd-data --data us_ticker --status inactive
+uv run download-eodhd-data --data history --status inactive
 ```
 
 **Options:**
 
 - `--data` — Dataset to download: `exchange`, `us_ticker`, `company`, `history` (required)
+- `--status` — `active` (default) for listed stocks, `inactive` for delisted ones; `inactive` works with `us_ticker` and `history`
 - `--ticker-limit` — Limit processing to first N tickers (useful for testing)
 - `--start-date` — Start date for historical data in `YYYY-MM-DD` format (default: 30 days ago)
-- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: today)
+- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: today). Neither date works with `--status inactive`, which downloads each history once, from 2008 to today
 - `--verbose` — Enable detailed logging
 
 **Recommended first-run order:**
