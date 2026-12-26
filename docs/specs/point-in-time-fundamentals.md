@@ -152,9 +152,9 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
   repeats the trades of `result-qullamaggie-backtest-v4*.md`. It also reports the traded value limits,
   the stress test and a portfolio simulation of the three runs.
 - **Prices to check by hand:** after a merger or conversion, EODHD can keep a few bars at a meaningless
-  price, which shows as a false loss of over 90% (`BPY`, `CZZ` and `ECA` in the local trial,
-  3 of 315 trades). A rule would also hit real collapses, so the study lists every trade with a
-  fivefold change within a day, and reports run C without them for comparison.
+  price, which shows as a false loss of over 90%. The study lists every trade with a fivefold price
+  change in a day; the errors found that way are corrected in the local copy of the bars, not in the
+  database, with the reason for each in `CORRECTIONS` (`turtlex/research/traded_universe.py`).
 
 ### A5. Decide on Part B
 

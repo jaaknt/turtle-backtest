@@ -1,7 +1,7 @@
 """The parts of the survivorship check that no other study covers.
 
 Run A repeats the published backtest-v4 numbers, which checks the shared pipeline. What only this
-script has are the traded value filter and the flags behind its stress test.
+script has are the flags behind its stress test and the split into runs.
 """
 
 import importlib.util
@@ -28,21 +28,6 @@ def study() -> ModuleType:
     return module
 
 
-def test_traded_value_is_the_median_of_the_days_before(study: ModuleType) -> None:
-    n = study.TRADED_VALUE_DAYS
-    bars = pl.DataFrame(
-        {
-            "symbol": ["A"] * (n + 2) + ["B"],
-            "date": [D0 + timedelta(days=i) for i in range(n + 2)] + [D0],
-            "adj_close": [2.0] * (n + 3),
-            "volume": [100] * n + [10**9, 100, 100],  # the spike is only visible the day after, and only to the mean
-        }
-    )
-    out = study.add_traded_value(bars)["traded_value"].to_list()
-    assert out[:n] == [None] * n
-    assert out[n:] == [200.0, 200.0, None]
-
-
 def test_history_flags(study: ModuleType) -> None:
     """GONE stops during the hold. FELL, ROSE and EXIT (on its exit bar) change fivefold, OLD and LATE outside the window."""
     prices = {
@@ -60,15 +45,6 @@ def test_history_flags(study: ModuleType) -> None:
     assert out["symbol"].to_list() == list(prices)
     assert out.filter("stopped")["symbol"].to_list() == ["GONE"]
     assert out.filter("jump")["symbol"].to_list() == ["FELL", "ROSE", "EXIT"]
-
-
-def test_the_traded_value_limit_rises_by_period(study: ModuleType) -> None:
-    days = [date(2008, 6, 1), date(2015, 12, 31), date(2016, 1, 1), date(2020, 12, 31), date(2021, 1, 1), date(2025, 12, 31)]
-    limits = [10e6, 10e6, 12e6, 12e6, 15e6, 15e6]
-    limit_filter = study.size_filters(frozenset())["limits"]
-    for offset, passes in ((0.0, True), (-1.0, False)):
-        bars = pl.DataFrame({"symbol": "X", "date": days, "traded_value": [limit + offset for limit in limits]})
-        assert bars.select(limit_filter).to_series().to_list() == [passes] * len(days)
 
 
 def test_run_filters_split_the_trades(study: ModuleType) -> None:

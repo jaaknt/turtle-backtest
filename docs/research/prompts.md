@@ -845,11 +845,15 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 
 - **Runs:** A (today's universe), B (listed stocks, traded value), C (B plus delisted stocks). C minus B is the survivorship effect, B minus A the effect of the different filters
 - **Period:** the three `backtest-v4` windows, 2010-01-01 : 2025-12-31; run A must repeat their trades
-- **Run:** needs the VPS, after `download-eodhd-data --data history --status inactive` has finished there
+- **Run:** first store the bars locally, in `.cache/traded-universe`. This needs the VPS, after
+  `download-eodhd-data --data history --status inactive` has finished there. The study itself then
+  reads only that copy, so repeat the first command for newer data
 
   ```bash
   ACTIVE_PROFILE=hetzner-db \
     systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 \
+    uv run scripts/qullamaggie-delisted.py --build-cache
+  systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 \
     uv run scripts/qullamaggie-delisted.py
   ```
 

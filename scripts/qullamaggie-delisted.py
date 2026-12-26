@@ -15,30 +15,27 @@ C minus B is the survivorship effect, B minus A the effect of the different filt
 stock has neither a market cap nor a sector here, hence the traded value and no sector filter in B
 and C. C is B plus the trades in delisted stocks, which also get a row of their own.
 
-Traded value is the median of adj_close * volume over the 50 days before the signal date. EODHD
-adjusts volume for splits but not the raw close, so raw close * volume would be wrong before every
-split. The adjusted close is also adjusted for dividends, which understates the early traded value
-of a stock that has paid many since, more so for listed stocks. With a price adjusted for splits
-only, the local trial over 2019-2025 had 3 to 8% more trades and the same gap between B and C.
+The stocks, their traded value and the limits come from turtlex.research.traded_universe, which reads
+a local copy of the bars. --build-cache makes that copy first, from the full history on the VPS:
+
+    ACTIVE_PROFILE=hetzner-db \\
+      systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 \\
+      uv run scripts/qullamaggie-delisted.py --build-cache
 
 Entries, filters, ranking gate, hold and exit are the baseline's, from turtlex.research. A stock
 that stopped trading is sold at its last close, which flatters a collapse: SIVB ends at $106.04,
 but the same shares later traded at $0.006 as SIVBQ. The stress test counts such trades as a total loss.
-
-Memory: the stocks are read in alphabetical parts of PART_SIZE. No step of the signal path crosses
-symbols, so this gives the same trades as one read.
 """
 
 import argparse
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 
 from turtlex.cli.common import add_logging_args
-from turtlex.common.cli import iso_date_type
 from turtlex.common.report import config_table
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
@@ -46,33 +43,27 @@ from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
+from turtlex.research import traded_universe as tu
 from turtlex.research.portfolio_sim import SimMarket, SimParams, gate_signals, resolve_signals, run_sim
 
 Period = tuple[date, date]
 
-# The windows and the last bar date of qullamaggie-backtest-v4.py, so that run A repeats its numbers.
+# The windows of qullamaggie-backtest-v4.py, so that run A repeats its numbers.
 PERIODS: tuple[Period, ...] = (
-    (date(2010, 1, 1), date(2015, 12, 31)),
+    (tu.DATA_START, date(2015, 12, 31)),
     (date(2016, 1, 1), date(2020, 12, 31)),
     (date(2021, 1, 1), date(2025, 12, 31)),
 )
-DATA_END = date(2026, 6, 30)
 
-TRADED_VALUE_DAYS = 50
-# (first signal date, limit) of runs B and C. It rises with inflation; today's $15M selects about as
-# many of today's stocks as a market cap of 1.5B.
-TRADED_VALUE_LIMITS = ((PERIODS[0][0], 10_000_000), (PERIODS[1][0], 12_000_000), (PERIODS[2][0], 15_000_000))
-LIMITS_TEXT = ", ".join(f"${limit / 1e6:.0f}M from {first.year}" for first, limit in TRADED_VALUE_LIMITS)
 FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000)  # the same limit in every period, for comparison
 
 BASELINE = cohorts.STANDARD_ARMS[-1]  # s12
 ARMS = tuple(reversed(cohorts.STANDARD_ARMS))  # the baseline first
 
-PART_SIZE = 500
 INIT_EQUITY = 30_000.0
 POS_FRACTION = 0.03
-# A price that changes by this factor within a day is a real collapse or an error in the data, such as
-# the leftover bars of BPY after its takeover. No rule can tell them apart, so the report lists them.
+# A price that changes by this factor within a day is a real collapse or an error in the data. No rule
+# can tell them apart, so the report lists them; the errors found so far are in tu.CORRECTIONS.
 JUMP = 5.0
 JUMP_LOOKBACK_DAYS = 365
 
@@ -86,7 +77,7 @@ DEFINITIONS = f"""The runs differ only in which stocks they may buy. Signals, ra
   only if the company is large now, so most companies that shrank or failed since are missing. Delisted
   stocks are in it only if the database still has a market cap for them.
 - **B, listed:** stocks that are **still listed today** and reached a minimum traded value a day **at the
-  time of the signal**: {LIMITS_TEXT}, following inflation. They can be in
+  time of the signal**: {tu.LIMITS_TEXT}, following inflation. They can be in
   any sector and have any market cap today. The size no longer looks ahead, but companies that were
   delisted since are still missing.
 - **C, with delisted:** the stocks of B **plus those delisted since**, by the same traded value limits. Neither
@@ -100,24 +91,12 @@ The rows below the line of a table are parts of a run, not further runs:
 - **B, not in today's universe:** the trades of B in stocks that A leaves out.
 - **C, delisted only:** the trades that C has and B doesn't.
 
+These prices were checked by hand, found false and corrected in every run:
+
+{"".join(f"- `{symbol}`: {text}{chr(10)}" for symbol, text in tu.CORRECTIONS.items())}
 """
 
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-delisted.md"
-
-
-@dataclass(frozen=True)
-class Stocks:
-    """The stocks the study reads.
-
-    Attributes:
-        names: Ticker code -> company name, of every stock
-        listed: Codes of the stocks that are still listed
-        today: Codes of today's universe, run A; a few of them are delisted
-    """
-
-    names: dict[str, str]
-    listed: frozenset[str]
-    today: frozenset[str]
 
 
 @dataclass
@@ -133,19 +112,6 @@ class Collected:
     trades: list[pl.DataFrame] = field(default_factory=list)
     signals: list[pl.DataFrame] = field(default_factory=list)
     bars: list[pl.DataFrame] = field(default_factory=list)
-
-
-def add_traded_value(df: pl.DataFrame) -> pl.DataFrame:
-    """Add `traded_value`, the median daily traded value over the days before each bar.
-
-    Args:
-        df: Adjusted bar frame, sorted by symbol and date
-
-    Returns:
-        The frame with `traded_value` in dollars; null until TRADED_VALUE_DAYS earlier bars exist.
-    """
-    before = (pl.col("adj_close") * pl.col("volume")).shift(1)
-    return df.with_columns(before.rolling_median(TRADED_VALUE_DAYS, min_samples=TRADED_VALUE_DAYS).over("symbol").alias("traded_value"))
 
 
 def add_history_flags(trades: pl.DataFrame, bars: pl.DataFrame) -> pl.DataFrame:
@@ -184,13 +150,9 @@ def size_filters(today: frozenset[str]) -> dict[str, pl.Expr]:
     Returns:
         Filter name -> condition over a frame with `symbol`, `date` and `traded_value`.
     """
-    # The latest limit whose first date has come; the first one also covers the cooldown warmup
-    limit = pl.lit(TRADED_VALUE_LIMITS[0][1])
-    for first, value in TRADED_VALUE_LIMITS[1:]:
-        limit = pl.when(pl.col("date") >= first).then(value).otherwise(limit)
     return {
         "today": pl.col("symbol").is_in(list(today)),
-        "limits": pl.col("traded_value") >= limit,
+        "limits": tu.traded_enough(),
         **{str(value): pl.col("traded_value") >= value for value in FIXED_LIMITS},
     }
 
@@ -214,39 +176,13 @@ def run_part(collected: Collected, df: pl.DataFrame, bull_dates: set[date], days
         for size, size_filter in size_filters(today).items()
     )
     trades = cohorts.forward_returns(qm.resolve_entries(signals, df), df, days[-1])
-    collected.trades.append(add_history_flags(trades, df).select("symbol", "date", "entry_date", "ret", "stopped", "jump", "arm", "size"))
+    columns = ["symbol", "date", "entry_date", "exit_date", "ret", "stopped", "jump", "arm", "size"]
+    collected.trades.append(add_history_flags(trades, df).select(columns))
     simulated = signals.filter(pl.col("arm") == BASELINE.label, pl.col("size").is_in(["today", "limits"]))
     collected.signals.append(simulated.select(*SIGNAL_COLUMNS, "size"))
     collected.bars.append(
         df.filter(pl.col("symbol").is_in(simulated["symbol"].unique().implode())).select("symbol", "date", "adj_open", "adj_close")
     )
-
-
-def collect(repo: DailyBarsQueryRepository, stocks: Stocks, bull_dates: set[date], days: list[date]) -> Collected:
-    """Read the stocks part by part and run every algorithm and size filter on them.
-
-    Args:
-        repo: Repository for bar reads
-        stocks: The stocks to read
-        bull_dates: Dates passing the SPY regime gate
-        days: Trading days from the first signal date to the end of the data
-
-    Returns:
-        The trades, signals and bars of all parts.
-    """
-    collected = Collected()
-    symbols = sorted(stocks.names)
-    for i in range(0, len(symbols), PART_SIZE):
-        part = symbols[i : i + PART_SIZE]
-        raw = repo.get_symbols_bars_pl(part, days[0] - timedelta(days=qm.WARMUP_DAYS), days[-1])
-        df = add_traded_value(qm.prepare_bars(raw.rename({"close": "raw_close"})))
-        del raw
-        # Most stocks never pass a size filter; without them the indicators need far less memory
-        large = (pl.col("traded_value").max().over("symbol") >= min(FIXED_LIMITS)).fill_null(False)
-        df = qm.add_indicators(df.filter(large | pl.col("symbol").is_in(list(stocks.today))))
-        run_part(collected, df, bull_dates, days, stocks.today)
-        print(f"  {part[0]} – {part[-1]}: {df.height:,} bars of {df['symbol'].n_unique()} stocks", flush=True)
-    return collected
 
 
 def run_filters(listed: frozenset[str], size: str = "limits") -> dict[str, pl.Expr]:
@@ -285,13 +221,12 @@ def period_label(period: Period) -> str:
     return f"{period[0]} – {period[1]}"
 
 
-def comparison_tables(trades: pl.DataFrame, stocks: Stocks, periods: list[Period]) -> list[str]:
+def comparison_tables(trades: pl.DataFrame, stocks: tu.TradedUniverse) -> list[str]:
     """One table per algorithm and period: the three runs, then what B and C add to today's universe.
 
     Args:
         trades: All trades
         stocks: The stocks the study read
-        periods: The periods to tabulate
 
     Returns:
         The table lines.
@@ -300,7 +235,7 @@ def comparison_tables(trades: pl.DataFrame, stocks: Stocks, periods: list[Period
     in_today = pl.col("symbol").is_in(list(stocks.today))
     lines: list[str] = []
     for arm in ARMS:
-        for period in periods:
+        for period in PERIODS:
             t = trades.filter(pl.col("arm") == arm.label, pl.col("date").is_between(*period))
             groups = [(LABELS[run], cohorts.returns(t, condition)) for run, condition in runs.items()]
             missing = [
@@ -311,19 +246,42 @@ def comparison_tables(trades: pl.DataFrame, stocks: Stocks, periods: list[Period
     return lines
 
 
-def limit_tables(trades: pl.DataFrame, listed: frozenset[str], periods: list[Period]) -> list[str]:
+def market_table(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
+    """The baseline's mean trade against holding SPY over the same days.
+
+    Args:
+        trades: All trades, with `spy_ret`
+        listed: Codes of the listed stocks
+
+    Returns:
+        The table lines.
+    """
+    header = f"{'Period':<25} {'Run':<{LABEL_WIDTH}} {'N':>5} {'Mean%':>7} {'SPY%':>7} {'Diff':>7} {'Beat SPY%':>10}"
+    lines = [f"### Against SPY over the same days, with dividends: {BASELINE.label}", "", header, "─" * len(header)]
+    for period in PERIODS:
+        t = trades.filter(pl.col("arm") == BASELINE.label, pl.col("date").is_between(*period))
+        for run, condition in run_filters(listed).items():
+            chosen = t.filter(condition)
+            ret, spy = chosen["ret"].to_numpy() * 100, chosen["spy_ret"].to_numpy() * 100
+            lines.append(
+                f"{period_label(period):<25} {LABELS[run]:<{LABEL_WIDTH}} {chosen.height:>5} {ret.mean():>+7.2f} {spy.mean():>+7.2f} "
+                f"{(ret - spy).mean():>+7.2f} {(ret > spy).mean() * 100:>10.1f}"
+            )
+    return [*lines, ""]
+
+
+def limit_tables(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
     """The baseline at every fixed traded value limit, with and without delisted stocks.
 
     Args:
         trades: All trades
         listed: Codes of the listed stocks
-        periods: The periods to tabulate
 
     Returns:
         The table lines.
     """
     lines: list[str] = []
-    for period in periods:
+    for period in PERIODS:
         t = trades.filter(pl.col("arm") == BASELINE.label, pl.col("date").is_between(*period))
         groups = [
             (f"{LABELS[run]}, >= ${value / 1e6:.0f}M", cohorts.returns(t, run_filters(listed, str(value))[run]))
@@ -336,18 +294,17 @@ def limit_tables(trades: pl.DataFrame, listed: frozenset[str], periods: list[Per
     return lines
 
 
-def stress_tables(trades: pl.DataFrame, periods: list[Period]) -> list[str]:
+def stress_tables(trades: pl.DataFrame) -> list[str]:
     """Run C with the trades of stopped stocks valued lower than their last close, and without the listed price changes.
 
     Args:
         trades: The baseline's trades of run C
-        periods: The periods to tabulate
 
     Returns:
         The table lines.
     """
     lines: list[str] = []
-    for period in periods:
+    for period in PERIODS:
         t = trades.filter(pl.col("date").is_between(*period))
         stopped = t.filter("stopped")
         groups = [
@@ -361,14 +318,13 @@ def stress_tables(trades: pl.DataFrame, periods: list[Period]) -> list[str]:
     return lines
 
 
-def portfolio_table(days: list[date], collected: Collected, listed: frozenset[str], periods: list[Period]) -> list[str]:
+def portfolio_table(days: list[date], collected: Collected, listed: frozenset[str]) -> list[str]:
     """The baseline as a portfolio, each period on its own.
 
     Args:
         days: Trading days covering every period
         collected: The signals and bars; `bars` is emptied to free its memory
         listed: Codes of the listed stocks
-        periods: The periods to simulate
 
     Returns:
         The table lines.
@@ -377,7 +333,7 @@ def portfolio_table(days: list[date], collected: Collected, listed: frozenset[st
     collected.bars.clear()
     header = f"{'Period':<25} {'Run':<{LABEL_WIDTH}} {'Final$':>9} {'CAGR%':>7} {'MaxDD%':>7} {'Sortino':>8} {'taken':>6} {'skip':>6}"
     lines = [f"### Portfolio: {BASELINE.label}, {POS_FRACTION:.0%} per trade from ${INIT_EQUITY:,.0f}", "", header, "─" * len(header)]
-    for period in periods:
+    for period in PERIODS:
         calendar = [day for day in days if period[0] <= day <= period[1]]
         market = SimMarket.from_bars(bars.filter(pl.col("date").is_between(*period)), calendar)
         for run, condition in run_filters(listed).items():
@@ -409,32 +365,29 @@ def trade_list(heading: str, trades: pl.DataFrame, names: dict[str, str]) -> lis
     return [f"### {heading}", "", *(rows or ["none"]), ""]
 
 
-def config_rows(stocks: Stocks, start: date) -> list[tuple[str, str]]:
+def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
     """The result document's configuration table rows.
 
     Args:
         stocks: The stocks the study read
-        start: First signal date
     """
     limits = ", ".join(f"${v / 1e6:.0f}M" for v in FIXED_LIMITS)
     return cohorts.config_rows(
         {
-            "Period": f"{start} – {PERIODS[-1][1]}, bars to {DATA_END}",
+            "Period": f"{PERIODS[0][0]} – {PERIODS[-1][1]}, bars to {tu.DATA_END}",
             "Universe": f"A: market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
-            "Traded value": f"{TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "
-            f"at least **{LIMITS_TEXT}**; also fixed at {limits}",
+            "Traded value": f"{tu.TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "
+            f"at least **{tu.LIMITS_TEXT}**; also fixed at {limits}",
             "Stocks with bars": f"{len(stocks.listed):,} listed, **{len(stocks.names) - len(stocks.listed):,} delisted**",
         }
     )
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse the first signal date and the output path."""
+    """Parse the output path and whether to build the cache."""
     parser = argparse.ArgumentParser(description="The Qullamaggie baseline with and without delisted stocks")
-    parser.add_argument(
-        "--start-date", type=iso_date_type, default=PERIODS[0][0], help="first signal date (YYYY-MM-DD), for a database with less history"
-    )
+    parser.add_argument("--build-cache", action="store_true", help="store the bars from the database locally, then exit")
     parser.add_argument("--output", type=Path, default=RESULT_PATH, help="markdown result path")
     add_logging_args(parser)
     return parser.parse_args()
@@ -443,42 +396,35 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     setup_logging(args.verbose)
-    start: date = args.start_date
-    if not PERIODS[0][0] <= start < PERIODS[-1][1]:
-        raise ValueError(f"--start-date {start} must be from {PERIODS[0][0]} on and before {PERIODS[-1][1]}")
-    periods = [(max(start, first), last) for first, last in PERIODS if last > start]
+    if args.build_cache:
+        engine = Settings.from_toml().engine
+        tu.build_cache(DailyBarsQueryRepository(engine), TickerQueryRepository(engine))
+        return
 
-    settings = Settings.from_toml()
-    repo, tickers = DailyBarsQueryRepository(settings.engine), TickerQueryRepository(settings.engine)
-    rows = tickers.get_stocks_with_bars()
-    names = {code: name for code, name, _listed in rows}
-    today = frozenset(tickers.get_qullamaggie_qualified_symbols()) & names.keys()
-    stocks = Stocks(names, frozenset(code for code, _name, listed in rows if listed), today)
-    if len(stocks.listed) == len(names):
-        raise ValueError("no delisted stock has bars; run download-eodhd-data --data history --status inactive first")
-    config = config_table(config_rows(stocks, start))
+    stocks = tu.load_cache()
+    config = config_table(config_rows(stocks))
     print(config, flush=True)
-
-    days = qm.load_trading_days(repo, start, DATA_END)
-    if days[0] > start + timedelta(days=qm.ENTRY_SEARCH_DAYS):
-        raise ValueError(f"the bars start on {days[0]}; pass a later --start-date or ACTIVE_PROFILE=hetzner-db")
-    collected = collect(repo, stocks, qm.load_spy_regime(repo, start, DATA_END), days)
-    trades = pl.concat(collected.trades)
+    bull_dates, days = stocks.bull_dates, stocks.days
+    collected = Collected()
+    for part in stocks.parts():
+        run_part(collected, qm.add_indicators(part), bull_dates, days, stocks.today)
+    trades = tu.add_market_return(pl.concat(collected.trades), stocks.market)
     baseline = trades.filter(run_filters(stocks.listed)["C"], pl.col("arm") == BASELINE.label)
     lines = [
-        *comparison_tables(trades, stocks, periods),
-        *limit_tables(trades, stocks.listed, periods),
-        *stress_tables(baseline, periods),
-        *portfolio_table(days, collected, stocks.listed, periods),
+        *comparison_tables(trades, stocks),
+        *market_table(trades, stocks.listed),
+        *limit_tables(trades, stocks.listed),
+        *stress_tables(baseline),
+        *portfolio_table(days, collected, stocks.listed),
         *trade_list(
             "Collapses: s12 trades of run C that stopped below half their entry price",
             baseline.filter(pl.col("stopped") & (pl.col("ret") < -0.5)),
-            names,
+            stocks.names,
         ),
         *trade_list(
             f"Price changed {JUMP:.0f}-fold in a day, during the hold or the year before: s12 trades of run C",
             baseline.filter("jump"),
-            names,
+            stocks.names,
         ),
     ]
     print("\n".join(lines))
