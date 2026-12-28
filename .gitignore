@@ -58,5 +58,5 @@ data/lightyear/
 .claude/settings.local.json
 .coverage
 
-# ranking-lab signal cache (regenerable: scripts/qullamaggie-ranking-lab.py --build-cache)
+# local copy of the research universe (regenerable: scripts/qullamaggie-delisted.py --build-cache)
 .cache/

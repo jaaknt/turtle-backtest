@@ -244,7 +244,5 @@ Execution              N   Win%    Mean%     Med%     PF  Sortino    CVaR%   F/m
 
 ## Implementation
 
-- create/overwrite script scripts/qullamaggie-backtest-v4.py
-- the evaluation window and output path are CLI arguments (`--start-date`, `--end-date`, `--output`), defaulting to the baseline window and `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`; run it once per window in the Step 3 table, overwriting existing result files
-- always update ## Configuration values to reflect latest setup
-- add your findings and ideas how to improve the algorithm to end of each result file, each improvement on a separate line in the list
+The script behind these results, `scripts/qullamaggie-backtest-v4.py`, was removed on 2026-12-28. It is under the
+git tag `research-v4`. `turtlex/research/qullamaggie.py` implements the rules for the studies that remain.

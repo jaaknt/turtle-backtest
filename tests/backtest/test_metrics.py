@@ -65,14 +65,14 @@ def _legacy_service_ann_mean(returns_pct: list[float], holding_days: int) -> flo
 
 
 def _legacy_cohort_sortino(rets_decimal: np.ndarray, hold_cal: int) -> float:
-    """scripts/qullamaggie-cohorts-adr.py:245-250 — negatives-only denominator."""
+    """the former scripts/qullamaggie-cohorts-adr.py — negatives-only denominator."""
     neg = rets_decimal[rets_decimal < 0]
     dd = float(np.sqrt(np.mean(neg**2)))
     return float(np.mean(rets_decimal) * np.sqrt(365 / hold_cal) / dd)
 
 
 def _legacy_v4_ann_mean(rets_decimal: np.ndarray, hold_cal: int) -> float:
-    """scripts/qullamaggie-backtest-v4.py:297 — compound the mean over the fixed hold."""
+    """the former scripts/qullamaggie-backtest-v4.py — compound the mean over the fixed hold."""
     return float(((1.0 + rets_decimal.mean()) ** (365.0 / hold_cal) - 1.0) * 100)
 
 

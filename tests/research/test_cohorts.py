@@ -1,17 +1,13 @@
 """Tests for the shared cohort-study pipeline and the filter controls it adds to the research layer."""
 
 from datetime import date, timedelta
-from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import numpy as np
 import polars as pl
 import pytest
 
-from turtlex.repository.query.daily_bars import UNIVERSE_BARS_SCHEMA
 from turtlex.research import cohorts
 from turtlex.research import qullamaggie as qm
-from turtlex.research import traded_universe as tu
 
 D0 = date(2020, 1, 1)
 
@@ -66,85 +62,6 @@ class TestGetSignalsControls:
         assert qm.get_signals(df, bull, D0)["date"].to_list() == [D0]
         excluded_first = qm.get_signals(df, bull, D0, extra=[pl.col("avg_vol_10") > 1.0])
         assert excluded_first["date"].to_list() == [second]
-
-
-class TestLoadUniverse:
-    def test_the_universe_reaches_load_bars(self) -> None:
-        """A study that widens the universe passes a `Universe`; the bar read must honour it."""
-        repo = MagicMock()
-        repo.get_qualified_universe_bars_pl.return_value = pl.DataFrame(schema=UNIVERSE_BARS_SCHEMA)
-        slab = qm.Universe(min_market_cap=0, max_market_cap=qm.MIN_MARKET_CAP, excluded_sectors=())
-        end = D0 + timedelta(days=30)
-
-        # How `load_bars` maps a `Universe` onto the repository is test_qullamaggie_load_bars'
-        # concern; this only checks that `load_universe` hands it the right arguments.
-        with patch.object(qm, "load_bars", wraps=qm.load_bars) as load_bars:
-            cohorts.load_universe(repo, D0, universe=slab, end=end)
-
-        load_bars.assert_called_once_with(repo, D0, end, slab)
-
-
-class TestRunCohortStudy:
-    def test_the_spec_shapes_the_bar_load(self) -> None:
-        """A `CohortSpec`'s universe and indicator step must reach the bar load, or a widened
-        study reads the baseline universe and a cohort column goes missing."""
-        spec = cohorts.CohortSpec(
-            title="t",
-            result_path=Path("unused.md"),
-            config_rows=[],
-            tables=lambda arm, trades: [],
-            add_indicators=lambda df: df,
-            universe=qm.Universe(min_market_cap=0),
-        )
-
-        class Loaded(Exception):
-            pass
-
-        with (
-            patch.object(cohorts, "Settings"),
-            patch.object(qm, "load_spy_regime"),
-            patch.object(cohorts, "load_universe", side_effect=Loaded) as load_universe,
-            pytest.raises(Loaded),
-        ):
-            cohorts.run_cohort_study(spec)
-
-        kwargs = load_universe.call_args.kwargs
-        assert kwargs["universe"] is spec.universe
-        assert kwargs["add_indicators"] is spec.add_indicators
-
-
-class TestTradedStudy:
-    def test_each_period_gets_a_table_of_its_own_trades_from_every_part(self, tmp_path: Path) -> None:
-        """BIG and GONE sit in different parts; SMALL trades too little; GONE stopped during the hold."""
-        days = [period[1] - timedelta(days=30) for period in tu.PERIODS]
-
-        def bars(symbol: str, day: date, traded_value: float, last: int) -> pl.DataFrame:
-            signal = _candidate(symbol, day, traded_value=traded_value, adj_open=100.0)
-            later = [{"symbol": symbol, "date": day + timedelta(days=d), "adj_open": 100.0, "adj_close": 150.0} for d in (1, last)]
-            return pl.concat([_frame([signal]), _frame(later)], how="diagonal")
-
-        stocks = MagicMock()
-        stocks.bull_dates, stocks.days = set(days), [tu.DATA_END]
-        stocks.parts.return_value = [
-            pl.concat([bars("BIG", days[0], 1e9, 367), bars("SMALL", days[1], 1e6, 367)]),
-            bars("GONE", days[2], 1e9, 10).with_columns(pl.col("date") - pl.duration(days=300)),
-        ]
-        stocks.bull_dates.add(days[2] - timedelta(days=300))
-        spec = cohorts.CohortSpec(
-            title="Study",
-            result_path=tmp_path / "result.md",
-            config_rows=cohorts.config_rows({"Cohort variable": "x"}),
-            tables=lambda arm, trades: [f"### {arm.label}", ",".join(trades["symbol"])],
-            arms=[cohorts.Arm("s12", 0.12)],
-        )
-        with patch.object(tu, "load_cache", return_value=stocks), patch.object(qm, "add_indicators", side_effect=lambda df: df):
-            cohorts.run_traded_study(spec)
-
-        text = (tmp_path / "result-delisted.md").read_text()
-        labels = [tu.period_label(period) for period in tu.PERIODS]
-        assert f"### s12, {labels[0]}\nBIG\n### s12, {labels[1]}\n\n### s12, {labels[2]}\nGONE\n" in text
-        assert "listed and delisted" in text
-        assert not (tmp_path / "result.md").exists()
 
 
 class TestForwardReturns:
@@ -279,11 +196,6 @@ class TestCohortTrades:
 
 
 class TestTables:
-    def test_bucket_groups_are_half_open(self) -> None:
-        trades = pl.DataFrame({"x": [0.0, 1.0, 2.0], "ret": [0.1, 0.2, 0.3]})
-        groups = cohorts.bucket_groups(trades, "x", [("lo", 0.0, 1.0), ("hi", 1.0, float("inf"))])
-        assert [(label, rets.tolist()) for label, rets in groups] == [("lo", [0.1]), ("hi", [0.2, 0.3])]
-
     def test_render_table_rows(self) -> None:
         rets = np.array([0.1, -0.2, 0.3, -0.1, 0.2, 0.05])
         lines = cohorts.render_table("arm", [("big", rets), ("small", rets[:2])], [("ALL", rets), ("tiny", rets[:1])], label_width=8)

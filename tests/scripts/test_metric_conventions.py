@@ -30,15 +30,11 @@ _SORTINO_MENTION = re.compile(r"sortino", re.IGNORECASE)
 _CANONICAL_IMPORTS = ("compute_trade_metrics", "compute_daily_sortino")
 
 # A study may reach the canonical helpers indirectly, through a research module that imports
-# them itself — the cohort studies get every table from cohorts, and qullamaggie-ranking-lab.py
-# gets every Sortino it prints from ranking_lab's decile tables and portfolio_replay's
-# equity-curve metric, and importing the helper directly
-# just to satisfy a grep would be an unused import. Delegating to one of these counts, and
+# them itself — the studies with delisted stocks get every table from cohorts, and importing the
+# helper directly just to satisfy a grep would be an unused import. Delegating to one of these counts, and
 # `test_delegates_are_themselves_canonical` holds them to the same rule they stand in for.
 _CANONICAL_DELEGATES = {
     "turtlex.research.cohorts": REPO_ROOT / "turtlex" / "research" / "cohorts.py",
-    "turtlex.research.ranking_lab": REPO_ROOT / "turtlex" / "research" / "ranking_lab.py",
-    "turtlex.research.portfolio_replay": REPO_ROOT / "turtlex" / "research" / "portfolio_replay.py",
     "turtlex.research.portfolio_sim": REPO_ROOT / "turtlex" / "research" / "portfolio_sim.py",
 }
 
@@ -53,8 +49,8 @@ def _imports_delegate(source: str, module: str) -> bool:
     return re.search(rf"(from|import)\s+[\w.]*{re.escape(module.rsplit('.', 1)[1])}\b", source) is not None
 
 
-def _scripts(name_glob: str = "*.py") -> list[Path]:
-    return sorted(SCRIPTS_DIR.glob(name_glob))
+def _scripts() -> list[Path]:
+    return sorted(SCRIPTS_DIR.glob("*.py"))
 
 
 @pytest.mark.parametrize("path", _scripts(), ids=lambda p: p.name)
@@ -64,7 +60,7 @@ def test_sortino_comes_from_the_shared_helpers(path: Path) -> None:
     if not _SORTINO_MENTION.search(source):
         return
     # An import, never a mention: `mod.rsplit(".")[-1] in source` would let a study that merely
-    # names ranking_lab in a comment claim delegation while hand-rolling its own Sortino.
+    # names cohorts in a comment claim delegation while hand-rolling its own Sortino.
     delegates = [mod for mod in _CANONICAL_DELEGATES if _imports_delegate(source, mod)]
     assert any(name in source for name in _CANONICAL_IMPORTS) or delegates, (
         f"{path.name} reports a Sortino without importing any of {_CANONICAL_IMPORTS} "
@@ -95,15 +91,6 @@ def test_no_private_downside_deviation(path: Path) -> None:
         f"{path.name} mentions Sortino and computes an RMS itself. Downside deviation belongs "
         "to turtlex.backtest.metrics; a second private copy alongside the imported helper is "
         "how qullamaggie-exit-sweep.py kept a losers-only daily Sortino while passing this suite."
-    )
-
-
-@pytest.mark.parametrize("path", _scripts("qullamaggie-cohorts-*.py"), ids=lambda p: p.name)
-def test_cohort_studies_use_canonical_metrics(path: Path) -> None:
-    """Every cohort study computes its trade metrics via the shared helper, or via turtlex.research.cohorts."""
-    source = path.read_text(encoding="utf-8")
-    assert "compute_trade_metrics" in source or _imports_delegate(source, "turtlex.research.cohorts"), (
-        f"{path.name} must compute metrics via compute_trade_metrics or the shared turtlex.research.cohorts pipeline."
     )
 
 

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class QullamaggieStrategy(TradingStrategy):
     """Qullamaggie-style 50-day-high breakout strategy (bk50d_s15_v1.3_roc100).
 
-    Port of the validated signal from scripts/qullamaggie-backtest-v4.py:
+    Port of the signal in docs/research/qullamaggie-backtest-v4.md:
     adjusted close breaks above the max of the prior 50 closes while sitting
     more than `sma_thresh` (12% by default) above the 50-day SMA, with a
     volume-surge cap, a 12-month ROC cap, RSI/ADR filters, a $5-$250

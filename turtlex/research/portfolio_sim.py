@@ -1,4 +1,4 @@
-"""The fixed-hold portfolio simulator behind `scripts/qullamaggie-portfolio-sim.py`.
+"""The fixed-hold portfolio simulator behind `scripts/qullamaggie-delisted.py`.
 
 Signals are bought at the next trading day's split/dividend-adjusted open (matching
 `SignalProcessor.calculate_entry_data`), each sized as a fraction of the portfolio's value
@@ -10,8 +10,8 @@ marked to market, not force-closed. Fractional shares, no commission or slippage
 The calendar is SPY's trading days (`qm.load_trading_days`), and every equity-curve metric
 comes from `turtlex.backtest.metrics`.
 
-Exit rules other than the time cap are measured by `scripts/qullamaggie-exit-sweep.py`, which
-reconciles its baseline with this simulator to the dollar.
+Exit rules other than the time cap are measured by `scripts/qullamaggie-portfolio-delisted.py`,
+whose simulator repeats this one to the dollar.
 """
 
 from collections import Counter

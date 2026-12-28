@@ -129,11 +129,8 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
   earlier. Otherwise recent takeovers would count while the surviving trades from the same days don't.
 - A stock has stopped when its last bar is more than 7 days older than the newest bar loaded.
 - The per-trade metrics annualize such a trade as a full 366-day hold, its proceeds idle until then.
-- The cached signals of `ranking-lab` and `pacing` predate this rule; rebuild them with
-  `qullamaggie-ranking-lab.py --build-cache` before using either with delisted stocks.
 - The rule lives in `qm.exit_index`, `qm.last_days_of_stopped` and `cohorts.forward_returns`. It
-  covers all studies except `ranking-weights` (a frozen record) and `horizon-monthly` (it reports
-  ended series itself).
+  covers all studies.
 - The last close flatters a collapse: `SIVB` ends at $106.04, but the same shares later traded at
   $0.006 as `SIVBQ`. The A4 study has a stress test for that.
 
@@ -174,7 +171,7 @@ Buy the fundamentals month only if C changes conclusions, or for the revenue stu
   non-destructive backfill of `sector`/`industry`/`cik` into `turtle.company`.
 - **Phase 4 (Research PIT layer & studies):** Polars PIT fundamentals helper in `turtlex/research/`
   (safe against late restatements and intra-quarter splits), PIT re-run of
-  `scripts/qullamaggie-cohorts-market-cap.py`, and a new quarterly revenue-growth cohort study.
+  `scripts/qullamaggie-cohorts-market-cap.py` (git tag `research-v4`), and a new quarterly revenue-growth cohort study.
 
 ⚠ **Pre-2018 delisted stocks must not drop out silently.** Phase 4 requires a sector and a market cap,
 which many of them won't have; about 30% of the actively traded delisted stocks in the sample stopped
@@ -459,12 +456,12 @@ Schema design choices:
 ### 4.2 First research studies
 
 1. **PIT Market-Cap & Survivorship comparison:**
-   - Re-run `scripts/qullamaggie-cohorts-market-cap.py` (or add a PIT variant) using `pit_market_cap`
+   - Re-run `scripts/qullamaggie-cohorts-market-cap.py` (git tag `research-v4`) (or add a PIT variant) using `pit_market_cap`
      on both active-only and active+delisted (`2018–2026`), directly measuring how much of the old
      market-cap gradient was look-ahead artifact and how much survivorship bias affected
      `bk50d_s12_v2.0`.
 2. **Quarterly Revenue Growth cohort study (`scripts/qullamaggie-cohorts-revenue.py`):**
-   - Built on `turtlex/research/cohorts.py` (`CohortSpec`) across `bk50d_s12_v2.0` (`s16`/`s20`
+   - Built on `turtlex/research/cohorts.py` across `bk50d_s12_v2.0` (`s16`/`s20`
      alongside): buckets on `rev_yoy_pct` (e.g. `<0%`, `[0–10%)`, `[10–25%)`, `[25–50%)`,
      `[50–100%)`, `>=100%`, plus `missing`) and `rev_yoy_accel`.
 

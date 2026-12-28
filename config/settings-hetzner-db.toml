@@ -3,14 +3,13 @@
 # This is the one profile that names a *database* rather than a machine, and it is deliberate:
 # every other profile identifies the host it runs on and inherits localhost Postgres. Use this
 # only when a laptop needs the VPS's deep history — the local Docker copy is a 5-year mirror
-# (scripts/update-local-db.sh), which is not enough for the walk-forward folds in
-# docs/specs/qullamaggie-ranking-loop.md.
+# (scripts/update-local-db.sh), which is not enough for studies from 2010 on.
 #
 # `app_user` is the same read/write application role the CLIs use locally, so DB_APP_PASSWORD —
 # the only database secret Settings.from_toml reads — is already the right secret and the call
 # site needs no password mapping:
 #
-#     ACTIVE_PROFILE=hetzner-db uv run scripts/qullamaggie-ranking-lab.py --build-cache
+#     ACTIVE_PROFILE=hetzner-db uv run scripts/qullamaggie-delisted.py --build-cache
 #
 # ⚠ This profile is NOT read-only. It was `claude` (SELECT-only) until 2026-08-29; under
 # `app_user` anything run here can INSERT/UPDATE/DELETE in the VPS's `turtle` schema — including

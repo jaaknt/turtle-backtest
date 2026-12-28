@@ -31,7 +31,7 @@ DATA_END = date(2026, 6, 30)
 
 Period = tuple[date, date]
 
-# First and last signal date of the periods every study reports separately, those of qullamaggie-backtest-v4.py
+# First and last signal date of the periods every study reports separately
 PERIODS: tuple[Period, ...] = (
     (DATA_START, date(2015, 12, 31)),
     (date(2016, 1, 1), date(2020, 12, 31)),

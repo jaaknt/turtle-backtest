@@ -135,7 +135,7 @@ turtlex/strategy/exit/           ← Exit strategies
 turtlex/strategy/ranking/        ← Signal ranking strategies
 turtlex/portfolio/      ← Multi-position portfolio management
 turtlex/backtest/       ← Backtesting engine
-turtlex/research/       ← Whole-universe signals, cohort studies, portfolio replay
+turtlex/research/       ← Whole-universe signals, delisted stocks, portfolio simulation
 turtlex/repository/   ← Repository pattern (all SQL lives here)
 turtlex/model.py        ← Domain model dataclasses
 turtlex/client/        ← External API clients (async)

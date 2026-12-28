@@ -1,4 +1,4 @@
-"""The fixed-hold portfolio simulator behind scripts/qullamaggie-portfolio-sim.py."""
+"""The fixed-hold portfolio simulator behind scripts/qullamaggie-delisted.py."""
 
 from datetime import date, timedelta
 

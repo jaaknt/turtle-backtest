@@ -52,7 +52,7 @@ from turtlex.strategy.ranking.base import RankingStrategy
 # worse than the cohort curves below, so the shapes are kept as-is and only rescaled.
 #
 # What IS committed is the out-of-sample check: docs/research/archive-v4/result-qullamaggie-ranking-weights.md
-# (regenerate with scripts/qullamaggie-ranking-weights.py) replays 2021-2026 at matched
+# (its script is under the git tag research-v4) replays 2021-2026 at matched
 # selectivity. Read the CAGR figures there rather than copying them here -- they move slightly
 # on every regeneration, so any number transcribed into this comment is wrong by the next run.
 # The direction is stable: 40/35/25 beats the old weights at every selectivity at s12 and s16,

@@ -9,7 +9,7 @@ behind `required_margin` and a duplicate would charge every later candidate a ma
 hypothesis earned.
 
 The protocol, the acceptance rule and the loop are defined in
-[docs/specs/qullamaggie-ranking-loop.md](../../specs/qullamaggie-ranking-loop.md). Read that before
+[docs/specs/qullamaggie-ranking-loop.md](qullamaggie-ranking-loop.md). Read that before
 reading a verdict here: none of these numbers mean anything without the matched-selectivity and
 random-null controls the protocol imposes.
 

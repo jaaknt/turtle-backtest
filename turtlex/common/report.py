@@ -24,8 +24,8 @@ def run_timestamp() -> str:
 def config_table(rows: Sequence[tuple[str, str]]) -> str:
     """Render a study's run configuration as the standard `| Parameter | Value |` table.
 
-    Every cohort study writes the same table so its settings can be diffed against another
-    study's at a glance. Values that depart from the shared cohort setup — a dropped filter,
+    Every study writes the same table so its settings can be diffed against another
+    study's at a glance. Values that depart from the shared setup — a dropped filter,
     an ungated run, a non-standard algorithm set — are bolded by the caller.
 
     Args:

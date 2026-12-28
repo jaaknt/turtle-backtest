@@ -1,22 +1,13 @@
-"""Shared pipeline for the scripts/qullamaggie-cohorts-*.py studies.
+"""Shared pipeline of the studies on `turtlex.research.traded_universe`.
 
-A cohort study drops one production entry filter, raises signals for each algorithm arm,
-holds every entry a fixed 366 calendar days (`qm.HOLD_TEXT`), and tabulates the returns by
-buckets of the variable the dropped filter used to cap. The studies differ only in which
-filter they drop, which variable they bucket and how they label the table; everything else
-lives here, so a study script is its docstring, its configuration table and a `CohortSpec`.
+It raises signals for an algorithm arm, optionally without some production entry filters, holds every
+entry a fixed 366 calendar days (`qm.HOLD_TEXT`), and tabulates the returns.
 
 Signals come from `turtlex.research.qullamaggie`, which is parity-tested against
 `QullamaggieStrategy`, and every metric from `turtlex.backtest.metrics`.
-
-Two universes are available on the command line. The default one, `--universe today`, holds the stocks
-that are large today. `--universe traded` holds those that traded enough on the signal date, delisted
-ones included, from the local copy of `turtlex.research.traded_universe`; it writes a result document
-of its own, with a table per period.
 """
 
-import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -25,10 +16,7 @@ import numpy as np
 import polars as pl
 
 from turtlex.backtest.metrics import TradeMetrics, compute_trade_metrics
-from turtlex.common.report import config_table, run_timestamp
-from turtlex.config.logging import setup_logging
-from turtlex.config.settings import Settings
-from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.common.report import run_timestamp
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 
@@ -38,11 +26,6 @@ EVAL_END = date(2026, 6, 26)
 MIN_LOSERS = 5
 # Below this many trades a cohort row prints dashes instead of metrics.
 MIN_TRADES = 5
-
-# (label, lower bound inclusive, upper bound exclusive)
-Bucket = tuple[str, float, float]
-# (label, condition over the trade frame)
-Reference = tuple[str, pl.Expr]
 
 
 @dataclass(frozen=True)
@@ -63,40 +46,6 @@ STANDARD_ARMS = (
     Arm("bk50d_s16_v2.0", 0.16),
     Arm("bk50d_s12_v2.0", 0.12),
 )
-
-
-@dataclass(frozen=True)
-class CohortSpec:
-    """Everything that distinguishes one cohort study from another.
-
-    Attributes:
-        title: Markdown H1 of the result document, without the leading `# `
-        result_path: Where the result document is written
-        config_rows: Rows of the document's configuration table
-        tables: Renders one arm's trade frame (from `cohort_trades`) as table lines
-        arms: The algorithm variants to run, one table block each
-        drop: Names from `qm.entry_filters` the study removes
-        require: Columns that must be non-null for a bar to be a candidate — the cohort
-            variable, when it is not already guarded by a production filter
-        gated: Apply the `qm.MIN_RANKING` gate. Off for studies whose cohort variable is a
-            ranking input, where the gate would filter on the variable being measured
-        add_indicators: Adds the study's own cohort column to the indicator frame
-        preamble: Markdown placed between the run date and the configuration table
-        universe: Which stocks to load, for a study that widens the universe; the default
-            qualified universe when None
-    """
-
-    title: str
-    result_path: Path
-    config_rows: Sequence[tuple[str, str]]
-    tables: Callable[[Arm, pl.DataFrame], list[str]]
-    arms: Sequence[Arm] = STANDARD_ARMS
-    drop: Sequence[str] = ()
-    require: Sequence[str] = ()
-    gated: bool = True
-    add_indicators: Callable[[pl.DataFrame], pl.DataFrame] | None = None
-    preamble: str = ""
-    universe: qm.Universe | None = None
 
 
 def config_rows(rows: dict[str, str | None]) -> list[tuple[str, str]]:
@@ -265,21 +214,6 @@ def returns(trades: pl.DataFrame, condition: pl.Expr | None = None) -> np.ndarra
     return selected["ret"].to_numpy()
 
 
-def bucket_groups(trades: pl.DataFrame, column: str | pl.Expr, buckets: Sequence[Bucket]) -> list[tuple[str, np.ndarray]]:
-    """Split trade returns into half-open `[lo, hi)` buckets of `column`.
-
-    Args:
-        trades: Trade frame from `cohort_trades`
-        column: Cohort variable, as a column name or an expression over the trade frame
-        buckets: (label, lo, hi) per row, in display order
-
-    Returns:
-        (label, returns) per bucket.
-    """
-    value = pl.col(column) if isinstance(column, str) else column
-    return [(label, returns(trades, (value >= lo) & (value < hi))) for label, lo, hi in buckets]
-
-
 def metrics(rets: np.ndarray) -> TradeMetrics | None:
     """The trade metrics of a set of returns, or None below MIN_TRADES of them.
 
@@ -336,33 +270,7 @@ def render_table(
     return lines
 
 
-def bucket_table(
-    heading: str,
-    trades: pl.DataFrame,
-    column: str | pl.Expr,
-    buckets: Sequence[Bucket],
-    references: Sequence[Reference],
-    label_width: int = 16,
-) -> list[str]:
-    """Render the standard table: one row per bucket, then `ALL` and the reference rows.
-
-    Args:
-        heading: Text of the `###` heading
-        trades: Trade frame from `cohort_trades`
-        column: Cohort variable, as a column name or an expression over the trade frame
-        buckets: (label, lo, hi) per row
-        references: (label, condition) per footer row — typically what the dropped
-            production filter would have kept
-        label_width: Width of the label column
-
-    Returns:
-        The rendered table lines.
-    """
-    footer = [("ALL", returns(trades)), *((label, returns(trades, cond)) for label, cond in references)]
-    return render_table(heading, bucket_groups(trades, column, buckets), footer, label_width)
-
-
-def write_result(path: Path, title: str, config: str, lines: Sequence[str], preamble: str = "", results_intro: str = "") -> None:
+def write_result(path: Path, title: str, config: str, lines: Sequence[str], results_intro: str = "") -> None:
     """Write a cohort study's result document.
 
     Args:
@@ -370,79 +278,14 @@ def write_result(path: Path, title: str, config: str, lines: Sequence[str], prea
         title: H1 text, without the leading `# `
         config: Rendered configuration table, from `config_table`
         lines: Result lines, placed in one `text` code block
-        preamble: Markdown placed between the run date and the configuration
         results_intro: Markdown placed between the results heading and the tables
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     body = "\n".join(lines)
     path.write_text(
-        f"# {title}\n\nRun date: {run_timestamp()}\n\n{preamble}"
-        f"## Configuration\n\n{config}\n## Results\n\n{results_intro}```text\n{body}\n```\n"
+        f"# {title}\n\nRun date: {run_timestamp()}\n\n## Configuration\n\n{config}\n## Results\n\n{results_intro}```text\n{body}\n```\n"
     )
     print(f"\nResults saved to {path}", flush=True)
-
-
-def load_universe(
-    bars_history: DailyBarsQueryRepository,
-    start: date = EVAL_START,
-    add_indicators: Callable[[pl.DataFrame], pl.DataFrame] | None = None,
-    universe: qm.Universe | None = None,
-    end: date | None = None,
-) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """Load the qualified universe from `start` to `end` and compute its indicators.
-
-    Bars run to today by default rather than to the window end: a 366d hold needs forward
-    data beyond the last signal date.
-
-    Args:
-        bars_history: Repository for accessing historical bar data
-        start: First signal date; `qm.load_bars` adds the indicator warmup before it
-        add_indicators: The study's own indicator step, run after `qm.add_indicators`
-        universe: Which stocks to load, for a study that widens the universe; the default
-            qualified universe when None
-        end: Last bar date to load; today when None
-
-    Returns:
-        (indicator frame, entry-resolution frame of symbol, date, adj_open).
-    """
-    print("Loading bars …", flush=True)
-    df = qm.load_bars(bars_history, start, end or date.today(), universe)
-    print("Computing indicators …", flush=True)
-    # Project down to the columns qm.resolve_entries reads before building the indicator
-    # frame, so the full-width bar frame is released rather than held alongside it.
-    bars = df.select("symbol", "date", "adj_open")
-    df = qm.add_indicators(df)
-    if add_indicators is not None:
-        df = add_indicators(df)
-    return df, bars
-
-
-def run_cohort_study(spec: CohortSpec) -> None:
-    """Run a standard cohort study end to end and write its result document.
-
-    Args:
-        spec: The study's definition
-    """
-    settings = Settings.from_toml()
-    bars_history = DailyBarsQueryRepository(engine=settings.engine)
-
-    print("Loading SPY regime …", flush=True)
-    bull_dates = qm.load_spy_regime(bars_history, EVAL_START, EVAL_END)
-    df, bars = load_universe(bars_history, add_indicators=spec.add_indicators, universe=spec.universe)
-
-    config = config_table(spec.config_rows)
-    print("\n" + config)
-
-    lines: list[str] = []
-    for arm in spec.arms:
-        print(f"  {arm.label} …", flush=True)
-        trades = cohort_trades(df, bars, bull_dates, arm.sma_thresh, drop=spec.drop, require=spec.require, gated=spec.gated)
-        print(f"    {trades.height} trades", flush=True)
-        table = spec.tables(arm, trades)
-        lines.extend(table)
-        print("\n".join(table))
-
-    write_result(spec.result_path, spec.title, config, lines, spec.preamble)
 
 
 def traded_config_rows(rows: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
@@ -493,93 +336,3 @@ def traded_part_trades(
     return cohort_trades(
         df, df, bull_dates, sma_thresh, drop=drop, require=require, gated=gated, start=start, end=end, extra=conditions, data_end=data_end
     )
-
-
-def traded_trades(spec: CohortSpec, stocks: tu.TradedUniverse) -> list[pl.DataFrame]:
-    """Raise a study's trades on the traded universe, over all periods.
-
-    The stocks are walked part by part, which gives the same trades as one read: no step of the
-    signal path crosses symbols.
-
-    Args:
-        spec: The study's definition
-        stocks: The cached universe
-
-    Returns:
-        One frame per arm, as from `cohort_trades` but in the order of the parts.
-    """
-    bull_dates, data_end = stocks.bull_dates, stocks.days[-1]
-    by_arm: list[list[pl.DataFrame]] = [[] for _ in spec.arms]
-    for part in stocks.parts():
-        df = qm.add_indicators(part)
-        if spec.add_indicators is not None:
-            df = spec.add_indicators(df)
-        for arm, trades in zip(spec.arms, by_arm, strict=True):
-            trades.append(
-                traded_part_trades(df, bull_dates, arm.sma_thresh, data_end, drop=spec.drop, require=spec.require, gated=spec.gated)
-            )
-    return [pl.concat(trades) for trades in by_arm]
-
-
-def run_traded_study(spec: CohortSpec) -> None:
-    """Run a cohort study on the traded universe and write its result document.
-
-    The document stands next to the study's own one, as `<name>-delisted.md`.
-
-    Args:
-        spec: The study's definition
-    """
-    stocks = tu.load_cache()
-    config = config_table(traded_config_rows(spec.config_rows))
-    print("\n" + config, flush=True)
-
-    lines: list[str] = []
-    for arm, trades in zip(spec.arms, traded_trades(spec, stocks), strict=True):
-        for period in tu.PERIODS:
-            table = spec.tables(arm, trades.filter(pl.col("date").is_between(*period)))
-            lines.extend(f"{line}, {tu.period_label(period)}" if line.startswith("### ") else line for line in table)
-    print("\n".join(lines))
-    write_result(traded_path(spec.result_path), f"{spec.title} With Delisted Stocks", config, lines, spec.preamble)
-
-
-def traded_path(path: Path) -> Path:
-    """Where a study's result on the traded universe goes: `<name>-delisted.md` next to its own document.
-
-    Args:
-        path: The study's own result document
-    """
-    return path.with_stem(f"{path.stem}-delisted")
-
-
-def parse_traded(description: str) -> bool:
-    """Parse the command line of a cohort study.
-
-    Args:
-        description: What the study is, for `--help`
-
-    Returns:
-        Whether to run on the traded universe rather than on today's.
-    """
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument(
-        "--universe",
-        choices=("today", "traded"),
-        default="today",
-        help="today: stocks that are large today. traded: stocks that traded enough on the signal date, delisted ones "
-        "included, from the local copy that qullamaggie-delisted.py --build-cache stores",
-    )
-    return bool(parser.parse_args().universe == "traded")
-
-
-def main(spec: CohortSpec) -> None:
-    """Command line of a cohort study: run it on the universe `--universe` names.
-
-    Args:
-        spec: The study's definition
-    """
-    traded = parse_traded(spec.title)
-    setup_logging()
-    if traded:
-        run_traded_study(spec)
-    else:
-        run_cohort_study(spec)
