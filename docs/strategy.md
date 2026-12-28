@@ -156,7 +156,7 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 | Category | Condition |
 | ---------- | ----------- |
 | Breakout | Adjusted close > max of prior 50 closes |
-| Trend distance | Adjusted close more than 12% above the 50-day SMA — the default of the `sma_thresh` constructor parameter, overridable with `--trading-param sma_thresh=0.20` |
+| Trend distance | Adjusted close more than 20% above the 50-day SMA — the default of the `sma_thresh` constructor parameter, overridable with `--trading-param sma_thresh=0.12` |
 | Volume | Average volume ≥ 500k; dry-up < 0.90 of average; surge capped at 2.0× |
 | Momentum caps | 12-month ROC < 100%; RSI(14) < 70 |
 | Volatility | ADR(20) ≥ 3%; ADR change ≤ 0.90 |
@@ -173,7 +173,7 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 | **Primary signal** | Box breakout | Tight consolidation breakout | Weekly momentum | 50-day-high breakout |
 | **Time frame** | Daily | Weekly | Weekly | Daily |
 | **Volume required** | Yes (>110% EMA10) | Optional | Yes (>110% prev week) | Yes (dry-up + surge cap) |
-| **EMA stack** | EMA10 > EMA20 > EMA50 > EMA200 | EMA10 > EMA20 | EMA(200) proximity | >12% above SMA(50) (default) |
+| **EMA stack** | EMA10 > EMA20 > EMA50 > EMA200 | EMA10 > EMA20 | EMA(200) proximity | >20% above SMA(50) (default) |
 | **New highs window** | 20 bars | 10 bars | 10 weeks | 50 bars |
 | **Stop loss** | At box bottom | Consolidation midpoint −2% | None specified | None specified |
 
@@ -255,7 +255,7 @@ Cohort-derived ranking for Qullamaggie-style breakout signals. Scores each signa
 
 ADR compression (`adr_pct_change`), 12-month ROC (`roc_252d`) and RSI(14) previously carried 12/10/3 points. They were dropped in 2026-07-29: 25–75% of each one's apparent power was a time effect (years with high average readings were high-return years), and all three reversed sign between the halves of 2010-2020. Re-adding them at low weight purely as tie-breakers was tested and recovered nothing.
 
-Expects the shift-1 indicator columns produced by `QullamaggieStrategy`; a missing column or null value scores that component 0 — so pairing this ranking with a strategy that computes neither `adr_pct` nor `pct_vs_sma50` (darvas_box, mars, momentum) caps every signal at 25, below the default `--min-signal-ranking 44`, and the backtest takes no trades. The bands are calibrated at the strategy's default 15% SMA distance: lowering it (`--trading-param sma_thresh=0.05`) below 0.10 admits signals that score 0 of the 35 available points on that dimension, leaving a ceiling of 65 against that same gate. Raising it narrows the dimension — at `sma_thresh=0.20` only the top two SMA50 bands remain reachable (21 and 35 points), leaving a 14-point spread. Under the pre-2026-08-07 bands that pair was 31 and 35, a 4-point spread that left the ranking almost nothing to say at s20. This is why the re-weighting gains clearly at s12 and s16 but is mixed at s20, where CAGR is within noise and risk-adjusted metrics are slightly worse at the tightest selectivity. Note: per `result-qullamaggie-cohorts-ranking.md`, this score separates 366d outcomes monotonically and the default `>=44` gate lifts both pool Sortino and median return, though far less at s20 where the low bands are already unreachable; `result-qullamaggie-ranking-validation.md` walk-forward validates the earlier six-dimension weighting. This ranking orders surviving signals, it is not a substitute for the entry filters.
+Expects the shift-1 indicator columns produced by `QullamaggieStrategy`; a missing column or null value scores that component 0 — so pairing this ranking with a strategy that computes neither `adr_pct` nor `pct_vs_sma50` (darvas_box, mars, momentum) caps every signal at 25, so a backtest with `--min-signal-ranking 44`, the default until 2026-12-29, takes no trades. The bands are calibrated at a 12% SMA distance: lowering it (`--trading-param sma_thresh=0.05`) below 0.10 admits signals that score 0 of the 35 available points on that dimension, leaving a ceiling of 65 against that same gate. Raising it narrows the dimension — at `sma_thresh=0.20` only the top two SMA50 bands remain reachable (21 and 35 points), leaving a 14-point spread. Under the pre-2026-08-07 bands that pair was 31 and 35, a 4-point spread that left the ranking almost nothing to say at s20. This is why the re-weighting gains clearly at s12 and s16 but is mixed at s20, where CAGR is within noise and risk-adjusted metrics are slightly worse at the tightest selectivity. Note: per `result-qullamaggie-cohorts-ranking.md`, this score separates 366d outcomes monotonically and a `>=44` gate lifts both pool Sortino and median return, though far less at s20 where the low bands are already unreachable; `result-qullamaggie-ranking-validation.md` walk-forward validates the earlier six-dimension weighting. This ranking orders surviving signals, it is not a substitute for the entry filters.
 
 ---
 

@@ -153,12 +153,12 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-01 --max-tickers
 # Use a different strategy
 uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-01 --trading-strategy mars
 
-# Show only signals clearing the reference algorithm's ranking gate
+# Show only signals with a ranking of at least 44
 uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-01 --min-signal-ranking 44
 
 # Store a run in turtle.signal under a variant label. Use a multi-day window: a signal on the
 # window's last bar has no next bar yet, so its next_open stays empty until a later --end-date covers it
-uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s12_v2.0
+uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s20_v2.0
 ```
 
 **Options:**
@@ -167,9 +167,9 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --p
 - `--trading-strategy` — `darvas_box`, `mars`, `momentum`, `qullamaggie` (default: `qullamaggie`)
 - `--ranking-strategy` — `momentum`, `volume_momentum`, `breakout_quality`, `qullamaggie` (default: `qullamaggie`)
 - `--trading-param KEY=VALUE` — Override a trading-strategy constructor parameter, e.g. `--trading-param sma_thresh=0.20` (repeatable)
-- `--min-signal-ranking` — Drop signals scoring below this ranking (default: 0, keep all). Pass `44` to match the reference algorithm and `portfolio-runner`'s own default; the count kept is logged at INFO
+- `--min-signal-ranking` — Drop signals scoring below this ranking (default: 0, keep all). The reference algorithm keeps all; the count kept is logged at INFO
 - `--persist` — Write every emitted signal to `turtle.signal` (default: off). Requires a strategy that reports the signal-date close, which today means `qullamaggie`; anything else raises a descriptive `ValueError` after the scan and before the write. A scan that emits no signals writes nothing and logs a warning, whatever the strategy
-- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s12_v2.0` (default: the `--trading-strategy` name). Ignored without `--persist`
+- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s20_v2.0` (default: the `--trading-strategy` name). Ignored without `--persist`
 - `--max-tickers` — Maximum symbols to scan (default: 10000)
 - `--verbose` — Enable detailed logging
 
@@ -206,10 +206,8 @@ Date       │ Symbol │ Sector                 │ %abv SMA50 │   ADR% │ A
 
 The seven indicator columns carry the value each column holds on the signal-date row (most are
 computed from prior-day data — see `QullamaggieStrategy.calculate_indicators_pl`) and share their
-layout with the signal table of `scripts/qullamaggie-signals-v4.py`; that script gates at
-`ranking >= 44`, so its rows are a subset of these. `Sector` comes from `turtle.company`. Every
-signal is listed unless `--min-signal-ranking` is passed, which defaults to 0 here rather than to
-`portfolio-runner`'s 44.
+layout with the signal table of `scripts/qullamaggie-signals-v4.py`. `Sector` comes from `turtle.company`. Every
+signal is listed unless `--min-signal-ranking` is passed.
 
 `Signal $` is the signal date's **raw** close — the bar every filter was evaluated on, already
 closed by the time the signal appears. `Next Open $` is the following bar's raw open, the first
@@ -385,7 +383,7 @@ uv run portfolio-runner \
 
 - `--initial-capital` - Starting capital amount (default: 30000.0)
 - `--position-size-pct` - Fraction of portfolio value per position, compounding as the portfolio grows (default: 0.04 = 4%)
-- `--min-signal-ranking` - Minimum signal ranking threshold 1-100 (default: 40)
+- `--min-signal-ranking` - Minimum signal ranking threshold 0-100 (default: 0, keep all)
 
 **Universe Selection:**
 
@@ -516,7 +514,7 @@ The `lightyear-import` console script parses every `*.csv` account statement in 
 
 The `reference` column is the unique key and inserts use `ON CONFLICT DO NOTHING`, so re-importing overlapping statements never double-counts. A second run over an unchanged folder reports 0 inserted.
 
-After inserting, every run links each stored buy whose `signal_id` is still NULL to the `turtle.signal` row it was most plausibly bought off: same symbol, `signal_date` within the 30 calendar days strictly before the buy, newest first, then highest ranking. No ranking gate is applied, so a buy off a sub-44 signal still links. Because it covers all unlinked buys, not just this run's inserts, a buy imported before `signal-runner --persist` stored its signal is linked by the next import. Sells are never linked. The summary line reports the count as `buys linked to a signal`.
+After inserting, every run links each stored buy whose `signal_id` is still NULL to the `turtle.signal` row it was most plausibly bought off: same symbol, `signal_date` within the 30 calendar days strictly before the buy, newest first, then highest ranking. No ranking gate is applied, so a buy off a low-ranked signal still links. Because it covers all unlinked buys, not just this run's inserts, a buy imported before `signal-runner --persist` stored its signal is linked by the next import. Sells are never linked. The summary line reports the count as `buys linked to a signal`.
 
 The ticker group is a hand-maintained watchlist; nothing in this codebase writes it. Seed it with SQL before the first run, or every row is silently dropped:
 

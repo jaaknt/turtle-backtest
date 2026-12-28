@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
 """
-Current-period trade report for bk50d_s12_v2.0.
+Current-period trade report for bk50d_s20_v2.0.
 
 Signal logic is imported from turtlex.research.qullamaggie, which is parity-tested against
 QullamaggieStrategy (the strategy behind `backtest-runner --trading-strategy qullamaggie`), so
 this report and the backtest runner agree on (symbol, signal_date, entry_date, entry_price).
 
 Filters: RSI<70, ADR mean-of-ratios>=3.0%, ADR_change<90%, roc_12m<100%, vol_surge<2.0x,
-SPY>200d SMA, raw close>$5&<$250, avg_vol>=100K, >12% above the 50d SMA.
+SPY>200d SMA, raw close>$5&<$250, avg_vol>=100K, >20% above the 50d SMA.
 Indicators run on split/dividend-adjusted prices; the $5-$250 band stays on the raw close.
 Entry is the next trading bar's adjusted open, matching the production runner. Positions are
 open — each is marked to its symbol's latest available adjusted close.
 
-Signals are gated at QullamaggieRanking >= qm.MIN_RANKING, matching the portfolio-runner
---min-signal-ranking default, so the report covers the trades the standard bk50d_s12_v2.0
-algorithm would actually have taken. The gate is applied after `qm.get_signals` has run the
-cooldown chain, so a rank-rejected signal still consumes its symbol's 30-day cooldown — the
-same ordering the production path gets from ranking downstream of the strategy.
+Every signal is listed: the baseline has had no ranking limit since 2026-12-29.
 
 Display window: 2025-07-01 - today. The candidate window starts WARMUP_DAYS earlier so the
 30-day cooldown state is correct at the start of the display window.
@@ -37,7 +33,7 @@ from turtlex.research import qullamaggie as qm
 DISPLAY_START = date(2025, 7, 1)
 DISPLAY_END = date.today()
 
-STRATEGY_LABEL = "bk50d_s12_v2.0"
+STRATEGY_LABEL = "bk50d_s20_v2.0"
 
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-trades-v4.md"
 
@@ -66,14 +62,9 @@ def main() -> None:
 
     print(f"Generating signals for {STRATEGY_LABEL} …", flush=True)
     sig = qm.get_signals(df, bull_dates, DISPLAY_START)
-    n_ungated = len(sig)
-    sig = qm.add_ranking(sig).filter(pl.col("ranking") >= qm.MIN_RANKING)
-    n_gated = len(sig)
+    n_signals = len(sig)
     sig = qm.resolve_entries(sig, bars)
-    print(
-        f"  {n_ungated} signals in display window, {n_gated} at ranking >= {qm.MIN_RANKING}, {len(sig)} with an entry bar",
-        flush=True,
-    )
+    print(f"  {n_signals} signals in display window, {len(sig)} with an entry bar", flush=True)
 
     hdr = (
         f"{'Signal':<11}│ {'Entry':<11}│ {'Symbol':<7}│ {'Entry $':>8} │ {'Curr Price':>10} │ {'Change %':>9} │ "
@@ -113,7 +104,6 @@ def main() -> None:
         fh.write(f"# {STRATEGY_LABEL} — Trade Report\n\n")
         fh.write(f"Run date: {run_timestamp()}\n\n")
         fh.write(f"Period: {DISPLAY_START} – {DISPLAY_END}\n\n")
-        fh.write(f"Ranking gate: QullamaggieRanking >= {qm.MIN_RANKING}\n\n")
         fh.write("```text\n")
         fh.write(output)
         fh.write("\n```\n")

@@ -100,9 +100,9 @@ See [docs/scripts.md](docs/scripts.md) for complete documentation, usage example
 
 ## Research
 
-The reference strategy is `bk50d_s12_v2.0`: a 50-day-high breakout at least 12% above the 50-day
-SMA, entered at the next day's adjusted open and held for 366 calendar days, with a minimum ranking
-of 44. See the [definition](docs/research/qullamaggie-backtest-v4.md) for the remaining filters, and
+The reference strategy is `bk50d_s20_v2.0`: a 50-day-high breakout at least 20% above the 50-day
+SMA, entered at the next day's adjusted open and held for 366 calendar days,
+without a minimum ranking. See the [definition](docs/research/qullamaggie-backtest-v4.md) for the remaining filters, and
 the [results](docs/research/archive-v4/result-qullamaggie-backtest-v4.md).
 
 **These results are far too optimistic:** they leave out delisted companies. With those included, the strategy

@@ -15,11 +15,11 @@ logger = logging.getLogger(__name__)
 
 
 class QullamaggieStrategy(TradingStrategy):
-    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s15_v1.3_roc100).
+    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v2.0).
 
     Port of the signal in docs/research/qullamaggie-backtest-v4.md:
     adjusted close breaks above the max of the prior 50 closes while sitting
-    more than `sma_thresh` (12% by default) above the 50-day SMA, with a
+    more than `sma_thresh` (20% by default) above the 50-day SMA, with a
     volume-surge cap, a 12-month ROC cap, RSI/ADR filters, a $5-$250
     raw-close band, and a SPY > 200d SMA market-regime gate. Signals
     within 30 calendar days of the previous accepted trigger are suppressed.
@@ -37,7 +37,10 @@ class QullamaggieStrategy(TradingStrategy):
     validated backtest code has none.
     """
 
-    SMA_THRESH = 0.12
+    # Raised 12% -> 20% on 2026-12-29, together with dropping the ranking limit of 44. With delisted
+    # stocks it is the only filter with a large, reliable effect, but the strategy still trails SPY. See
+    # docs/research/summary-delisted-stocks.md.
+    SMA_THRESH = 0.20
     # Lowered 500K -> 100K on 2026-08-02. Volume predicts nothing above 100K — `>=500K` was
     # indistinguishable from no floor while discarding 42% of signals — but `(<100K)` is
     # genuinely bad (median +6.8% vs ~+40%, CVaR95 -86.6%). See
@@ -87,7 +90,7 @@ class QullamaggieStrategy(TradingStrategy):
             warmup_period: Number of days of historical data needed for indicators
             min_bars: Minimum number of bars required for analysis
             sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
-                on the breakout day (0.12 = 12%)
+                on the breakout day (0.20 = 20%)
         """
         super().__init__(bars_history, ranking_strategy, time_frame_unit, warmup_period, min_bars)
         self.sma_thresh = sma_thresh

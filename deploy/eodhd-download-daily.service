@@ -15,6 +15,6 @@ ExecStart=%h/.local/bin/uv run download-eodhd-data --data history
 # exists, so re-scanning the last week backfills it (docs/specs/persist-signal.md, Verification
 # step 6). The wider window cannot double-emit — the cooldown loop runs over the full warmup
 # window before filtering to start_date. systemd does no command substitution of its own, hence /bin/sh -c.
-ExecStart=/bin/sh -c 'exec %h/.local/bin/uv run signal-runner --trading-strategy qullamaggie --ranking-strategy qullamaggie --persist --persist-label bk50d_s12_v2.0 --start-date "$(date -I -d "7 days ago")" --end-date "$(date -I)"'
+ExecStart=/bin/sh -c 'exec %h/.local/bin/uv run signal-runner --trading-strategy qullamaggie --ranking-strategy qullamaggie --persist --trading-param sma_thresh=0.20 --persist-label bk50d_s20_v2.0 --start-date "$(date -I -d "7 days ago")" --end-date "$(date -I)"'
 StandardOutput=journal
 StandardError=journal

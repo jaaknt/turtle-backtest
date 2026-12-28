@@ -42,6 +42,30 @@ buy and sale. **None passed**, so by those rules the search on this data ends, t
 The best one owes its lead to 2021–2025, and has almost none (+0.1) without its best year, 2025. Its 90%
 range is −5.0 to +8.6 points.
 
+## Does each filter help to beat SPY?
+
+Added 2026-12-29. Every filter was removed on its own, at 12% with the ranking limit and at 20% without it, and judged by the
+trades' lead over SPY. Full result: [Which entry filters help to beat SPY?](result-qullamaggie-filter-check.md)
+
+| Filter | Lead lost without it, 12% / 20% | Verdict |
+|---|---|---|
+| Distance over the 50-day average | 0.0 / 9.1 | Helps; at 12% the ranking limit hides it |
+| Ranking at least 44 | 4.6 / not used | Helps per trade at 12%, but the portfolio does better without it |
+| SPY over its 200-day average | 2.3 / 2.9 | Helps per trade, but the portfolio does better without it |
+| ADR(10) / ADR(50) below 90% | 2.7 / 5.8 | Helps at 20%, unclear at 12% |
+| ADR at least 3% | 0.2 / 0.7 | Hardly matters |
+| RSI below 70 | 1.8 / 4.1 | Unclear |
+| 50-day high | 2.9 / 2.6 | Unclear; 20, 100 and 252 days are not better |
+| 12-month return below 100% | 2.1 / 3.4 | Unclear |
+| Volume below 2 times its average | 1.0 / 1.5 | Unclear |
+| 30-day cooldown | −1.6 / −3.2 | No use per trade; without it the same stock is bought again and again |
+| Price $5 to $250 | −0.5 / −0.4 | No use |
+| 100K shares a day | 0.0 / 0.0 | No use: the traded-value limit already covers it |
+
+**Dropping the three useless filters doesn't help.** The portfolio's lead over SPY, after costs and with idle cash in SPY, goes
+from −6.4 to −8.0 points a year at 12%, and from −0.8 to −1.7 at 20%. None of the 35 single changes reaches the pass mark of
++2 points; the best two get +0.6.
+
 ## How far off the published figures are
 
 `bk50d_s12_v2.0`, ranking at least 44:
@@ -91,7 +115,7 @@ Both changes together, compared with the rules now:
 
 ## Not rechecked
 
-- **Never varied with delisted stocks:** the 50-day breakout, the 30-day cooldown and the entry at the next open.
+- **Never varied with delisted stocks:** the entry at the next open.
 - **Sectors:** delisted stocks have no sector in the database, so these studies include all sectors.
 - **Market cap:** needs the market cap of the time, which the database doesn't have.
 - **Still with today's stocks, so too optimistic in level:** the limit order, fill rate, monthly, long-term, relax
@@ -112,4 +136,6 @@ Both changes together, compared with the rules now:
 3. **Don't buy fundamentals data for this strategy.** For a different idea it can still be worth it.
 4. **Don't trade the signals expecting to beat SPY.**
 
-No code has changed: the live scan, the strategy and the `bk50d_s12_v2.0` baseline still use the rules now.
+On 2026-12-29 the live scan, the strategy's default and the baseline moved to more than 20% above the 50-day average
+without a ranking limit (`bk50d_s20_v2.0`). It is the better of the two, not a strategy that beats SPY. "Rules now" on this
+page and in the studies means the rules until then.

@@ -69,8 +69,7 @@ def format_signal_table(signals: list[Signal], sectors: Mapping[str, str]) -> st
     """Render signals as a fixed-width table, one row per signal.
 
     Identity, then the signal-date indicators, then ranking and the two prices. The indicator
-    columns share their layout with the signal table of scripts/qullamaggie-signals-v4.py; that
-    script gates at ranking >= 44, so its rows are a subset of these.
+    columns share their layout with the signal table of scripts/qullamaggie-signals-v4.py.
 
     Signal $ is the signal date's raw close -- the bar every filter was evaluated on, which is
     already closed when the signal appears. Next Open $ is the following bar's raw open, the
@@ -152,8 +151,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
         "--min-signal-ranking",
         type=int,
         default=0,
-        help="Drop signals scoring below this ranking; 0 keeps every signal (default: 0). "
-        "The reference algorithm gates at 44, matching portfolio-runner's own default",
+        help="Drop signals scoring below this ranking; 0 keeps every signal, as the reference algorithm does (default: 0)",
     )
     parser.add_argument(
         "--persist",
@@ -166,7 +164,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         metavar="LABEL",
-        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s12_v2.0 "
+        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s20_v2.0 "
         "(default: the --trading-strategy name). Ignored without --persist",
     )
     parser.add_argument("--max-tickers", type=int, default=10000, help="Maximum number of universe tickers to scan")

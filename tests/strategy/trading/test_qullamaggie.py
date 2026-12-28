@@ -84,7 +84,7 @@ def _make_strategy(
 
 
 def test_breakout_produces_signal() -> None:
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
     signals = strategy.get_signals("TEST.US", last_date, last_date)
@@ -95,8 +95,8 @@ def test_breakout_produces_signal() -> None:
 
 
 def test_higher_sma_thresh_blocks_breakout() -> None:
-    # the 120 breakout sits ~19% above the ~100.5 SMA50: a 25% threshold rejects it
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    # the 123 breakout sits ~22% above the ~100.5 SMA50: a 25% threshold rejects it
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date), sma_thresh=0.25)
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -104,7 +104,7 @@ def test_higher_sma_thresh_blocks_breakout() -> None:
 
 def test_lower_sma_thresh_admits_smaller_breakout() -> None:
     # a 105 close clears the 50d max (101) but is only ~4.5% above the SMA50: blocked at
-    # the 15% default, accepted at 4%
+    # the 20% default, accepted at 4%
     ohlcv = _build_ohlcv(breakouts={N - 1: 105.0})
     last_date = ohlcv["date"][-1]
     assert _make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date) == []
@@ -113,7 +113,7 @@ def test_lower_sma_thresh_admits_smaller_breakout() -> None:
 
 
 def test_bear_regime_blocks_signal() -> None:
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date, bull=False))
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -121,7 +121,7 @@ def test_bear_regime_blocks_signal() -> None:
 
 def test_volume_surge_blocks_signal() -> None:
     # 2.0M > 2x avg_vol_50 (~760K) on the breakout day
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0}, last_volume=2_000_000.0)
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, last_volume=2_000_000.0)
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -129,7 +129,7 @@ def test_volume_surge_blocks_signal() -> None:
 
 def test_roc_cap_blocks_signal() -> None:
     # close 252 bars ago is scaled down so the 12-month ROC exceeds 100%
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0}, early_close_scale=0.45)
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, early_close_scale=0.45)
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -140,7 +140,7 @@ _RSI_75_CLOSES = [100.0, 100.5, 101.0, 101.5, 102.0, 102.5, 103.0, 102.0, 102.5,
 
 
 def test_rsi_above_70_blocks_signal() -> None:
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0}, pre_breakout_closes=_RSI_75_CLOSES)
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, pre_breakout_closes=_RSI_75_CLOSES)
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -148,7 +148,7 @@ def test_rsi_above_70_blocks_signal() -> None:
 
 def test_cooldown_suppresses_second_trigger() -> None:
     # two breakout days 10 calendar days apart: only the first one signals
-    ohlcv = _build_ohlcv(breakouts={N - 11: 118.0, N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 11: 121.0, N - 1: 123.0})
     first_breakout = ohlcv["date"][N - 11]
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
@@ -158,7 +158,7 @@ def test_cooldown_suppresses_second_trigger() -> None:
 
 def test_cooldown_from_warmup_suppresses_in_range_signal() -> None:
     # a trigger 10 days before start_date suppresses the in-range breakout
-    ohlcv = _build_ohlcv(breakouts={N - 11: 118.0, N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 11: 121.0, N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -173,7 +173,7 @@ def test_returns_empty_when_insufficient_data() -> None:
 
 def test_missing_spy_data_blocks_all_signals() -> None:
     # empty SPY frame (e.g. empty/wrong database): regime filter blocks every signal
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, pl.DataFrame())
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
@@ -191,7 +191,7 @@ def test_universe_uses_qualified_symbols() -> None:
 
 def test_zero_volume_bars_are_dropped_before_indicators() -> None:
     """Zero-volume bars would skew the rolling volume averages, so they never reach the filters."""
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     with_gaps = ohlcv.with_columns(
         pl.when(pl.col("date").is_in([ohlcv["date"][5], ohlcv["date"][6]])).then(0.0).otherwise(pl.col("volume")).alias("volume")
     )
@@ -228,7 +228,7 @@ def test_describe_parameters_reports_effective_sma_thresh() -> None:
 
 
 def test_signal_carries_every_reported_indicator() -> None:
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
 
@@ -251,7 +251,7 @@ def test_signal_carries_signal_close_and_next_open() -> None:
     so reading the wrong column or the wrong bar both fail here.
     """
     breakout_idx = N - 5
-    ohlcv = _build_ohlcv(breakouts={breakout_idx: 120.0})
+    ohlcv = _build_ohlcv(breakouts={breakout_idx: 123.0})
     signal_date, last_date = ohlcv["date"][breakout_idx], ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
 
@@ -259,18 +259,18 @@ def test_signal_carries_signal_close_and_next_open() -> None:
 
     assert len(signals) == 1
     assert signals[0].date == signal_date
-    assert signals[0].signal_close == 120.0
+    assert signals[0].signal_close == 123.0
     assert signals[0].next_open == ohlcv["open"][breakout_idx + 1]
     assert signals[0].next_open != ohlcv["close"][breakout_idx + 1]
 
 
 def test_next_open_is_none_on_the_newest_bar() -> None:
     """No bar follows the last one loaded, so the price the signal could be acted on is unknown."""
-    ohlcv = _build_ohlcv(breakouts={N - 1: 120.0})
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
 
     signal = strategy.get_signals("TEST.US", last_date, last_date)[0]
 
-    assert signal.signal_close == 120.0
+    assert signal.signal_close == 123.0
     assert signal.next_open is None

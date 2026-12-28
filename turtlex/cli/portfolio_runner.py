@@ -82,8 +82,8 @@ def create_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--min-signal-ranking",
         type=int,
-        default=44,
-        help="Minimum signal ranking threshold (default: 44)",
+        default=0,
+        help="Minimum signal ranking threshold; 0 keeps every signal (default: 0)",
     )
 
     parser.add_argument(

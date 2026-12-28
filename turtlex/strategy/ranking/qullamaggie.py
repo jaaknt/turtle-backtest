@@ -113,7 +113,7 @@ class QullamaggieRanking(RankingStrategy):
     That fallback is not as graceful as it looks, and the 2026-07-29 re-weighting made it
     worse: pair this ranking with a strategy that does not compute these columns (darvas_box,
     mars, momentum compute neither) and every signal scores price only -- at most 25, below
-    the default ``--min-signal-ranking 44``, so the backtest silently takes no trades. A
+    the gate of ``--min-signal-ranking 44`` that the baseline had until 2026-12-29, so the backtest silently takes no trades. A
     missing ``adr_pct`` alone now costs 40 points rather than the 12 it cost before. Pair
     this ranking with QullamaggieStrategy, or lower the gate deliberately.
 

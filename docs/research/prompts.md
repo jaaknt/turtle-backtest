@@ -6,9 +6,9 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 
 ## Live signal generation
 
-### Signals: s12 with cohorts
+### Signals: s20 with cohorts
 
-**Goal:** Provide `bk50d_s12_v2.0` signals (`MIN_RANKING >= 44`) for period 2026-06-01 : today.
+**Goal:** Provide `bk50d_s20_v2.0` signals, without a ranking limit, for period 2026-06-01 : today.
 
 - **Output columns:**
 
@@ -28,7 +28,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   - `Last date` = latest date when stock data is available in the `turtle.daily_bars` table.
   - `Ranking` - ranking calculated according to @turtlex/strategy/ranking/qullamaggie.py
 
-- Write also a separate table with aggregated results where `%abv SMA50` is in cohorts [12-15), [15-17.5), [17.5-20), (>20):
+- Write also a separate table with aggregated results where `%abv SMA50` is in cohorts [20-25), [25-30), [30-40), (>=40):
 
   ```text
   Cohort | N | Med% | Mean% | Win% | PF | Sortino | Max DD
@@ -44,7 +44,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   exclude shares where `Shares` <= 0
   - `Entry date` - First buy date from `turtle.lightyear_transaction`
   - `Signal date` - Closest date before `Entry date` when a signal was generated: the newest
-    `bk50d_s12_v2.0` signal — **ungated**, no `QullamaggieRanking` filter — sitting **strictly**
+    signal at 12% above the 50-day SMA, the baseline's distance until 2026-12-29 — sitting **strictly**
     before the buy and no more than 50 calendar days earlier, so a stale trigger cannot attach
     itself to an unrelated buy. The window is deliberately wider than the 30-day cooldown — a buy
     placed weeks after the breakout still finds its trigger — so unlike a cooldown-width window it
@@ -53,9 +53,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   - `Days` - calendar days held, `Last date` − `Entry date`. The operands are this way round so a
     holding period reads positive; `Last date` is the symbol's latest usable bar — the same one
     `Curr Price` comes from — and is not shown as a column of its own.
-  - `Ranking` - `QullamaggieRanking` scored on the `Signal date`. Ungated like the signal it comes
-    from, so a score below the 44 the signal table gates on is printed as it stands and a buy made
-    off a weak signal stays visible; `--` exactly when `Signal date` is `--`, since there is no bar
+  - `Ranking` - `QullamaggieRanking` scored on the `Signal date`; `--` exactly when `Signal date` is `--`, since there is no bar
     to score the ranking on.
   - `Avg Price` - quantity-weighted average ticker price over the **buys** in
     `turtle.lightyear_transaction`. Sells reduce `Shares` but never move the cost basis, so `PL` is
@@ -80,11 +78,11 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 - **Output:** screen
 - **References:** `docs/research/qullamaggie-backtest-v4.md`
 - **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
-- **Note:** the signal table is gated at `MIN_RANKING >= 44`, but both cohort tables are computed over the *ungated* s12 signals on purpose. Gating them would leave the `[0-10)` through `[30-40)` ranking buckets permanently empty and destroy the only thing those tables measure — whether the score separates outcomes at all. The summary line reports how many signals the gate dropped so the two views reconcile.
+- **Note:** the ranking is shown but no longer limits the signals. The buckets below 30 stay empty: a signal at least 20% above its 50-day SMA scores at least 34.
 
-### Trades: s12 open-trade performance
+### Trades: s20 open-trade performance
 
-**Goal:** Provide `bk50d_s12_v2.0` signals for period 2025-07-01 : today.
+**Goal:** Provide `bk50d_s20_v2.0` signals for period 2025-07-01 : today.
 
 - **Output columns:**
 
@@ -107,11 +105,11 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 - **Note:** the signal layer is imported from `turtlex/research/qullamaggie.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and
   the runner agree on `(symbol, signal_date, entry_date, entry_price)`. The variant follows the strategy's
-  `SMA_THRESH`, which moved 0.15 -> **0.12** on 2026-07-30 so this study reports the standard `s12` algorithm;
+  `SMA_THRESH`, which moved 0.12 -> **0.20** on 2026-12-29 with the baseline;
   indicators are split/dividend-adjusted and the `$5-$250` band stays on the raw close. `tight_range` is not
   part of the strategy, so the former informational `TR%` column is gone. Filters: RSI<70, ADR>=3.0%,
   ADR_change<90%, roc_12m<100%, vol_surge<2.0x, SPY>200d SMA, raw close>$5&<$250,
-  avg_vol>=100K, >12% above the 50d SMA, cooldown 30d, mcap>=1.5B excl Comm/RE.
+  avg_vol>=100K, >20% above the 50d SMA, cooldown 30d, mcap>=1.5B excl Comm/RE.
 
 ## Maintenance
 

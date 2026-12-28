@@ -25,7 +25,7 @@ START = date(2020, 1, 2)
 
 def _symbol_bars(
     breakout_idx: int,
-    breakout_close: float = 120.0,
+    breakout_close: float = 123.0,
     split_at: int | None = None,
     dividend_drift: bool = False,
     zero_volume_idx: int | None = None,
@@ -199,7 +199,7 @@ class TestSignalParity:
     def test_entries_are_identical(self, universe: dict[str, pl.DataFrame], sma_thresh: float, expect_entries: bool) -> None:
         """Both paths must agree at the default threshold and under an override.
 
-        Every fixture breakout sits ~19.5% above its SMA50, so 0.25 rejects all of them:
+        Every fixture breakout sits ~22% above its SMA50, so 0.25 rejects all of them:
         a path that ignored sma_thresh would still return entries and fail the comparison.
         expect_entries keeps that case from passing vacuously as set() == set().
         """

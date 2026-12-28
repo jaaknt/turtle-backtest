@@ -25,7 +25,7 @@ from turtlex.repository.tables import EXCLUDED_SECTORS as EXCLUDED_SECTORS  # re
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 
 # Filter thresholds — must stay in lockstep with QullamaggieStrategy's class attributes.
-SMA_THRESH = 0.12
+SMA_THRESH = 0.20
 MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02; rationale on QullamaggieStrategy
 MIN_PRICE = 5.0
 MAX_PRICE = 250.0
@@ -49,7 +49,7 @@ MIN_MARKET_CAP = 1_500_000_000
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
 ENTRY_SEARCH_DAYS = 7
 
-# Holding period — the baseline bk50d_s12_v2.0 holds every trade this many calendar days and
+# Holding period — the baseline bk50d_s20_v2.0 holds every trade this many calendar days and
 # exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
 # that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
 # a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they
@@ -61,7 +61,8 @@ HOLD_TEXT = f"{HOLD_CAL}d (calendar); a stock that stops trading is sold at its 
 # newest bar loaded, so that a few missing bars don't close a trade.
 STOPPED_DAYS = 7
 
-# QullamaggieRanking gate — matches the portfolio-runner --min-signal-ranking default.
+# QullamaggieRanking gate of the baseline until 2026-12-29, bk50d_s12_v2.0. Today's baseline has none;
+# the studies that compare with the old rules still use it.
 MIN_RANKING = 44
 
 _RANKER = QullamaggieRanking()
@@ -292,6 +293,7 @@ def get_signals(
     sma_thresh: float = SMA_THRESH,
     drop: Collection[str] = (),
     extra: Sequence[pl.Expr] = (),
+    cooldown: int = COOLDOWN_DAYS,
 ) -> pl.DataFrame:
     """Apply the breakout filters and the per-symbol cooldown.
 
@@ -308,6 +310,7 @@ def get_signals(
             the filtered variable across its whole range. Empty for the production chain.
         extra: Further conditions every candidate must meet, applied ahead of the cooldown
             like the filters themselves (a window end, a not-null guard on a cohort column)
+        cooldown: Calendar days after a trigger in which its symbol can't trigger again
 
     Returns:
         Frame of surviving signals sorted by (date, symbol), carrying the indicator
@@ -333,19 +336,20 @@ def get_signals(
     ).sort(["symbol", "date"])
     if candidates.is_empty():
         return candidates
-    return candidates.filter(_cooldown_mask(candidates, start_date)).sort(["date", "symbol"])
+    return candidates.filter(_cooldown_mask(candidates, start_date, cooldown)).sort(["date", "symbol"])
 
 
-def _cooldown_mask(candidates: pl.DataFrame, start_date: date) -> pl.Series:
+def _cooldown_mask(candidates: pl.DataFrame, start_date: date, cooldown: int) -> pl.Series:
     """Mark the candidates that survive the per-symbol cooldown and fall on or after `start_date`.
 
-    A candidate within `COOLDOWN_DAYS` of its symbol's last accepted trigger is suppressed and
+    A candidate within `cooldown` days of its symbol's last accepted trigger is suppressed and
     does not restart the cooldown. Warmup-window triggers still start one, so they can suppress
     an early in-range candidate, but are not themselves kept.
 
     Args:
         candidates: Filtered candidates sorted by (symbol, date)
         start_date: Earliest date a signal may be emitted for
+        cooldown: Calendar days, see `get_signals`
 
     Returns:
         Boolean mask aligned with `candidates`' rows.
@@ -354,7 +358,7 @@ def _cooldown_mask(candidates: pl.DataFrame, start_date: date) -> pl.Series:
     last_trigger: dict[str, date] = {}
     for symbol, day in zip(candidates["symbol"].to_list(), candidates["date"].to_list(), strict=True):
         prev = last_trigger.get(symbol)
-        if prev is not None and (day - prev).days <= COOLDOWN_DAYS:
+        if prev is not None and (day - prev).days <= cooldown:
             keep.append(False)
             continue
         last_trigger[symbol] = day

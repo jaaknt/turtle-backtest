@@ -39,10 +39,11 @@ relax sweep) peaks at ~3.5 GB.
 
 ## Baseline algorithm
 
-**`bk50d_s12_v2.0`** is the reference for every comparison, example, study and doc, so quoted
-numbers stay comparable: a 50-day-high breakout more than 12% above the 50-day SMA, entered at the
-next day's adjusted open, held 366 calendar days, `QullamaggieRanking` gated at `MIN_RANKING >= 44`. `s16`/`s20` differ only in the SMA threshold; report them
-alongside s12, never instead of it. Definition: `docs/research/qullamaggie-backtest-v4.md` (Step 1).
+**`bk50d_s20_v2.0`** is the reference for every comparison, example, study and doc, so quoted
+numbers stay comparable: a 50-day-high breakout more than 20% above the 50-day SMA, entered at the
+next day's adjusted open, held 366 calendar days, with no ranking limit. Until 2026-12-29 it was `bk50d_s12_v2.0` (12%) gated at
+`QullamaggieRanking` `MIN_RANKING >= 44`; the `*-delisted` studies and older documents still mean that by
+"rules now". Neither beats SPY (`docs/research/summary-delisted-stocks.md`). Definition: `docs/research/qullamaggie-backtest-v4.md` (Step 1).
 
 ## Architecture
 

@@ -5,6 +5,9 @@
 > from +20% / +59% / +50% to +5% / +48% / +22% (2010–2015 / 2016–2020 / 2021–2025). A portfolio grew by about 7% a
 > year from 2010 to 2025, against 14% for SPY. This applies to every study that uses these stocks. See the
 > [summary with delisted stocks](summary-delisted-stocks.md).
+>
+> **Baseline since 2026-12-29: `bk50d_s20_v2.0` without a ranking limit** (Step 1 with X = 20%, `ungated`). It replaced
+> `bk50d_s12_v2.0` gated at `R>=44`, which this document calls the reference algorithm.
 
 ## Objective
 

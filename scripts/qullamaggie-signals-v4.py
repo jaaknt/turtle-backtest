@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """
-Current-period signal report for bk50d_s12_v2.0.
+Current-period signal report for bk50d_s20_v2.0.
 
-The reported signal list is gated at QullamaggieRanking >= qm.MIN_RANKING, matching the
-portfolio-runner --min-signal-ranking default. Both cohort tables are deliberately computed
-over the *ungated* s12 signals: their job is to show whether ranking and %abv SMA50 separate
-outcomes, which a table containing only scores >= 44 could not do (the [20-30) and [30-40)
-buckets would always be empty; [0-10) and [10-20) are empty regardless, since a signal clearing
-the entry filters scores at least 20).
+Every signal is listed: the baseline has had no ranking limit since 2026-12-29. The ranking is still
+shown, and both cohort tables cover the same signals. Their low ranking buckets stay empty, since a
+signal at least 20% above its 50-day average scores at least 34.
 Sector is turtle.company.sector; the signal universe excludes Communication Services and Real
 Estate, so neither ever appears there — the current-investments table reads the same column but
 over whatever is actually held, so both sectors can show up in it.
@@ -34,12 +31,11 @@ Change % by Ranking bucket -- both mark-to-latest-price, not annualized (see coh
 
 Current investments come from turtle.lightyear_transaction (real Buy/Sell executions imported
 by lightyear-import), netted per ticker and marked to the latest raw close. Their Signal date /
-Ranking are the newest s12 signal in the SIGNAL_LOOKBACK_CAL calendar days strictly before the
-buy, scored *ungated* — unlike the signal table above, a position bought off a sub-qm.MIN_RANKING
-signal shows that score rather than a "--", which here means only that no signal precedes the buy
-inside the window. A held symbol the universe no longer contains (its current market cap has fallen
-below qm.MIN_MARKET_CAP since the buy) is loaded separately and run through the same chain, and listed
-under the table.
+Ranking are the newest signal at HOLDING_SMA_T in the SIGNAL_LOOKBACK_CAL calendar days strictly before the
+buy. That is the 12% of the baseline until 2026-12-29, so that positions bought off its signals still
+find theirs; a "--" means that no signal precedes the buy inside the window. A held symbol the
+universe no longer contains (its current market cap has fallen below qm.MIN_MARKET_CAP since the buy)
+is loaded separately and run through the same chain, and listed under the table.
 
 The whole report — signal table, exclusions, both cohort tables, current investments and the
 benchmark comparison — is printed to stdout; no result doc is written.
@@ -72,15 +68,16 @@ CANDIDATE_START = date(2025, 1, 1)  # bars load from qm.WARMUP_DAYS before this
 
 SUSPICIOUS_DAY_MOVE = 0.50  # exclude signals with a >50% single-day raw-close move between entry and latest date
 
-BASE_LABEL = "bk50d_s12_v2.0"
-BASE_SMA_T = 0.12
+BASE_LABEL = "bk50d_s20_v2.0"
+BASE_SMA_T = 0.20
+HOLDING_SMA_T = 0.12  # holdings table: also finds the signals of the baseline until 2026-12-29
 SIGNAL_LOOKBACK_CAL = 50  # holdings table: how far back before a buy its matching signal may sit
 
 COHORTS = [
-    (12.0, 15.0, "[12-15)"),
-    (15.0, 17.5, "[15-17.5)"),
-    (17.5, 20.0, "[17.5-20)"),
-    (20.0, float("inf"), "[>=20)"),
+    (20.0, 25.0, "[20-25)"),
+    (25.0, 30.0, "[25-30)"),
+    (30.0, 40.0, "[30-40)"),
+    (40.0, float("inf"), "[>=40)"),
 ]
 
 RANKING_COHORTS = [
@@ -179,12 +176,10 @@ def holding_signal(signals: pl.DataFrame, symbol: str, entry_date: date) -> tupl
     days earlier count, so a stale trigger from months back cannot attach itself to an unrelated
     buy. The window is wider than the 30-day cooldown on purpose — a buy placed weeks after the
     breakout still finds its trigger — which also means two signals can fall inside it rather
-    than the at most one a cooldown-width window allows. The newest wins and qm.MIN_RANKING is
-    deliberately not applied: a position bought off a signal the gate would have dropped shows
-    that score, which "--" could not be told apart from having no signal at all.
+    than the at most one a cooldown-width window allows. The newest wins, whatever its ranking.
 
     Args:
-        signals: Ungated, ranked s12 signals over the whole candidate window (symbol, date, ranking)
+        signals: Ranked signals at HOLDING_SMA_T over the whole candidate window (symbol, date, ranking)
         symbol: Ticker code in "TICKER.US" format
         entry_date: First buy date for the position
 
@@ -405,10 +400,10 @@ def format_excluded(excluded: list[tuple[dict, SignalOutcome]]) -> str:
 def report_signals(
     kept: list[tuple[dict, SignalOutcome]], excluded: list[tuple[dict, SignalOutcome]], sectors: Mapping[str, str | None]
 ) -> None:
-    """Print the gated signal table, its summary line and the excluded signals.
+    """Print the signal table, its summary line and the excluded signals.
 
     Args:
-        kept: Every non-suspicious signal with its outcome, gated or not
+        kept: Every non-suspicious signal with its outcome
         excluded: Signals dropped for a suspicious single-day move
         sectors: Sector per ticker
     """
@@ -418,8 +413,8 @@ def report_signals(
         f"{'Ranking':>7} │ {'Entry $':>8} │ {'Curr Price':>10} │ {'Change %':>9}"
     )
     sep = "─" * len(hdr)
-    rows = [format_signal_row(row, outcome, sectors.get(row["symbol"])) for row, outcome in kept if row["ranking"] >= qm.MIN_RANKING]
-    summary = f"{BASE_LABEL} signals at ranking >= {qm.MIN_RANKING}: {len(rows)}  |  Dropped below gate: {len(kept) - len(rows)}"
+    rows = [format_signal_row(row, outcome, sectors.get(row["symbol"])) for row, outcome in kept]
+    summary = f"{BASE_LABEL} signals: {len(rows)}"
     if excluded:
         summary += f"  |  Excluded as suspicious: {len(excluded)}"
 
@@ -432,7 +427,7 @@ def report_signals(
 def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
     """Print the %abv SMA50 and Ranking cohort tables.
 
-    Both cover every non-suspicious signal, gated or not — see module docstring.
+    Both cover every non-suspicious signal.
 
     Args:
         kept: Every non-suspicious signal with its outcome
@@ -453,12 +448,11 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
         ranking_mdds[ranking_label].append(outcome.mdd)
 
     cohort_output, cohort_means = build_cohort_table(COHORTS, cohort_returns, cohort_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price, ungated) ===")
+    print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price) ===")
     print(cohort_output)
 
     ranking_output, _ranking_means = build_cohort_table(RANKING_COHORTS, ranking_returns, ranking_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price, ungated) ===")
-    print(f"All s12 signals, including those below the ranking >= {qm.MIN_RANKING} gate, so the gate can be judged.")
+    print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price) ===")
     print(ranking_output)
     return cohort_means
 
@@ -484,7 +478,7 @@ def report_holdings(
     # also the held stocks the universe dropped since: market cap now under the floor, or renamed
     held_universe = qm.Universe(min_market_cap=0, symbols=held, include_renamed=True)
     held_bars = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, held_universe)
-    holding_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(held_bars), bull_dates, CANDIDATE_START, BASE_SMA_T))
+    holding_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(held_bars), bull_dates, CANDIDATE_START, HOLDING_SMA_T))
     outside = sorted(set(held_bars["symbol"].unique()) - universe_symbols)
     for h in holdings:
         h["sector"] = sectors.get(h["symbol"])
@@ -547,8 +541,7 @@ def main() -> None:
         qm.get_signals(df, bull_dates, CANDIDATE_START, BASE_SMA_T)  # bars end at DISPLAY_END
     )
     base_sig = candidate_sig.filter((pl.col("date") >= DISPLAY_START) & (pl.col("date") <= DISPLAY_END)).sort(["date", "symbol"])
-    n_gated = int(base_sig.filter(pl.col("ranking") >= qm.MIN_RANKING).height)
-    print(f"  {len(base_sig)} signals in display window, {n_gated} at ranking >= {qm.MIN_RANKING}", flush=True)
+    print(f"  {len(base_sig)} signals in display window", flush=True)
 
     history = load_price_history(df.filter(pl.col("symbol").is_in(base_sig["symbol"].unique().to_list())))
     evaluated = [(row, evaluate_signal(row["date"], row["raw_close"], *history[row["symbol"]])) for row in base_sig.iter_rows(named=True)]

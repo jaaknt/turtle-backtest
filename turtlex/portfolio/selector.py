@@ -20,7 +20,7 @@ class PortfolioSignalSelector:
 
     def __init__(
         self,
-        min_ranking: int = 44,
+        min_ranking: int = 0,
         max_sector_concentration: float = 0.4,
         exclude_existing_positions: bool = True,
     ):
@@ -28,7 +28,7 @@ class PortfolioSignalSelector:
         Initialize signal selector with filtering parameters.
 
         Args:
-            min_ranking: Minimum signal ranking to consider (1-100 scale)
+            min_ranking: Minimum signal ranking to consider (0-100 scale); 0 keeps every signal
             max_sector_concentration: Maximum percentage of portfolio in single sector
             exclude_existing_positions: Whether to exclude signals for existing positions
         """
