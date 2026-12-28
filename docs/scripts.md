@@ -40,7 +40,7 @@ The `download-eodhd-data` console script downloads bulk data from the EODHD API 
 - `company` — Extended fundamentals per ticker: sector, industry, market cap, P/E, volume (stored in `turtle.company`)
 - `history` — Full OHLCV price history per ticker (stored in `turtle.daily_bars`), followed by the [renamed ticker](#renamed-tickers) search
 
-**Delisted stocks:** `--data history --status inactive` downloads the full history, from 2008 on, of each delisted US stock that has no bars yet. It leaves out warrants, units, rights and test symbols, and doesn't store stocks that never traded $5M a day (50-day median). An interrupted run can simply be started again. The other downloads read active tickers only, and the universe queries don't return the downloaded stocks, because they have no `turtle.company` row.
+**Delisted stocks:** `--data history --status inactive` downloads the full history, from 2000 on, of each delisted US stock that has no bars yet. It leaves out warrants, units, rights and test symbols, and doesn't store stocks that never traded $5M a day (50-day median). An interrupted run can simply be started again. The other downloads read active tickers only, and the universe queries don't return the downloaded stocks, because they have no `turtle.company` row.
 
 **Usage:**
 
@@ -71,7 +71,7 @@ uv run download-eodhd-data --data history --status inactive
 - `--status` — `active` (default) for listed stocks, `inactive` for delisted ones; `inactive` works with `us_ticker` and `history`
 - `--ticker-limit` — Limit processing to first N tickers (useful for testing)
 - `--start-date` — Start date for historical data in `YYYY-MM-DD` format (default: 30 days ago)
-- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: today). Neither date works with `--status inactive`, which downloads each history once, from 2008 to today
+- `--end-date` — End date for historical data in `YYYY-MM-DD` format (default: today). Neither date works with `--status inactive`, which downloads each history once, from 2000 to today
 - `--verbose` — Enable detailed logging
 
 **Recommended first-run order:**

@@ -69,14 +69,14 @@ def test_a_failed_renamed_ticker_search_is_recorded_but_does_not_fail_the_downlo
     assert recorded["parameters"]["renamed"] == {"error": "boom"}
 
 
-def test_delisted_history_starts_in_2008_by_default(mocker: MockerFixture) -> None:
+def test_delisted_history_starts_in_2000_by_default(mocker: MockerFixture) -> None:
     repository = _patch_cli(mocker, "--data", "history", "--status", "inactive")
     service = mocker.patch.object(download_eodhd_data, "EodhdService", return_value=AsyncMock()).return_value
 
     assert download_eodhd_data.main() == 0
     service.download_historical_data.assert_not_awaited()
     kwargs = service.download_delisted_history.await_args.kwargs
-    assert (kwargs["start_date"], kwargs["end_date"]) == ("2008-01-01", date.today().isoformat())
+    assert (kwargs["start_date"], kwargs["end_date"]) == ("2000-01-01", date.today().isoformat())
     assert repository.finish_run.call_args.kwargs["status"] == "success"
 
 

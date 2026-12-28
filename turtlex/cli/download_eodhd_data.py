@@ -18,8 +18,8 @@ from turtlex.service.renamed_ticker_service import RenamedTickerService
 
 logger = logging.getLogger(__name__)
 
-# Two years of warm-up before the first study window, which starts in 2010
-DELISTED_START = date(2008, 1, 1)
+# As far back as the listed stocks
+DELISTED_START = date(2000, 1, 1)
 
 
 async def download(

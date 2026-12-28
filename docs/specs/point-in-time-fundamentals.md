@@ -88,7 +88,7 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 
 - `download-eodhd-data --data us_ticker --status inactive` stores EODHD's delisted list with
   `status = 'inactive'`. The weekly active list sets a ticker back to `active` if it is listed again.
-- `download-eodhd-data --data history --status inactive` downloads the full history from 2008 on:
+- `download-eodhd-data --data history --status inactive` downloads the full history from 2000 on (from 2008 until 2026-12-28):
   - Only delisted tickers **without stored bars**. Their history no longer changes, so once is enough,
     and an interrupted run can simply be started again. Tickers delisted while in the database keep
     their bars, because EODHD may since serve another security's prices under the code (1,214 such
