@@ -62,7 +62,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie Vol-Dry-Up Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-vol-dry-up.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-vol-dry-up.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "vol_dry_up_ratio = avg_vol_10 / avg_vol_50, on the signal date",

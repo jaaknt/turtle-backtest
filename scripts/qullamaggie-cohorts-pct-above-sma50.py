@@ -48,7 +48,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie pct_above_sma50 Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-pct-above-sma50.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-pct-above-sma50.md",
     config_rows=cohorts.config_rows(
         {
             "Cohorts": "**`bk50d_s<X>_v2.0` (366d) — one shared pool; reference rows for X = 12% / 15% / 17% / 20%**",

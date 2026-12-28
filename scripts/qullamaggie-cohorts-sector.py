@@ -34,7 +34,7 @@ CONFIG_ROWS = cohorts.config_rows(
     }
 )
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-sector.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-sector.md"
 
 
 def build_table(label: str, trades: pl.DataFrame) -> list[str]:

@@ -43,7 +43,7 @@ STRATEGIES = [
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-longterm-monthly.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-longterm-monthly.md"
 
 
 # ── Benchmarks (study-specific) ───────────────────────────────────────────────

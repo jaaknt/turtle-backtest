@@ -6,7 +6,7 @@ scripts/qullamaggie-portfolio-sim.py has exactly one exit: a 366-calendar-day ti
 study asks whether a smarter exit raises portfolio CAGR% and Sortino on that one configuration,
 holding entries, sizing and universe fixed.
 
-Two observations from docs/research/result-qullamaggie-portfolio-v4.md motivated the ideas (figures
+Two observations from docs/research/archive-v4/result-qullamaggie-portfolio-v4.md motivated the ideas (figures
 from the July 2026 run the study was designed on):
 
   - The worst months contain zero entries. Entries are gated on SPY > 200d SMA, so through
@@ -67,7 +67,7 @@ SMA_THRESH = 0.12  # s12
 
 # Baseline from qullamaggie-portfolio-sim.py, s12 / R>=44 / 3% / 366d over this study's window
 # (2021-01-01 – 2026-06-26) — the `3%  R>=44` row of the s12 section in
-# docs/research/result-qullamaggie-portfolio-v4.md (REF_RUN_DATE run). Reproduced by this harness as
+# docs/research/archive-v4/result-qullamaggie-portfolio-v4.md (REF_RUN_DATE run). Reproduced by this harness as
 # a validity check before any sweep is believed. Refresh all four together — a partial update
 # makes the reconciliation table lie.
 #
@@ -100,7 +100,7 @@ BOOT_RESAMPLES = 1_000
 BOOT_BLOCK = 21  # trading days per block, ~one month
 BOOT_SEED = 20260729
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-exit-sweep.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-exit-sweep.md"
 
 
 @dataclass(frozen=True)

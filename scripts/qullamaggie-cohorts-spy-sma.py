@@ -84,7 +84,7 @@ RESULTS_INTRO = OVERLAP_NOTE + (
 )
 
 TITLE = "Qullamaggie SPY Regime (market SMA) Cohort Analysis"
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-spy-sma.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-spy-sma.md"
 
 
 def regime_dates(spy: pl.DataFrame, lookback: int | None) -> set[date] | None:

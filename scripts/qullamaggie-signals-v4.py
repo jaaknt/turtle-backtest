@@ -14,7 +14,7 @@ over whatever is actually held, so both sectors can show up in it.
 
 Two columns are informational only, not filtered on: TR% (tight_range) and VOL_DRY
 (`mean(volume[-11:-1]) / mean(volume[-51:-1])`, both shift-1). VOL_DRY was the `vol_dry_up < 0.90`
-filter until it was retired on 2026-08-01 — see docs/research/result-qullamaggie-cohorts-vol-dry-up.md
+filter until it was retired on 2026-08-01 — see docs/research/archive-v4/result-qullamaggie-cohorts-vol-dry-up.md
 — so values at or above 0.90 now appear where they previously could not.
 Display window: 2026-06-01 - today.
 Candidate window starts earlier so the 30-day cooldown state is correct at the start of the
@@ -44,7 +44,7 @@ under the table.
 The whole report — signal table, exclusions, both cohort tables, current investments and the
 benchmark comparison — is printed to stdout; no result doc is written.
 
-References: docs/research/qullamaggie-backtest-v4.md, docs/research/result-qullamaggie-backtest-v4.md,
+References: docs/research/qullamaggie-backtest-v4.md, docs/research/archive-v4/result-qullamaggie-backtest-v4.md,
 turtlex/strategy/ranking/qullamaggie.py
 """
 

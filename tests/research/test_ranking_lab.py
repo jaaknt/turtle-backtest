@@ -22,7 +22,7 @@ import pytest
 from turtlex.research import ranking_lab as rl
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 
-CANDIDATE_DIR = Path(__file__).resolve().parents[2] / "docs" / "research" / "ranking-lab" / "candidates"
+CANDIDATE_DIR = Path(__file__).resolve().parents[2] / "docs" / "research" / "archive-v4" / "ranking-lab" / "candidates"
 
 
 @pytest.fixture

@@ -88,7 +88,7 @@ CONFIGS = [
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-portfolio-v4.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-portfolio-v4.md"
 
 # (algorithm label, position fraction, run_sim result)
 Result = tuple[str, float, dict]

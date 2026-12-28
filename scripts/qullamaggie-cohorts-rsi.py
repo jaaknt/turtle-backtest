@@ -41,7 +41,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie RSI(14) Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-rsi.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-rsi.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "RSI(14) on the signal date",

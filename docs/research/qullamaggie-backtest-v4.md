@@ -120,9 +120,9 @@ Three windows are run, each written to its own result file:
 
 | Window | Result file |
 |---|---|
-| 2021-01-01 – 2025-12-31 (baseline) | `docs/research/result-qullamaggie-backtest-v4.md` |
-| 2010-01-01 – 2015-12-31 | `docs/research/result-qullamaggie-backtest-v4-2010-2015.md` |
-| 2016-01-01 – 2020-12-31 | `docs/research/result-qullamaggie-backtest-v4-2016-2020.md` |
+| 2021-01-01 – 2025-12-31 (baseline) | `docs/research/archive-v4/result-qullamaggie-backtest-v4.md` |
+| 2010-01-01 – 2015-12-31 | `docs/research/archive-v4/result-qullamaggie-backtest-v4-2010-2015.md` |
+| 2016-01-01 – 2020-12-31 | `docs/research/archive-v4/result-qullamaggie-backtest-v4-2016-2020.md` |
 
 Trade return formula: `return = close[entry_date + holding_days] / open[entry_date] − 1` — bought at the
 entry bar's adjusted open, sold at the close of the first trading day at or after `entry_date + holding_days`.
@@ -245,6 +245,6 @@ Execution              N   Win%    Mean%     Med%     PF  Sortino    CVaR%   F/m
 ## Implementation
 
 - create/overwrite script scripts/qullamaggie-backtest-v4.py
-- the evaluation window and output path are CLI arguments (`--start-date`, `--end-date`, `--output`), defaulting to the baseline window and `docs/research/result-qullamaggie-backtest-v4.md`; run it once per window in the Step 3 table, overwriting existing result files
+- the evaluation window and output path are CLI arguments (`--start-date`, `--end-date`, `--output`), defaulting to the baseline window and `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`; run it once per window in the Step 3 table, overwriting existing result files
 - always update ## Configuration values to reflect latest setup
 - add your findings and ideas how to improve the algorithm to end of each result file, each improvement on a separate line in the list

@@ -25,7 +25,7 @@ Also reports monthly seasonality (Mean%/N by entry year x month) for the EOD bas
 
 Period: 2015-01-01 - 2026-06-26  (warmup handled by qm.load_bars).
 
-References: docs/research/qullamaggie-backtest-v4.md, docs/research/result-qullamaggie-backtest-v4.md
+References: docs/research/qullamaggie-backtest-v4.md, docs/research/archive-v4/result-qullamaggie-backtest-v4.md
 """
 
 from datetime import date
@@ -80,7 +80,7 @@ CONFIG_ROWS: list[tuple[str, str]] = [
     ("Sortino", f"mean / RMS(min(r,0)) over all N x sqrt(365/hold), min **{MIN_NEG}** losers (turtlex/backtest/metrics.py)"),
 ]
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-limit-order.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-limit-order.md"
 
 
 # ── Trade runners ──────────────────────────────────────────────────────────────

@@ -59,7 +59,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie SMA(200) Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-sma200.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-sma200.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "pct_vs_sma200 = close / SMA200(prev 200 closes) - 1 on the signal date, in %",

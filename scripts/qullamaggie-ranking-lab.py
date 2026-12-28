@@ -71,8 +71,8 @@ _EPOCH = date(1970, 1, 1)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = rl.CACHE_DIR
-CANDIDATE_DIR = REPO_ROOT / "docs" / "research" / "ranking-lab" / "candidates"
-LEDGER_PATH = REPO_ROOT / "docs" / "research" / "result-qullamaggie-ranking-lab.md"
+CANDIDATE_DIR = REPO_ROOT / "docs" / "research" / "archive-v4" / "ranking-lab" / "candidates"
+LEDGER_PATH = REPO_ROOT / "docs" / "research" / "archive-v4" / "result-qullamaggie-ranking-lab.md"
 LEDGER_START = "<!-- lab:ledger:start -->"
 LEDGER_END = "<!-- lab:ledger:end -->"
 

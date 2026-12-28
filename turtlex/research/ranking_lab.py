@@ -274,7 +274,7 @@ class Term:
 
 @dataclass(frozen=True)
 class CandidateSpec:
-    """A ranking hypothesis, loaded from `docs/research/ranking-lab/candidates/*.json`."""
+    """A ranking hypothesis, loaded from `docs/research/archive-v4/ranking-lab/candidates/*.json`."""
 
     id: str
     hypothesis: str

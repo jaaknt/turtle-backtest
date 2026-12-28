@@ -7,7 +7,7 @@ import polars as pl
 from turtlex.strategy.ranking.base import RankingStrategy
 
 # Band shapes come from the bk50d_s12_v2.0 column of the cohort tables in
-# docs/research/result-qullamaggie-cohorts-{adr,pct-above-sma50,price}.md (run 2026-08-02):
+# docs/research/archive-v4/result-qullamaggie-cohorts-{adr,pct-above-sma50,price}.md (run 2026-08-02):
 # each bucket's points are that cohort's Sortino linearly rescaled within its dimension, one
 # band per cohort bucket. s12 is the reference algorithm and the widest pool; the bands were
 # previously fitted to an s15_v1.3_roc100 run that no longer exists as a standard variant.
@@ -51,7 +51,7 @@ from turtlex.strategy.ranking.base import RankingStrategy
 # nothing. Coarser monotone bands fitted to that scan's decile shape were also tried and were
 # worse than the cohort curves below, so the shapes are kept as-is and only rescaled.
 #
-# What IS committed is the out-of-sample check: docs/research/result-qullamaggie-ranking-weights.md
+# What IS committed is the out-of-sample check: docs/research/archive-v4/result-qullamaggie-ranking-weights.md
 # (regenerate with scripts/qullamaggie-ranking-weights.py) replays 2021-2026 at matched
 # selectivity. Read the CAGR figures there rather than copying them here -- they move slightly
 # on every regeneration, so any number transcribed into this comment is wrong by the next run.
@@ -95,9 +95,9 @@ class QullamaggieRanking(RankingStrategy):
     Cohort-derived ranking for Qullamaggie-style breakout signals.
 
     Scores each signal by three entry-time parameters against Sortino gradients in the
-    cohort research (docs/research/result-qullamaggie-cohorts-*.md, bk50d_s12_v2.0,
+    cohort research (docs/research/archive-v4/result-qullamaggie-cohorts-*.md, bk50d_s12_v2.0,
     2026-08-02 run), weighted by the size of each one's year-demeaned cross-sectional
-    effect on 366d outcomes (docs/research/result-qullamaggie-ranking-weights.md):
+    effect on 366d outcomes (docs/research/archive-v4/result-qullamaggie-ranking-weights.md):
 
     - ADR%(20)            (0-40 pts): higher daily range -> higher Sortino
     - Distance above SMA50 (0-35 pts): higher is better, monotonically. The 2026-07-22
@@ -117,10 +117,10 @@ class QullamaggieRanking(RankingStrategy):
     missing ``adr_pct`` alone now costs 40 points rather than the 12 it cost before. Pair
     this ranking with QullamaggieStrategy, or lower the gate deliberately.
 
-    Note: docs/research/result-qullamaggie-cohorts-ranking.md cohorts signals by this score
+    Note: docs/research/archive-v4/result-qullamaggie-cohorts-ranking.md cohorts signals by this score
     and finds it separates 366d outcomes monotonically, with the default >=44 gate lifting
     both pool Sortino and median return -- but far less so at s20, where the entry filter has
-    already made the low bands unreachable. docs/research/result-qullamaggie-ranking-validation.md
+    already made the low bands unreachable. docs/research/archive-v4/result-qullamaggie-ranking-validation.md
     walk-forward validates the earlier six-dimension weighting (train/test split); the weights
     here replace it and are validated instead in result-qullamaggie-ranking-weights.md. Read
     those before assuming these weights hold up out-of-sample; this ranking orders surviving

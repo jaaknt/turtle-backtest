@@ -83,7 +83,7 @@ FORWARD_PAD_DAYS = 580
 # treated as still quoted. Absorbs the odd missing final session without calling the series ended.
 STILL_TRADING_DAYS = 7
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-horizon-monthly.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-horizon-monthly.md"
 
 
 # ── Month arithmetic ──────────────────────────────────────────────────────────
@@ -425,7 +425,7 @@ def build_reading(n_short: int, n_truncated: int, signal_rows: list[dict]) -> li
         "data cutoff — trailing halted or zero-volume stretches, which `qm.load_bars` drops. That number is "
         "small because real delistings cannot appear, not because attrition was low.",
         "- 2025 is reported descriptively. This study fits nothing and selects nothing, so it does not spend "
-        "the ranking lab's frozen holdout slice (docs/research/prompts.md, \"Never touch entries on or after "
+        "the ranking lab's frozen holdout slice (docs/research/archive-v4/prompts.md, \"Never touch entries on or after "
         '2025-01-01").',
     ]
 

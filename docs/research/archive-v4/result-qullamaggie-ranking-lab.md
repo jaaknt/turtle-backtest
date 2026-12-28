@@ -9,7 +9,7 @@ behind `required_margin` and a duplicate would charge every later candidate a ma
 hypothesis earned.
 
 The protocol, the acceptance rule and the loop are defined in
-[docs/specs/qullamaggie-ranking-loop.md](../specs/qullamaggie-ranking-loop.md). Read that before
+[docs/specs/qullamaggie-ranking-loop.md](../../specs/qullamaggie-ranking-loop.md). Read that before
 reading a verdict here: none of these numbers mean anything without the matched-selectivity and
 random-null controls the protocol imposes.
 
@@ -264,5 +264,5 @@ rather than kept, because they recorded measurements the harness could not actua
 verdicts are unchanged; the numbers are not.
 
 The intake-cap test is reproducible: `scripts/qullamaggie-pacing.py`, results in
-`docs/research/result-qullamaggie-pacing.md`. It reads the same ranking-lab cache, so its signal
+`docs/research/archive-v4/result-qullamaggie-pacing.md`. It reads the same ranking-lab cache, so its signal
 set is identical to the one every candidate above was judged on.

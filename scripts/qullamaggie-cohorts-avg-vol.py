@@ -64,7 +64,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie Average-Volume Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-avg-vol.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-avg-vol.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "avg_vol_20 = mean(volume[-21:-1]) — raw shares, shift-1",

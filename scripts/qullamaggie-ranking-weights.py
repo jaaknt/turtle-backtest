@@ -63,7 +63,7 @@ N_NULL = 30  # random subsets per cell
 SPLIT = date(2023, 7, 1)  # sub-period split, to check an edge is not one lucky stretch
 SEED = 20260729
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-ranking-weights.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-ranking-weights.md"
 
 # The pre-2026-07-29 production bands, kept here as the baseline to beat. SMA50 carried a
 # fixed weight of 50 and the remaining 50 points were split across the other five dimensions

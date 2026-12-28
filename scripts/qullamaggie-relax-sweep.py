@@ -33,9 +33,9 @@ production filter, so relaxing it is a no-op against this baseline.
 
 Eval: 2015-01-01 – 2026-06-26 | 366d calendar hold | warmup handled by qm.load_bars
 References: docs/research/qullamaggie-backtest-v4.md,
-            docs/research/result-qullamaggie-backtest-v4.md,
-            docs/research/result-qullamaggie-cohorts-tightrange.md,
-            docs/research/result-qullamaggie-cohorts-price.md
+            docs/research/archive-v4/result-qullamaggie-backtest-v4.md,
+            docs/research/archive-v4/result-qullamaggie-cohorts-tightrange.md,
+            docs/research/archive-v4/result-qullamaggie-cohorts-price.md
 """
 
 from datetime import date
@@ -103,7 +103,7 @@ VARIANTS: list[tuple[str, dict]] = [
 # "Same level" tolerance for the combo-selection quality gate.
 QUALITY_TOL = 0.95
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-relax-sweep.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-relax-sweep.md"
 
 
 def load_loosest_bars(bars_history: DailyBarsQueryRepository) -> pl.DataFrame:
@@ -389,7 +389,7 @@ def main() -> None:
         fh.write("\n\n## Caveats\n\n")
         fh.write(
             "- Same survivorship/static-market-cap caveats as the v4 backtest (see "
-            "docs/research/result-qullamaggie-backtest-v4.md Findings). The `mcap1.0B` and `p3` variants "
+            "docs/research/archive-v4/result-qullamaggie-backtest-v4.md Findings). The `mcap1.0B` and `p3` variants "
             "lean harder on the static market-cap snapshot: smaller/cheaper names that later grew into the "
             "snapshot are over-represented, so treat their gains as a ceiling.\n"
             "- The 2015-2026 window differs from the headline 2021-2026 eval; absolute Sortino/Mean% levels "

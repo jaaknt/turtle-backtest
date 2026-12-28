@@ -53,7 +53,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie ADR% Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-adr.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-adr.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "adr_pct = mean((high - low) / low) over the previous 20 days (shift-1)",

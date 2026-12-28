@@ -53,8 +53,8 @@ _EPOCH = date(1970, 1, 1)
 
 CONFIG = "s12"  # the live reference algorithm (CLAUDE.md)
 GATE = 44  # MIN_RANKING, held fixed: this study varies pacing, not selection
-BASELINE_SPEC = Path(__file__).parent.parent / "docs" / "research" / "ranking-lab" / "candidates" / "c000-production.json"
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-pacing.md"
+BASELINE_SPEC = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "ranking-lab" / "candidates" / "c000-production.json"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-pacing.md"
 
 # Windows are capped at the holdout boundary: this is a portfolio question, and opening the
 # frozen slice for it would spend it a second time.

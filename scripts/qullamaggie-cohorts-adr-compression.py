@@ -46,7 +46,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie ADR Compression Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-adr-compression.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-adr-compression.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "compression = ADR%(10) / ADR%(50) (`adr_pct_change`), on the signal date",

@@ -49,9 +49,9 @@ three snapshots (2026-05-30 … 2026-07-30), so any fundamental feature carries 
 | `turtlex/research/portfolio_replay.py` | **new** — `Market`, `run_sim`, `top_k` for the confirmation replay |
 | `scripts/qullamaggie-ranking-lab.py` | **new** — CLI: `--build-cache`, `--eval SPEC`, `--screen FEATURE` |
 | `tests/research/test_ranking_lab.py` | **new** — parity + unit tests |
-| `docs/research/ranking-lab/candidates/*.json` | **new** — one file per hypothesis (the committed record) |
-| `docs/research/result-qullamaggie-ranking-lab.md` | **new** — append-only ledger of every iteration |
-| `docs/research/prompts.md` | **edit** — add `### Ranking improvement loop` under `## Ranking` + index row |
+| `docs/research/archive-v4/ranking-lab/candidates/*.json` | **new** — one file per hypothesis (the committed record) |
+| `docs/research/archive-v4/result-qullamaggie-ranking-lab.md` | **new** — append-only ledger of every iteration |
+| `docs/research/archive-v4/prompts.md` | **edit** — add `### Ranking improvement loop` under `## Ranking` + index row |
 | `config/settings-hetzner-db.toml` | **new** — read the VPS Postgres over Tailscale for the deep history the cache needs |
 | `.gitignore` | **edit** — one line for `.cache/ranking-lab/` |
 
@@ -111,7 +111,7 @@ drawdown, since the low need not follow the high),
 
 ## 2. Candidate spec — hypotheses are data, not code
 
-One JSON file per hypothesis under `docs/research/ranking-lab/candidates/`, committed. This is
+One JSON file per hypothesis under `docs/research/archive-v4/ranking-lab/candidates/`, committed. This is
 the record of what was tried, and it is what `--eval` consumes:
 
 ```json
@@ -146,7 +146,7 @@ training fold only**, rescaled to 0-100).
 
 ## 3. Evaluation protocol — the fixed judge
 
-`--eval docs/research/ranking-lab/candidates/cNNN-*.json` runs this and nothing else. It is
+`--eval docs/research/archive-v4/ranking-lab/candidates/cNNN-*.json` runs this and nothing else. It is
 fixed so candidates are comparable across iterations.
 
 **Folds.** Walk-forward: cutoffs 2019-01-01 … 2024-01-01 (yearly). Train = entries before the
@@ -202,7 +202,7 @@ evenly is the point.
 ### Ledger
 
 `--eval` writes one row between the `<!-- lab:ledger:start -->` / `<!-- lab:ledger:end -->`
-markers in `docs/research/result-qullamaggie-ranking-lab.md` and touches nothing outside them, so
+markers in `docs/research/archive-v4/result-qullamaggie-ranking-lab.md` and touches nothing outside them, so
 hand-written analysis survives. The row is keyed on the candidate id: re-running a spec replaces
 its row rather than adding a second one, so `n_tested` counts hypotheses rather than invocations
 — a `--no-portfolio` preview or a re-measurement after a harness fix must not raise the margin
@@ -212,7 +212,7 @@ what this avoids.)
 
 ---
 
-## 4. The prompt — `### Ranking improvement loop` in `docs/research/prompts.md`
+## 4. The prompt — `### Ranking improvement loop` in `docs/research/archive-v4/prompts.md`
 
 Added under `## Ranking`, with a row in the index table. Content:
 

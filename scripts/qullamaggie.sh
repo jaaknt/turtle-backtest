@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Run the Qullamaggie research studies in the pipeline order of docs/research/prompts.md.
+# Run the Qullamaggie research studies in the pipeline order of docs/research/archive-v4/prompts.md.
 #
 #   ./scripts/qullamaggie.sh              # everything (hours — see "Runtime" below)
 #   ./scripts/qullamaggie.sh cohorts      # only studies whose label contains "cohorts"
@@ -8,7 +8,7 @@
 #   ./scripts/qullamaggie.sh -l           # list the labels without running anything
 #   ./scripts/qullamaggie.sh -n cohorts   # dry run: print the commands that would run
 #
-# Parameters come from docs/research/prompts.md and docs/research/qullamaggie-backtest-v4.md.
+# Parameters come from docs/research/archive-v4/prompts.md and docs/research/qullamaggie-backtest-v4.md.
 # Only backtest-v4 and portfolio-sim take arguments — both are run once per evaluation window
 # (2010-2015, 2016-2020, 2021-2025/2026) with the output path that window's result doc. Every
 # other study hardcodes its own period, so it is invoked bare; changing one of those periods
@@ -36,7 +36,7 @@ cd "$REPO_ROOT" || exit 1
 MEM_MAX="${MEM_MAX:-4G}"
 LOG_DIR="${LOG_DIR:-/tmp/qullamaggie-runs/$(date +%Y%m%d-%H%M%S)}"
 
-RESULT_DIR="docs/research"
+RESULT_DIR="docs/research/archive-v4"
 
 # label|script and arguments. The label is what the positional filters match on.
 STUDIES=(

@@ -19,7 +19,7 @@ scripts/qullamaggie-cohorts-limit-order.py's run_trades_limit.
 
 Period: 2010-06-01 - today  (warmup handled by qm.load_bars).
 
-References: docs/research/qullamaggie-backtest-v4.md, docs/research/result-qullamaggie-backtest-v4.md
+References: docs/research/qullamaggie-backtest-v4.md, docs/research/archive-v4/result-qullamaggie-backtest-v4.md
 """
 
 from datetime import date
@@ -44,7 +44,7 @@ LABEL = "bk50d_s12_v2.0"
 LIMIT_PCTS = [0.00, 0.01, 0.02, 0.03, 0.04, 0.05]
 WINDOWS_CAL = [30, 60, 90]  # limit order stays resting this many calendar days after the signal
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-limit-fill-rate.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-limit-fill-rate.md"
 
 
 # ── Fill analysis ──────────────────────────────────────────────────────────────

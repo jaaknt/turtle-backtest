@@ -43,7 +43,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie ROC252 Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-roc.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-roc.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "roc_252d = close / close[-252] - 1, on the signal date",

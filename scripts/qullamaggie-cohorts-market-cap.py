@@ -86,7 +86,7 @@ PREAMBLE = (
     "this one cannot until a point-in-time cap (shares outstanding x close) is available.\n\n"
 )
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-market-cap.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-market-cap.md"
 
 
 def main() -> None:

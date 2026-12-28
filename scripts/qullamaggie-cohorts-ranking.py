@@ -19,7 +19,7 @@ Two views of the same trades:
 Period: 2015-01-01 – 2026-06-26  (burn-in from 2013-01-01)
 
 References: docs/research/qullamaggie-backtest-v4.md,
-docs/research/result-qullamaggie-ranking-weights.md (where the 40/35/25 weights come from)
+docs/research/archive-v4/result-qullamaggie-ranking-weights.md (where the 40/35/25 weights come from)
 """
 
 from collections import defaultdict
@@ -99,7 +99,7 @@ def tables(arm: cohorts.Arm, trades: pl.DataFrame) -> list[str]:
 
 SPEC = cohorts.CohortSpec(
     title="Qullamaggie Ranking Cohort Analysis",
-    result_path=Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-cohorts-ranking.md",
+    result_path=Path(__file__).parent.parent / "docs" / "research" / "archive-v4" / "result-qullamaggie-cohorts-ranking.md",
     config_rows=cohorts.config_rows(
         {
             "Cohort variable": "QullamaggieRanking score — ADR%(20) 0-40 + %abv_sma50 0-35 + price 0-25",
