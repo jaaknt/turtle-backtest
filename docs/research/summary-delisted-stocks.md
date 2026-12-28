@@ -25,6 +25,23 @@ grew like this (medians of 120 runs, before costs and taxes; idle cash earns not
 
 The third version is the simplest of the two best ones, not a strategy that works.
 
+## The final test on 2010–2025
+
+Added 2026-12-29. Five versions were tested once, by [rules fixed beforehand](test-rules.md) and with costs of 0.25% per
+buy and sale. **None passed**, so by those rules the search on this data ends, the conclusion is to hold SPY, and
+2001–2009 stays unused. Full result: [Do the ideas beat SPY?](result-beat-spy.md)
+
+| Version | Lead over SPY per year | Periods ahead of SPY | Deepest fall |
+|---|---|---|---|
+| A: more than 20% above the 50-day average, no ranking, 366 days | −3.6 | 0 of 3 | −51.2% |
+| B: A with a 25% trailing stop once up 25% | −0.6 | 1 of 3 | −39.0% |
+| A with idle cash in SPY | −1.1 | 0 of 3 | −57.0% |
+| **B with idle cash in SPY** | **+1.8** | **1 of 3** | **−46.8%** |
+| D: 30 stocks with the best momentum, monthly | −1.4 | 0 of 3 | −45.0% |
+
+The best one owes its lead to 2021–2025, and has almost none (+0.1) without its best year, 2025. Its 90%
+range is −5.0 to +8.6 points.
+
 ## How far off the published figures are
 
 `bk50d_s12_v2.0`, ranking at least 44:
