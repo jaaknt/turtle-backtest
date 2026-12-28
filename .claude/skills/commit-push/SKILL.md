@@ -15,6 +15,7 @@ in one Bash call that stops at the first failure, and steps 4 and 5 in another.
    passes it will not break the build:
 
    ```bash
+   uv sync --locked --extra lint                           # the tool versions CI uses; an older mypy misses errors
    uv run ruff format turtlex/ scripts/ tests/ docs/ *.md  # write mode: fix formatting here, the hook only checks
    bash .githooks/pre-commit                               # ruff check, ruff format --check, mypy
    uv run pyright                                          # not in the hook: too slow per commit
