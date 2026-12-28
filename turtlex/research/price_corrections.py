@@ -1,14 +1,15 @@
 """False prices in the bars of `turtlex.research.traded_universe`, and what is done about each.
 
-Every entry was checked by hand and approved by the user. There is no automatic rule, because a real
-collapse looks the same as an error. The errors were found in two ways: stocks whose price changed
-about fourfold or more in a day around a trade, and stocks without bars on days when only foreign
-exchanges were closed. Smaller errors can remain.
+The entries in this file were checked by hand. Those in `price_corrections.csv` come from the check of
+all US stocks from 2000 on, on 2026-12-28: a script proposed them, the long deletions and the jumps it
+could not explain were reviewed by hand. The user approved both. No rule runs on new data, because a
+real collapse looks the same as an error. Smaller errors can remain.
 
 Only the bars a study reads are corrected, not the database or the local copy of it.
 """
 
 from datetime import date
+from pathlib import Path
 
 import polars as pl
 
@@ -80,6 +81,9 @@ CORRECTIONS = {
     "CHRD.US": _NEW_SHARES,
     "WFRD.US": _NEW_SHARES,
     "WLL.US": _NEW_SHARES,
+    "DYN_old.US": _NEW_SHARES,
+    "WOLF.US": _NEW_SHARES,
+    "SI_old1.US": "Siemens until May 2014, Silvergate Capital afterwards; they count as two stocks",
 }
 
 # First and last bar that belong to the stock
@@ -174,7 +178,22 @@ UNADJUSTED_VOLUME = tuple(
 )
 
 # First day of the new shares. The bars before it get a symbol of their own, from `old_shares`
-NEW_SHARES = {"CHRD.US": date(2020, 11, 20), "WFRD.US": date(2019, 12, 20), "WLL.US": date(2020, 9, 2)}
+NEW_SHARES = {
+    "CHRD.US": date(2020, 11, 20),
+    "DYN_old.US": date(2012, 10, 3),
+    "SI_old1.US": date(2014, 5, 16),
+    "WFRD.US": date(2019, 12, 20),
+    "WLL.US": date(2020, 9, 2),
+    "WOLF.US": date(2025, 9, 29),
+}
+
+# The corrections of the check of all stocks. `action` is what happens to the bars from `first` to `last`
+# (both included, empty means open): "drop", or "price" or "volume" multiplied by `factor`. The factors of
+# overlapping rows multiply. They apply after the corrections above, before the new shares are split off
+CHECKED = pl.read_csv(
+    Path(__file__).with_suffix(".csv"),
+    schema={"symbol": pl.String, "problem": pl.String, "action": pl.String, "first": pl.Date, "last": pl.Date, "factor": pl.Float64},
+).with_columns(pl.col("first").fill_null(date.min), pl.col("last").fill_null(date.max))
 
 
 def dropped() -> frozenset[str]:
@@ -191,8 +210,32 @@ def old_shares(symbol: str) -> str:
     return symbol.replace(".US", "_1.US")
 
 
+def _apply_checked(df: pl.DataFrame) -> pl.DataFrame:
+    """Apply the rows of `CHECKED`.
+
+    Args:
+        df: Frame as for `correct_prices`
+    """
+    df = df.with_row_index("_row")
+    hits = df.select("_row", "symbol", "date").join(CHECKED, on="symbol").filter(pl.col("date").is_between("first", "last"))
+    factors = hits.group_by("_row").agg(
+        pl.col("factor").filter(pl.col("action") == "price").product().alias("_price"),
+        pl.col("factor").filter(pl.col("action") == "volume").product().alias("_volume"),
+    )
+    volume = (pl.col("volume") * pl.col("_volume").fill_null(1.0)).round().cast(df.schema["volume"])
+    return (
+        df.join(hits.filter(pl.col("action") == "drop"), on="_row", how="anti")
+        .join(factors, on="_row", how="left")
+        .with_columns(
+            pl.col("adj_open", "adj_close", "adj_high", "adj_low") * pl.col("_price").fill_null(1.0),
+            pl.when(pl.col("_volume") != 1.0).then(volume).otherwise("volume").alias("volume"),
+        )
+        .drop("_row", "_price", "_volume")
+    )
+
+
 def correct_prices(df: pl.DataFrame) -> pl.DataFrame:
-    """Drop or rescale the false bars of the stocks named above.
+    """Drop or rescale the false bars of the stocks named above and in `price_corrections.csv`.
 
     Args:
         df: Frame with symbol, date, raw_close, the four adjusted prices and volume
@@ -215,6 +258,7 @@ def correct_prices(df: pl.DataFrame) -> pl.DataFrame:
 
     volume = (pl.col("raw_close") * pl.col("volume") / pl.col("adj_close")).round().cast(df.schema["volume"])
     df = df.with_columns(pl.when(symbol.is_in(UNADJUSTED_VOLUME)).then(volume).otherwise("volume").alias("volume"))
+    df = _apply_checked(df)
     for name, first in NEW_SHARES.items():
         df = df.with_columns(pl.when((symbol == name) & (day < first)).then(pl.lit(old_shares(name))).otherwise(symbol).alias("symbol"))
     return df.sort("symbol", "date")

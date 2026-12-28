@@ -95,7 +95,7 @@ def corrected(df: pl.DataFrame) -> pl.DataFrame:
     Returns:
         The frame, still sorted, with `traded_value` recomputed for the stocks that were corrected.
     """
-    named = pl.col("symbol").is_in([*fixes.CORRECTIONS, *fixes.dropped()])
+    named = pl.col("symbol").is_in([*fixes.CORRECTIONS, *fixes.dropped(), *fixes.CHECKED["symbol"].unique()])
     wrong = df.filter(named)
     if wrong.is_empty():
         return df

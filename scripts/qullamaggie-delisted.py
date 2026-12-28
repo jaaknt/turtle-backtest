@@ -88,6 +88,9 @@ These prices were checked by hand, found false and corrected in every run:
 
 - **Foreign companies under the ticker of a former US one, dropped:** {", ".join(f"`{s}`" for s in sorted(fixes.dropped()))}
 {"".join(f"- `{symbol}`: {text}{chr(10)}" for symbol, text in fixes.CORRECTIONS.items())}
+A check of all stocks on 2026-12-28 found false prices or volumes in {fixes.CHECKED["symbol"].n_unique()} more. They are listed
+in `turtlex/research/price_corrections.csv` and corrected too.
+
 """
 
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-delisted.md"

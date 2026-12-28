@@ -1,6 +1,6 @@
 # Summary: The Qullamaggie Rules With Delisted Stocks
 
-Date: 2026-12-26
+Date: 2026-12-26, figures updated on 2026-12-28 after correcting the false prices and volumes of 713 more stocks
 
 The earlier studies chose stocks by their market cap **today** and had no prices of delisted stocks, so most
 companies that failed or shrank were missing. This page sums up what is left of the results without that error, and
@@ -18,12 +18,12 @@ grew like this (medians of 120 runs, before costs and taxes; idle cash earns not
 
 | Version | Per year | Per year without 2020 | Deepest fall | Runs that beat SPY |
 |---|---|---|---|---|
-| Rules now: more than 12% above the 50-day average, ranking at least 44 | +7.1% | +5.2% | −60.9% | 0% |
-| More than 20% above, ranking at least 44 | +9.9% | +8.7% | −51.4% | 0% |
-| **More than 20% above, no ranking limit** | **+10.5%** | **+8.2%** | **−53.7%** | **0%** |
+| Rules now: more than 12% above the 50-day average, ranking at least 44 | +7.0% | +5.3% | −61.4% | 0% |
+| More than 20% above, ranking at least 44 | +10.7% | +9.3% | −52.3% | 0% |
+| **More than 20% above, no ranking limit** | **+10.6%** | **+8.5%** | **−53.5%** | **0%** |
 | SPY, dividends included | +13.9% | +13.6% | −33.7% | |
 
-The third version is the best one of the rules, not a strategy that works.
+The third version is the simplest of the two best ones, not a strategy that works.
 
 ## How far off the published figures are
 
@@ -31,16 +31,16 @@ The third version is the best one of the rules, not a strategy that works.
 
 | Period | Mean trade, published stocks | Mean trade, with delisted | SPY over the same days | Portfolio a year, published | Portfolio a year, with delisted | SPY a year |
 |---|---|---|---|---|---|---|
-| 2010–2015 | +20.3% | +5.3% | +11.0% | +14.0% | +2.4% | about +13% |
-| 2016–2020 | +58.9% | +47.7% | +27.4% | +35.8% | +2.3% | about +16% |
-| 2021–2025 | +49.7% | +22.5% | +17.0% | +56.3% | +8.3% | about +13% |
+| 2010–2015 | +20.3% | +5.1% | +10.9% | +14.0% | +1.7% | about +13% |
+| 2016–2020 | +58.9% | +49.4% | +27.6% | +35.8% | +3.2% | about +16% |
+| 2021–2025 | +49.7% | +23.0% | +17.1% | +56.3% | +8.9% | about +13% |
 
-The two portfolio columns differ for two reasons. With delisted stocks, the same single run gives +3.0%, +13.6% and
-+28.3%. The rest is luck: that run starts on the first trading day of the period, while the last column but one is
+The two portfolio columns differ for two reasons. With delisted stocks, the same single run gives +3.0%, +14.4% and
++27.4%. The rest is luck: that run starts on the first trading day of the period, while the last column but one is
 the median over 12 start months and 10 random buying orders.
 
 The mean trade beats SPY in two periods, but only because of 2020 and 2025: without 2020, the trades of 2016–2020
-trail SPY by 7.5 points.
+trail SPY by 5.4 points.
 
 ## Verdict per rule
 
@@ -50,18 +50,18 @@ excludes 0. Without the second condition, versions that differ only by luck woul
 | Rule now | Verdict | Why |
 |---|---|---|
 | Market cap at least $1.5B today | **Drop** in studies | Knows the future. Replaced by a traded value of at least $10M / $12M / $15M a day at the time (from 2010 / 2016 / 2021) |
-| More than 12% above the 50-day average | **Change to 20%** | The only entry rule that passes: +3.2 points per trade (+0.9 to +5.3) |
-| Ranking at least 44 | **Drop, together with the change to 20%** | At 20% the limit adds nothing reliable: without it +0.1 points per trade (−1.8 to +2.2). At 12% it must stay, since dropping it costs 5.4 points: there it acts as a hidden distance rule |
+| More than 12% above the 50-day average | **Change to 20%** | +3.0 points per trade (+0.7 to +5.1), better in all three periods |
+| Ranking at least 44 | **Drop, together with the change to 20%** | At 20% the limit adds nothing reliable: without it 0.0 points per trade (−2.0 to +2.0). At 12% it must stay, since dropping it costs 5.6 points: there it acts as a hidden distance rule |
 | Best ranking first | **Drop** | A portfolio that buys in random order does as well; without 2020 the ranking doesn't sort the trades of a month |
 | Average volume at least 100K shares | **Keep**, but count the shares really traded in studies | The stored volume is adjusted for later splits, so it knows which stocks later merged their shares. This also makes limits of 500K and 1M look better than they are |
 | RSI below 70 | Keep | No other limit is reliably better |
 | Daily range (ADR) at least 3% | Keep | No other limit is reliably better |
-| ADR(10) / ADR(50) below 90% | Keep | Dropping it costs 4.1 points. Below 70% was better in all three periods, but the range includes 0 and two periods have fewer than 90 trades |
+| ADR(10) / ADR(50) below 90% | Keep | Dropping it costs 3.6 points. Below 70% now passes (+13.0 points, +1.1 to +19.4), but two periods have only 55 and 84 trades, too few to rely on |
 | 12-month return below 100% | Keep | No other limit is reliably better |
-| Volume below 2 times its average | Keep | Dropping it costs 1.7 points |
+| Volume below 2 times its average | Keep | Dropping it costs 1.1 points, but the range includes 0 |
 | Price $5 to $250 | Keep | No other limit is reliably better |
 | SPY above its 200-day average | Keep | 250 days was better in all three periods, but only by 0.6 points, and the range includes 0 |
-| Hold 366 days | Keep | One of 11 other exits passes, at 20% without a ranking limit: sell on a 25% fall from the peak once a trade is up 25%. Of 13 such settings only this one and the same sold a day later beat SPY, so it is too narrow to rely on |
+| Hold 366 days | Keep | None of 11 other exits passes. The one that did before the corrections, at 20% without a ranking limit (sell on a 25% fall from the peak once a trade is up 25%), beats SPY by only 0.4 points a year instead of 1.5, and no longer in all three periods |
 | 3% of the portfolio per trade | Keep | 2% to 10% tried, none reliably better |
 | No limit on new trades a month | Keep | 2 to 10 a month tried, none reliably better |
 
@@ -69,8 +69,8 @@ excludes 0. Without the second condition, versions that differ only by luck woul
 
 Both changes together, compared with the rules now:
 
-- **Per trade:** +3.3 points (+0.1 to +6.5), better in two of three periods by mean trade and in all three by Sortino.
-- **Portfolio:** +3.6 points a year (+0.8 to +6.1), better in all three periods.
+- **Per trade:** +3.0 points (−0.3 to +6.1, so the range includes 0), better in two of three periods by mean trade and in all three by Sortino.
+- **Portfolio:** +3.6 points a year (+0.6 to +6.4), better in all three periods.
 
 ## Not rechecked
 
@@ -84,7 +84,8 @@ Both changes together, compared with the rules now:
 
 - No costs, taxes or slippage; real results would be somewhat worse.
 - The versions were picked on the same years they are measured on, so the best one probably looks better than it is.
-- False prices of 98 stocks were corrected by hand; others may remain.
+- False prices and volumes of about 810 stocks were corrected, 713 of them after a check of all stocks from 2000 on.
+  Smaller errors may remain.
 
 ## Recommendation
 

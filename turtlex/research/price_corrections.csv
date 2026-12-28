@@ -1,0 +1,2035 @@
+symbol,problem,action,first,last,factor
+AAM_old.US,cannot be repaired,drop,,,
+AAN_old.US,same trading under two tickers,drop,2010-09-20,2020-11-30,
+ABTC.US,"price capped at 1,000,000",drop,,2019-06-20,
+ABTC.US,before the real start,drop,,2025-05-09,
+ACDO.US,after the real end,drop,2007-06-13,,
+ACDO.US,"adjusted price jumps, traded price does not",price,,2000-02-18,1.4999798
+ACDO.US,"adjusted price jumps, traded price does not",price,,2001-02-23,1.4999863
+ACDO.US,"adjusted price jumps, traded price does not",price,,2002-12-02,1.4999978
+ACF.US,after the real end,drop,2008-10-24,,
+ACF.US,false prices,drop,2008-11-14,2008-11-21,
+ACGN.US,volume not adjusted for a reverse split,volume,,2023-01-17,0.058823529
+ACHV.US,same trading under two tickers,drop,,,
+ACH_old.US,split applied only in some periods,price,,2001-12-18,0.25
+ACI_old.US,volume not adjusted for a reverse split,volume,,2015-08-03,0.1
+ACRTQ.US,after the real end,drop,2002-12-17,,
+ACRX.US,split applied only in some periods,price,,2012-12-14,20.0
+ACRX.US,split applied only in some periods,price,,2014-12-16,0.05
+ACRX.US,volume not adjusted for a reverse split,volume,,2022-10-25,0.05
+ACW.US,"adjusted price jumps, traded price does not",price,,2010-11-18,0.1
+ACW.US,volume on the scale of the wrong price,volume,,2010-11-18,10.0
+ADIC.US,after the real end,drop,2007-06-13,,
+ADIC.US,"adjusted price jumps, traded price does not",price,,2000-03-13,2.0
+ADLR.US,false prices,drop,2007-06-13,2007-06-13,
+ADMP.US,"price capped at 1,000,000",drop,,2013-06-04,
+ADMP.US,after the real end,drop,2023-08-01,,
+ADMP.US,"adjusted price jumps, traded price does not",price,,2013-12-12,0.058823529
+ADMP.US,split applied only in some periods,price,,2015-12-16,0.014285714
+ADMP.US,volume on the scale of the wrong price,volume,,2013-12-12,17.0
+ADMP.US,volume on the scale of the wrong price,volume,,2015-12-16,70.000001
+ADMP.US,volume not adjusted for a reverse split,volume,,2023-05-21,0.014285714
+ADS.US,same trading under two tickers,drop,,,
+AERO_old.US,false prices,drop,2009-07-08,2009-07-08,
+AERO_old.US,false prices,drop,2011-08-04,2011-08-08,
+AERO_old.US,false prices,drop,2011-08-11,2011-08-11,
+AERO_old.US,false prices,drop,2011-08-17,2011-08-22,
+AERO_old.US,false prices,drop,2011-08-31,2011-09-02,
+AERO_old.US,volume not adjusted for a reverse split,volume,,2012-10-16,0.010000817
+AES.US,unusable first years,drop,,2000-06-01,
+AETI.US,volume not adjusted for a reverse split,volume,,2007-05-15,0.2
+AF.US,"adjusted price jumps, traded price does not",price,,2001-12-03,2.0000045
+AFFX.US,"adjusted price jumps, traded price does not",price,,2000-08-21,2.0
+AFOP.US,volume not adjusted for a reverse split,volume,,2010-08-29,0.19999483
+AGIG.US,before the real start,drop,,2022-03-04,
+AGR.US,unusable first years,drop,,2006-07-04,
+AIRI.US,cannot be repaired,drop,,,
+ALBO.US,split applied only in some periods,price,,2013-12-13,30.0
+ALBO.US,split applied only in some periods,price,,2015-12-16,0.033333333
+ALBO.US,volume not adjusted for a reverse split,volume,,2012-06-11,0.25
+ALBO.US,volume on the scale of the wrong price,volume,,2013-12-13,0.033333333
+ALBO.US,volume on the scale of the wrong price,volume,,2015-12-16,30.0
+ALBO.US,volume not adjusted for a reverse split,volume,,2016-11-03,0.033333333
+ALQA.US,"adjusted price jumps, traded price does not",price,,2013-11-18,0.022857156
+ALQA.US,volume not adjusted for a reverse split,volume,,2017-10-05,0.10000004
+ALTE.US,after the real end,drop,2014-03-12,,
+ALTO.US,before the real start,drop,,2005-03-23,
+ALTO.US,false prices,drop,2002-10-31,2002-10-31,
+ALTO.US,false prices,drop,2003-03-31,2003-04-02,
+ALTO.US,false prices,drop,2003-10-06,2003-10-24,
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-01-20,1.1770115
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-03-30,1.1869159
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-04-14,0.86448598
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-04-17,1.3189189
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-05-23,0.83216783
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-05-24,1.2016807
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-06-09,1.1721311
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-06-15,1.1990521
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-10-05,0.79831933
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-10-18,1.2957746
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-10-19,1.1956522
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-10-25,0.856
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-11-29,0.78313253
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-11-30,1.1846154
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-12-08,0.76056338
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-12-11,1.2592593
+ALTO.US,"adjusted price jumps, traded price does not",price,,2000-12-12,0.83823529
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-01-12,1.3529412
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-01-16,0.83695652
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-01-26,0.75903614
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-02-07,1.5925926
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-02-22,0.84415584
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-02-28,1.2222222
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-03-02,0.74025974
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-03-12,1.4615385
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-03-19,0.70652174
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-04-03,1.1666667
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-04-06,0.84126984
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-04-09,1.2641509
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-04-17,1.3492063
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-05-02,1.2
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-05-03,1.1666667
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-09-07,0.85714286
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-09-27,1.2906977
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-10-04,1.2315789
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-10-05,1.2222222
+ALTO.US,"adjusted price jumps, traded price does not",price,,2001-10-18,1.1512605
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-07-08,1.1807229
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-07-24,0.84146341
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-07-25,1.2463768
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-08-05,1.1604938
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-08-09,1.1511628
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-08-12,0.86868687
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-08-14,1.2209302
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-08-21,0.83486239
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-09-13,0.86868687
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-10-01,0.83333333
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-10-07,1.2068966
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-10-10,0.82857143
+ALTO.US,"adjusted price jumps, traded price does not",price,,2002-10-11,1.1551724
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-01-21,1.2567568
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-01-24,0.85263158
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-01-29,0.86046512
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-10-13,1.2037037
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-11-10,1.2264151
+ALTO.US,"adjusted price jumps, traded price does not",price,,2003-11-11,0.84615385
+ALTO.US,"adjusted price jumps, traded price does not",price,,2004-02-25,1.1666667
+ALTO.US,"adjusted price jumps, traded price does not",price,,2004-03-02,1.2029703
+ALTO.US,"adjusted price jumps, traded price does not",price,,2004-03-10,1.1527778
+ALTO.US,"adjusted price jumps, traded price does not",price,,2004-04-12,1.1526316
+ALXA.US,volume not adjusted for a reverse split,volume,,2012-06-12,0.1
+AMBTQ.US,cannot be repaired,drop,,,
+AMCC.US,"adjusted price jumps, traded price does not",price,,2000-03-23,2.0
+AMCC.US,"adjusted price jumps, traded price does not",price,,2007-12-10,0.25
+AMCC.US,volume not adjusted for a reverse split,volume,,2007-12-10,0.25
+AMRI.US,"adjusted price jumps, traded price does not",price,,2000-08-24,2.0
+AMRS.US,volume not adjusted for a reverse split,volume,,2017-06-05,0.066666667
+AMZE.US,"adjusted price jumps, traded price does not",price,,2023-04-05,0.125
+AMZE.US,"adjusted price jumps, traded price does not",price,,2023-04-06,8.0
+AMZE.US,volume not adjusted for a reverse split,volume,,2026-07-26,0.125
+ANAC.US,after the real end,drop,2021-04-16,,
+ANCC.US,"adjusted price jumps, traded price does not",price,,2004-12-08,0.1
+ANCC.US,split applied only in some periods,price,,2004-12-09,10.0
+ANCC.US,volume on the scale of the wrong price,volume,,2004-12-08,0.1
+ANCC.US,volume on the scale of the wrong price,volume,,2004-12-09,0.1
+ANEN.US,"adjusted price jumps, traded price does not",price,,2000-11-27,2.0
+ANPC.US,volume not adjusted for a reverse split,volume,,2022-11-03,0.05
+AOG.US,after the real end,drop,2002-01-10,,
+AOI.US,before the real start,drop,,2000-03-03,
+AOI.US,same trading under two tickers,drop,2016-01-06,2018-09-07,
+AOI.US,"adjusted price jumps, traded price does not",price,,2001-11-19,1.2173573
+AOI.US,"adjusted price jumps, traded price does not",price,,2002-02-26,1.166581
+AOI.US,"adjusted price jumps, traded price does not",price,,2015-06-26,0.1
+APHB.US,"adjusted price jumps, traded price does not",price,,2006-05-10,0.1
+APHB.US,split applied only in some periods,price,2015-08-07,2015-08-20,50.0
+APHB.US,volume not adjusted for a reverse split,volume,,2015-08-20,0.00014285714
+APHB.US,volume not adjusted for a reverse split,volume,2015-08-21,2017-04-24,0.0071428571
+APHB.US,volume not adjusted for a reverse split,volume,2017-04-25,2019-05-09,0.071428571
+ARDM.US,"price capped at 1,000,000",drop,,2000-11-02,
+ARDM.US,"adjusted price jumps, traded price does not",price,,2006-01-04,0.2
+ARDM.US,"adjusted price jumps, traded price does not",price,,2014-05-22,0.025
+ARGO.US,unusable first years,drop,,2007-08-06,
+ARGSQ.US,volume not adjusted for a reverse split,volume,,2018-01-18,0.05
+ARI.US,"adjusted price jumps, traded price does not",price,,2026-10-27,0.36434451
+ARJ.US,false prices,drop,2007-07-06,2007-08-14,
+ARJ.US,after the real end,drop,2009-12-17,,
+ARMP.US,"price capped at 1,000,000",drop,,2000-07-12,
+ARMP.US,volume not adjusted for a reverse split,volume,,2006-05-10,0.1
+AROC.US,before the real start,drop,,2007-08-20,
+ARTG.US,"adjusted price jumps, traded price does not",price,,2000-03-24,2.0
+ARTX.US,volume not adjusted for a reverse split,volume,,2006-06-20,0.071428571
+ARVLF.US,before the real start,drop,,2021-03-24,
+ARVLF.US,after the real end,drop,2024-07-15,,
+ARVLF.US,"adjusted price jumps, traded price does not",price,,2020-11-17,1.2325581
+ARVLF.US,"adjusted price jumps, traded price does not",price,,2020-11-18,1.2830189
+ARVLF.US,"adjusted price jumps, traded price does not",price,,2020-12-03,1.2674419
+ARVLF.US,"adjusted price jumps, traded price does not",price,,2021-02-22,0.85714286
+ASNA.US,volume not adjusted for a reverse split,volume,,2019-12-18,0.05
+ASRT.US,cannot be repaired,drop,,,
+ASST.US,before the real start,drop,,2025-05-07,
+ASTI.US,"price capped at 1,000,000",drop,,2021-11-03,
+ASTI.US,false prices,drop,2022-01-04,2022-01-06,
+ASTR.US,before the real start,drop,,2020-10-06,
+ATML.US,"adjusted price jumps, traded price does not",price,,2000-08-25,2.0000096
+ATN.US,before the real start,drop,,2016-12-09,
+ATN.US,false prices,drop,2000-11-22,2000-11-22,
+ATN.US,false prices,drop,2000-12-05,2000-12-05,
+ATN.US,false prices,drop,2000-12-26,2000-12-27,
+ATN.US,false prices,drop,2001-01-02,2001-01-02,
+ATN.US,false prices,drop,2001-01-25,2001-01-25,
+ATN.US,false prices,drop,2001-01-29,2001-01-29,
+ATN.US,false prices,drop,2001-02-21,2001-02-21,
+ATN.US,false prices,drop,2001-02-26,2001-02-26,
+ATN.US,false prices,drop,2001-03-21,2001-03-21,
+ATN.US,false prices,drop,2001-04-16,2001-04-16,
+ATN.US,false prices,drop,2001-05-07,2001-05-07,
+ATN.US,false prices,drop,2001-09-24,2001-09-24,
+ATN.US,false prices,drop,2001-09-28,2001-09-28,
+ATN.US,false prices,drop,2001-10-26,2001-10-26,
+ATN.US,false prices,drop,2001-12-17,2001-12-17,
+ATN.US,false prices,drop,2001-12-26,2001-12-26,
+ATN.US,false prices,drop,2002-03-21,2002-03-21,
+ATN.US,false prices,drop,2002-03-28,2002-04-01,
+ATN.US,false prices,drop,2002-04-18,2002-04-18,
+ATN.US,false prices,drop,2002-04-25,2002-04-25,
+ATN.US,false prices,drop,2002-05-01,2002-05-01,
+ATN.US,false prices,drop,2002-06-17,2002-06-17,
+ATN.US,false prices,drop,2002-08-09,2002-08-09,
+ATN.US,false prices,drop,2002-12-16,2002-12-16,
+ATN.US,false prices,drop,2006-05-01,2006-05-01,
+ATN.US,false prices,drop,2015-08-12,2015-08-19,
+ATN.US,false prices,drop,2015-10-23,2015-11-18,
+ATNX.US,after the real end,drop,2023-07-21,,
+ATNX.US,volume not adjusted for a reverse split,volume,,2023-02-14,0.05
+ATNY.US,"adjusted price jumps, traded price does not",price,,2007-10-18,0.0013333333
+ATU.US,same trading under two tickers,drop,2000-01-03,2019-10-04,
+ATU.US,after the real end,drop,2019-10-25,,
+ATU.US,spin-off or cash payout missing,price,,2000-07-23,0.12158164
+ATU.US,"adjusted price jumps, traded price does not",price,,2001-01-24,0.2000172
+ATU.US,"adjusted price jumps, traded price does not",price,,2003-10-21,2.0000385
+ATU.US,"adjusted price jumps, traded price does not",price,,2007-11-08,1.9999926
+ATU.US,"adjusted price jumps, traded price does not",price,,2020-09-30,1.5
+ATU.US,spin-off or cash payout missing,volume,,2000-07-23,8.2249261
+AUGO.US,before the real start,drop,,2013-05-03,
+AUGO.US,volume not adjusted for a reverse split,volume,,2017-01-09,0.10001032
+AUGO.US,volume not adjusted for a reverse split,volume,,2019-01-07,0.099992855
+AULT.US,"price capped at 1,000,000",drop,,2018-11-06,
+AUTO.US,split applied only in some periods,price,,2004-12-17,5.0
+AUTO.US,split applied only in some periods,price,,2009-12-17,0.2
+AUTO.US,volume on the scale of the wrong price,volume,,2004-12-17,0.2
+AUTO.US,volume on the scale of the wrong price,volume,,2009-12-17,5.0
+AUTO.US,volume not adjusted for a reverse split,volume,,2012-07-11,0.2
+AVCT.US,volume not adjusted for a reverse split,volume,,2022-10-02,0.066666667
+AVEO.US,volume not adjusted for a reverse split,volume,,2020-02-19,0.1
+AVGR.US,"price capped at 1,000,000",drop,,2016-07-12,
+AVNX.US,volume not adjusted for a reverse split,volume,,2008-08-12,0.066666667
+AVO_old.US,same trading under two tickers,drop,,,
+AVTA.US,"adjusted price jumps, traded price does not",price,,2000-01-04,2.0
+AVTA.US,"adjusted price jumps, traded price does not",price,,2002-09-12,0.10000271
+AVX_old.US,"adjusted price jumps, traded price does not",price,,2000-06-01,2.0000013
+AWEB.US,cannot be repaired,drop,,,
+AXLL.US,"adjusted price jumps, traded price does not",price,,2009-07-28,0.039999995
+AXLL.US,volume on the scale of the wrong price,volume,,2009-07-28,25.000003
+AYE.US,before the real start,drop,,2001-07-20,
+AYE.US,false prices,drop,2001-05-10,2001-06-11,
+AYE.US,after the real end,drop,2003-04-17,,
+BAA.US,volume not adjusted for a reverse split,volume,,2017-05-25,0.1
+BABY.US,before the real start,drop,,2015-05-29,
+BABY.US,after the real end,drop,2019-07-26,,
+BBD.US,split applied only in some periods,price,,2002-08-01,0.055555556
+BBD.US,volume on the scale of the wrong price,volume,,2002-08-01,18.0
+BBI.US,volume not adjusted for a reverse split,volume,,2022-07-04,0.022222222
+BBLN.US,volume not adjusted for a reverse split,volume,,2022-12-15,0.04
+BCE.US,spin-off or cash payout missing,price,,2000-05-08,0.22704868
+BCE.US,spin-off or cash payout missing,volume,,2000-05-08,4.4043418
+BCSI.US,volume not adjusted for a reverse split,volume,,2002-09-15,0.2
+BED.US,cannot be repaired,drop,,,
+BETS_old.US,"price capped at 1,000,000",drop,,2007-05-18,
+BETS_old.US,false prices,drop,2007-07-27,2007-08-21,
+BETS_old.US,false prices,drop,2012-01-26,2012-06-14,
+BETS_old.US,false prices,drop,2012-06-15,2012-06-15,
+BETS_old.US,false prices,drop,2014-10-09,2014-10-13,
+BETS_old.US,"adjusted price jumps, traded price does not",price,,2017-03-10,0.01
+BETS_old.US,split applied only in some periods,price,,2018-05-09,10.0
+BETS_old.US,split applied only in some periods,price,,2020-03-09,10.0
+BETS_old.US,split applied only in some periods,price,,2020-03-13,0.1
+BETS_old.US,split applied only in some periods,price,,2020-05-11,10.0
+BETS_old.US,split applied only in some periods,price,,2020-05-14,0.1
+BETS_old.US,volume on the scale of the wrong price,volume,,2020-03-09,10.0
+BETS_old.US,volume on the scale of the wrong price,volume,,2020-03-13,10.0
+BGEN.US,after the real end,drop,2010-03-24,,
+BHVN.US,before the real start,drop,,2021-02-24,
+BIOCQ.US,volume not adjusted for a reverse split,volume,,2020-09-07,0.1
+BIR.US,cannot be repaired,drop,,,
+BIYA.US,volume not adjusted for a reverse split,volume,,2025-12-29,0.04
+BIYA.US,volume not adjusted for a reverse split,volume,,2026-07-12,0.1
+BLC.US,before the real start,drop,,2005-12-23,
+BLC.US,false prices,drop,2003-06-09,2003-06-09,
+BLC.US,false prices,drop,2004-01-08,2004-08-02,
+BLC.US,false prices,drop,2004-12-23,2005-08-31,
+BLC.US,false prices,drop,2005-12-27,2006-01-23,
+BLC.US,after the real end,drop,2007-06-20,,
+BMNR.US,"price capped at 1,000,000",drop,,2004-11-02,
+BMNR.US,before the real start,drop,,2025-06-27,
+BMNR.US,false prices,drop,2011-01-06,2011-03-09,
+BMNR.US,false prices,drop,2012-08-28,2012-09-13,
+BMNR.US,false prices,drop,2012-09-18,2012-09-18,
+BMNR.US,false prices,drop,2012-09-19,2012-09-19,
+BMNR.US,false prices,drop,2012-10-09,2012-10-10,
+BMNR.US,false prices,drop,2012-10-31,2012-11-13,
+BMNR.US,false prices,drop,2012-12-26,2012-12-26,
+BMNR.US,false prices,drop,2013-08-13,2013-08-13,
+BMNR.US,false prices,drop,2017-04-10,2017-04-12,
+BMNR.US,false prices,drop,2018-03-07,2018-03-08,
+BMNR.US,false prices,drop,2020-11-23,2020-11-23,
+BMNR.US,false prices,drop,2021-04-05,2021-04-06,
+BOLD.US,false prices,drop,2026-12-21,2026-12-21,
+BOUBYAN.US,before the real start,drop,,2009-11-12,
+BRCD.US,"adjusted price jumps, traded price does not",price,,2000-03-14,1.9999949
+BRCD.US,"adjusted price jumps, traded price does not",price,,2000-12-21,2.0
+BRCD.US,"adjusted price jumps, traded price does not",price,,2007-06-26,0.01000003
+BRDS.US,split applied only in some periods,price,,2021-11-03,25.0
+BRDS.US,"adjusted price jumps, traded price does not",price,,2023-05-18,0.04
+BRQSF.US,volume not adjusted for a reverse split,volume,,2023-10-09,0.083333333
+BSG.US,before the real start,drop,,2001-12-18,
+BSG.US,after the real end,drop,2003-12-23,,
+BSQR.US,volume not adjusted for a reverse split,volume,,2005-10-06,0.25
+BT.US,unusable first years,drop,,2016-01-03,
+BTB.US,before the real start,drop,,2016-06-17,
+BTRX.US,"adjusted price jumps, traded price does not",price,,2004-12-17,0.083333333
+BTRX.US,"adjusted price jumps, traded price does not",price,,2006-03-13,0.25
+BTU_old.US,volume not adjusted for a reverse split,volume,,2015-09-30,0.066666667
+BULL_old.US,cannot be repaired,drop,,,
+BURG.US,before the real start,drop,,2020-04-01,
+BURG.US,false prices,drop,2006-11-14,2006-11-14,
+BURG.US,false prices,drop,2009-03-04,2009-03-04,
+BURG.US,volume not adjusted for a reverse split,volume,,2017-05-18,0.1
+BVFL.US,unusable first years,drop,,2005-02-16,
+BVFL.US,false prices,drop,2010-03-25,2010-03-26,
+BVH.US,before the real start,drop,,2016-12-15,
+BVH.US,volume not adjusted for a reverse split,volume,,2020-07-22,0.19999945
+BWLD.US,"adjusted price jumps, traded price does not",price,,2007-06-15,2.0
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-02-23,1.2222222
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-03-28,1.2212121
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-04-26,1.28125
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-05-26,1.4046823
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-06-27,1.3
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-07-26,1.3731343
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-08-26,1.5544496
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-09-27,1.6153846
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-10-26,1.8005051
+BXE.US,"adjusted price jumps, traded price does not",price,,2005-10-31,0.50483407
+BXE.US,"adjusted price jumps, traded price does not",price,,2007-04-25,1.7941176
+BXE.US,"adjusted price jumps, traded price does not",price,,2007-05-25,2.0727273
+BXE.US,"adjusted price jumps, traded price does not",price,,2007-06-26,1.8230769
+BXE.US,"adjusted price jumps, traded price does not",price,,2007-07-26,1.6548637
+BXE.US,"adjusted price jumps, traded price does not",price,,2007-09-25,2.3213213
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-01-28,2.0037264
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-02-22,1.8244734
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-04-24,2.2954064
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-05-23,2.364532
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-08-26,2.201242
+BXE.US,"adjusted price jumps, traded price does not",price,,2008-12-26,1.5734266
+BXE.US,"adjusted price jumps, traded price does not",price,,2009-01-23,1.5789474
+BXE.US,"adjusted price jumps, traded price does not",price,,2019-06-06,0.083333333
+BXE.US,volume not adjusted for a reverse split,volume,,2017-07-05,0.2
+BXRX.US,"price capped at 1,000,000",drop,,2021-11-12,
+BXRX.US,"adjusted price jumps, traded price does not",price,,2022-02-15,0.028571434
+BXRX.US,"adjusted price jumps, traded price does not",price,,2022-11-30,0.025
+BXRX.US,volume on the scale of the wrong price,volume,,2022-11-30,40.0
+CABL.US,cannot be repaired,drop,,,
+CACB.US,"adjusted price jumps, traded price does not",price,,2000-06-22,2.0000353
+CACB.US,"adjusted price jumps, traded price does not",price,,2002-05-31,1.4999984
+CACB.US,"adjusted price jumps, traded price does not",price,,2004-04-08,1.2500003
+CACB.US,"adjusted price jumps, traded price does not",price,,2006-11-03,1.25
+CACB.US,"adjusted price jumps, traded price does not",price,,2010-11-19,0.1
+CACB.US,volume on the scale of the wrong price,volume,,2010-11-19,10.0
+CADMQ.US,false prices,drop,2010-06-02,2010-06-02,
+CADMQ.US,false prices,drop,2010-08-04,2010-08-04,
+CALL.US,"price capped at 1,000,000",drop,,2000-03-31,
+CALL.US,unusable first years,drop,,2005-11-29,
+CALL.US,before the real start,drop,,2010-07-16,
+CALL.US,after the real end,drop,2020-12-14,,
+CAMP_old.US,volume not adjusted for a reverse split,volume,,2024-02-01,0.043478261
+CAM_old.US,split applied only in some periods,price,,2003-09-09,4.0
+CAM_old.US,volume on the scale of the wrong price,volume,,2003-09-09,0.25
+CANO.US,volume not adjusted for a reverse split,volume,,2023-11-02,0.01
+CANOQ.US,before the real start,drop,,2012-08-02,
+CAPD.US,false prices,drop,2010-05-12,2010-05-12,
+CAPD.US,false prices,drop,2010-05-14,2010-05-14,
+CAPD.US,false prices,drop,2010-06-09,2010-06-10,
+CAPD.US,false prices,drop,2010-06-30,2010-07-12,
+CAPD.US,false prices,drop,2012-06-20,2012-07-05,
+CAPD.US,false prices,drop,2012-11-28,2012-11-28,
+CAPD.US,false prices,drop,2012-12-13,2012-12-13,
+CAPD.US,false prices,drop,2014-05-30,2014-05-30,
+CAPD.US,false prices,drop,2014-10-07,2014-10-07,
+CAPD.US,false prices,drop,2014-11-12,2014-11-12,
+CAPD.US,false prices,drop,2014-11-25,2014-11-25,
+CAPD.US,volume not adjusted for a reverse split,volume,,2001-01-03,0.00066666667
+CAP_old.US,same trading under two tickers,drop,2007-05-16,2012-06-13,
+CASC.US,"adjusted price jumps, traded price does not",price,,2007-12-10,0.16666667
+CBB.US,volume not adjusted for a reverse split,volume,,2016-10-04,0.2
+CBC_old.US,cannot be repaired,drop,,,
+CBD.US,unusable first years,drop,,2016-01-03,
+CBD.US,spin-off or cash payout missing,price,,2021-03-07,0.22698217
+CBD.US,spin-off or cash payout missing,volume,,2021-03-07,4.4056325
+CBE.US,unusable first years,drop,,2006-09-06,
+CBE.US,after the real end,drop,2012-11-29,,
+CBMC.US,false prices,drop,2002-04-22,2002-05-10,
+CBMX.US,"price capped at 1,000,000",drop,,2007-07-26,
+CBMX.US,"adjusted price jumps, traded price does not",price,,2007-08-14,0.1
+CBMX.US,"adjusted price jumps, traded price does not",price,,2012-12-04,0.1
+CBMX.US,split applied only in some periods,price,,2015-12-31,0.1
+CCME.US,after the real end,drop,2011-05-19,,
+CDD.US,after the real end,drop,2003-09-11,,
+CDIC.US,after the real end,drop,2008-01-02,,
+CDIC.US,false prices,drop,2010-10-26,2011-01-05,
+CEB.US,"adjusted price jumps, traded price does not",price,,2000-09-15,1.9999995
+CEI.US,"price capped at 1,000,000",drop,,2018-07-03,
+CELSIA.US,cannot be repaired,drop,,,
+CEMI.US,before the real start,drop,,2003-09-24,
+CEMI.US,false prices,drop,2000-10-26,2000-10-26,
+CEMI.US,false prices,drop,2003-08-06,2003-08-07,
+CEMI.US,false prices,drop,2004-03-15,2004-04-15,
+CEMI.US,volume not adjusted for a reverse split,volume,,2004-03-14,0.058796988
+CENN.US,"price capped at 1,000,000",drop,,2019-10-11,
+CERPQ.US,volume not adjusted for a reverse split,volume,,2010-03-14,0.025
+CERPQ.US,volume not adjusted for a reverse split,volume,,2014-02-20,0.02
+CFMS.US,volume not adjusted for a reverse split,volume,,2022-11-09,0.04
+CFRX.US,"price capped at 1,000,000",drop,,2014-12-05,
+CFRX.US,volume not adjusted for a reverse split,volume,,2020-02-03,0.1
+CFRX.US,volume not adjusted for a reverse split,volume,,2023-02-14,0.0125
+CGAU.US,"price capped at 1,000,000",drop,,2006-05-24,
+CGE.US,cannot be repaired,drop,,,
+CGI.US,"adjusted price jumps, traded price does not",price,,2001-02-27,1.3546152
+CGI.US,"adjusted price jumps, traded price does not",price,,2001-05-29,1.4160952
+CGI.US,"adjusted price jumps, traded price does not",price,,2001-09-04,1.5153233
+CGI.US,"adjusted price jumps, traded price does not",price,,2002-02-26,1.3106509
+CGI.US,"adjusted price jumps, traded price does not",price,,2006-06-09,2.0000094
+CGIX.US,"adjusted price jumps, traded price does not",price,,2021-03-26,0.2
+CGIX.US,"adjusted price jumps, traded price does not",price,,2021-03-30,5.0
+CGIX.US,volume not adjusted for a reverse split,volume,,2019-10-24,0.033333333
+CGP.US,after the real end,drop,2014-01-24,,
+CGRN.US,split applied only in some periods,price,,2001-12-18,200.0
+CGRN.US,split applied only in some periods,price,,2008-12-17,0.005
+CGRN.US,split applied only in some periods,price,,2009-12-16,200.0
+CGRN.US,split applied only in some periods,price,,2010-12-17,0.005
+CGRN.US,split applied only in some periods,price,,2011-12-16,200.0
+CGRN.US,"adjusted price jumps, traded price does not",price,,2015-11-06,0.05
+CGRN.US,split applied only in some periods,price,,2015-12-16,0.1
+CGRN.US,volume on the scale of the wrong price,volume,,2015-12-16,10.0
+CHAI.US,cannot be repaired,drop,,,
+CHFC.US,same trading under two tickers,drop,,,
+CHFS.US,volume not adjusted for a reverse split,volume,,2020-10-18,0.033333333
+CHKAQ.US,after the real end,drop,2020-06-30,,
+CHKAQ.US,split applied only in some periods,price,,2000-12-19,0.005
+CHKE.US,volume not adjusted for a reverse split,volume,,2020-09-01,0.1
+CHS.US,split applied only in some periods,price,,2001-12-18,0.16666667
+CHS.US,"adjusted price jumps, traded price does not",price,,2002-07-29,1.999931
+CHS.US,split applied only in some periods,price,,2003-09-10,0.5
+CHS.US,split applied only in some periods,price,,2004-12-17,4.0
+CHS.US,volume on the scale of the wrong price,volume,,2001-12-18,5.9999999
+CHS.US,volume on the scale of the wrong price,volume,,2004-12-17,0.25
+CIDM.US,split applied only in some periods,price,,2012-12-14,0.005
+CIDM.US,split applied only in some periods,price,,2023-06-01,20.0
+CIDM.US,"adjusted price jumps, traded price does not",price,,2023-06-08,0.05
+CIDM.US,volume on the scale of the wrong price,volume,,2012-12-14,200.0
+CIDM.US,volume not adjusted for a reverse split,volume,,2016-05-09,0.1
+CISS.US,"price capped at 1,000,000",drop,,2024-04-11,
+CISS.US,volume not adjusted for a reverse split,volume,,2026-08-18,0.025
+CKR.US,after the real end,drop,2008-06-27,,
+CKR.US,false prices,drop,2010-12-13,2010-12-13,
+CLA.US,before the real start,drop,,2017-05-26,
+CLC.US,"adjusted price jumps, traded price does not",price,,2005-04-29,1.9999977
+CLE.US,after the real end,drop,2008-12-23,,
+CLE.US,false prices,drop,2014-05-12,2014-06-03,
+CLE.US,false prices,drop,2014-06-05,2014-06-05,
+CLE.US,false prices,drop,2014-06-18,2014-06-26,
+CLE.US,false prices,drop,2014-07-08,2014-07-09,
+CLE.US,false prices,drop,2014-07-15,2014-07-15,
+CLE.US,false prices,drop,2014-07-23,2014-07-24,
+CLE.US,false prices,drop,2016-11-10,2016-11-30,
+CLE.US,false prices,drop,2016-12-02,2016-12-02,
+CLE.US,false prices,drop,2016-12-09,2016-12-09,
+CLE.US,false prices,drop,2016-12-13,2017-01-06,
+CLE.US,false prices,drop,2017-01-11,2017-01-11,
+CLE.US,false prices,drop,2017-01-18,2017-01-19,
+CLE.US,false prices,drop,2017-02-07,2017-02-27,
+CLE.US,false prices,drop,2017-03-03,2017-03-03,
+CLE.US,false prices,drop,2017-03-09,2017-03-23,
+CLE.US,false prices,drop,2017-03-27,2017-03-27,
+CLE.US,false prices,drop,2017-03-31,2017-04-26,
+CLE.US,false prices,drop,2017-05-05,2017-05-05,
+CLE.US,false prices,drop,2017-05-15,2017-06-05,
+CLE.US,false prices,drop,2017-06-09,2017-06-09,
+CLE.US,split applied only in some periods,price,,2007-05-29,0.5
+CLNT.US,after the real end,drop,2016-01-04,,
+CLR.US,split applied only in some periods,price,,2007-12-17,0.5
+CLR.US,split applied only in some periods,price,,2009-12-16,0.5
+CLR.US,split applied only in some periods,price,,2010-12-17,2.0
+CLR.US,split applied only in some periods,price,,2013-12-13,0.5
+CLR.US,"adjusted price jumps, traded price does not",price,,2014-09-10,2.0000005
+CLSN.US,volume not adjusted for a reverse split,volume,,2006-02-27,0.066661334
+CLSN.US,volume not adjusted for a reverse split,volume,,2022-02-28,0.066666667
+CMD.US,false prices,drop,2016-01-04,2016-12-04,
+CMD.US,split applied only in some periods,price,,2011-12-16,0.44444444
+CMM_old.US,"adjusted price jumps, traded price does not",price,,2001-10-16,0.099999846
+CMND.US,false prices,drop,2022-06-14,2022-06-14,
+CMND.US,false prices,drop,2022-06-16,2022-06-16,
+CMND.US,after the real end,drop,2022-10-11,,
+CMPC.US,cannot be repaired,drop,,,
+CNG.US,cannot be repaired,drop,,,
+CNGL.US,cannot be repaired,drop,,,
+CNTV.US,after the real end,drop,2004-11-19,,
+CODX.US,false prices,drop,2020-03-10,2020-03-10,
+CODX.US,volume not adjusted for a reverse split,volume,,2026-01-01,0.033333333
+CORE.US,split applied only in some periods,price,,2009-12-16,0.25
+CORE.US,"adjusted price jumps, traded price does not",price,,2014-06-26,1.9999779
+CORE.US,"adjusted price jumps, traded price does not",price,,2016-06-27,2.0000006
+CORV.US,volume not adjusted for a reverse split,volume,,2002-03-13,0.25
+CORV.US,volume not adjusted for a reverse split,volume,,2013-04-11,0.2
+COSM.US,before the real start,drop,,2012-04-05,
+COSM.US,false prices,drop,2011-06-21,2011-06-21,
+COSM.US,false prices,drop,2011-09-28,2011-09-29,
+COSM.US,false prices,drop,2012-10-11,2012-10-11,
+COSM.US,false prices,drop,2012-12-07,2012-12-18,
+COSM.US,false prices,drop,2019-02-04,2019-02-04,
+COSM.US,false prices,drop,2019-03-07,2019-03-07,
+COSM.US,false prices,drop,2019-04-09,2019-04-09,
+COSM.US,false prices,drop,2019-05-13,2019-06-05,
+COSM.US,false prices,drop,2019-07-29,2019-08-07,
+COSM.US,false prices,drop,2019-08-14,2019-08-15,
+COSM.US,false prices,drop,2019-09-30,2019-09-30,
+COSM.US,false prices,drop,2019-10-14,2019-10-14,
+COSM.US,false prices,drop,2019-11-22,2019-11-22,
+COSM.US,false prices,drop,2020-10-21,2020-10-21,
+COX.US,after the real end,drop,2011-01-18,,
+CPE.US,volume not adjusted for a reverse split,volume,,2020-08-09,0.1
+CPU_old.US,before the real start,drop,,2000-03-10,
+CRAY.US,false prices,drop,2005-05-12,2005-06-02,
+CRC_old.US,volume not adjusted for a reverse split,volume,,2016-05-31,0.1
+CRMTQ.US,same trading under two tickers,drop,,,
+CSAN.US,same trading under two tickers,drop,,,
+CTK.US,volume not adjusted for a reverse split,volume,,2022-05-08,0.076923077
+CTXR.US,volume not adjusted for a reverse split,volume,,2017-06-08,0.066666667
+CVO.US,volume not adjusted for a reverse split,volume,,2016-07-13,0.125
+CXAI.US,"adjusted price jumps, traded price does not",price,,2021-07-21,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2021-07-22,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-01-04,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-01-05,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-04-06,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-04-07,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-11-18,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-11-22,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-12-13,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2022-12-14,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2023-01-09,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2023-01-11,50.0
+CXAI.US,"adjusted price jumps, traded price does not",price,,2023-02-03,0.02
+CXAI.US,"adjusted price jumps, traded price does not",price,,2023-02-07,50.0
+CXR.US,before the real start,drop,,2012-12-14,
+CXR.US,false prices,drop,2010-12-01,2010-12-14,
+CXR.US,false prices,drop,2015-02-23,2015-02-23,
+CXR.US,false prices,drop,2015-03-10,2015-03-10,
+CXR.US,after the real end,drop,2018-09-12,,
+CYSV.US,"adjusted price jumps, traded price does not",price,,2000-05-08,2.0
+DAEG.US,after the real end,drop,2000-10-23,,
+DAEG.US,false prices,drop,2001-03-26,2001-04-11,
+DATA.US,before the real start,drop,,2009-06-03,
+DBRG.US,"adjusted price jumps, traded price does not",price,,2014-09-25,2.4049404
+DBRG.US,"adjusted price jumps, traded price does not",price,,2014-12-26,1.9558341
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-03-04,1.220266
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-03-26,1.8883627
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-05-13,1.2554892
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-06-25,2.2889711
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-08-12,1.3061652
+DBRG.US,"adjusted price jumps, traded price does not",price,,2015-11-11,1.483029
+DBRG.US,"adjusted price jumps, traded price does not",price,,2016-03-02,1.6661762
+DBRG.US,"adjusted price jumps, traded price does not",price,,2016-05-11,1.5439737
+DBRG.US,"adjusted price jumps, traded price does not",price,,2016-08-10,1.5698498
+DCH_old.US,before the real start,drop,,2002-08-13,
+DCH_old.US,after the real end,drop,2010-05-11,,
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-05-10,0.83870968
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-06-13,0.8
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-06-27,1.2857143
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-07-11,0.85714286
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-07-16,1.1666667
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-07-24,1.2857143
+DCH_old.US,"adjusted price jumps, traded price does not",price,,2002-07-30,0.77777778
+DCIX.US,volume not adjusted for a reverse split,volume,,2016-06-08,0.12238511
+DCIX.US,volume not adjusted for a reverse split,volume,,2017-07-26,0.16666667
+DCIX.US,volume not adjusted for a reverse split,volume,,2017-08-23,0.14285714
+DESC1.US,same trading under two tickers,drop,2000-09-29,2007-04-17,
+DFBG.US,false prices,drop,2008-12-22,2008-12-24,
+DFBG.US,"adjusted price jumps, traded price does not",price,,2015-12-23,0.033333333
+DFDV.US,before the real start,drop,,2025-04-04,
+DFLI.US,volume not adjusted for a reverse split,volume,,2025-12-17,0.1
+DFNS.US,after the real end,drop,2026-07-27,,
+DFNS.US,"adjusted price jumps, traded price does not",price,,2020-10-15,0.0079999965
+DFNS.US,"adjusted price jumps, traded price does not",price,,2020-10-16,125.00006
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-01-29,0.0079999906
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-02-01,125.00015
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-04-14,0.0079999984
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-04-15,125.00002
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-07-09,0.0079999985
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-07-14,125.00002
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-07-19,0.0079999905
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-07-23,125.00015
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-11-04,0.0080000024
+DFNS.US,"adjusted price jumps, traded price does not",price,,2021-11-05,124.99996
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-01-24,0.0079999965
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-01-26,125.00005
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-03-03,0.0079999965
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-03-04,125.00006
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-04-11,0.0079999984
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-04-12,125.00002
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-05-04,0.0079999927
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-05-05,125.00012
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-08-05,0.0079999907
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-08-11,125.00014
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-08-25,0.0079999927
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-09-02,125.00011
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-10-18,0.0079999945
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-10-19,125.00008
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-11-16,0.0079999946
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-11-30,125.00008
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-12-22,0.0079999964
+DFNS.US,"adjusted price jumps, traded price does not",price,,2022-12-30,125.00006
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-02-16,0.0079999927
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-02-17,125.00011
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-03-02,0.0079999928
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-03-08,125.00011
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-03-20,0.0079999947
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-03-22,125.00008
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-05-02,0.0079999983
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-05-03,125.00003
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-05-25,0.0079999983
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-05-30,125.00003
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-06-22,0.0079999912
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-06-23,125.00014
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-10-06,0.007999993
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-10-09,125.00011
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-10-12,0.0079999912
+DFNS.US,"adjusted price jumps, traded price does not",price,,2023-10-13,125.00014
+DITC.US,"adjusted price jumps, traded price does not",price,,2000-02-16,2.0
+DKHR.US,"adjusted price jumps, traded price does not",price,,2002-04-11,1.9999966
+DLM.US,after the real end,drop,2012-07-03,,
+DME.US,after the real end,drop,2007-12-03,,
+DMS.US,volume not adjusted for a reverse split,volume,,2023-08-28,0.066666667
+DNB_old.US,same trading under two tickers,drop,2000-01-03,2000-09-28,
+DPSI.US,before the real start,drop,,2004-03-01,
+DPSI.US,false prices,drop,2001-04-04,2001-04-04,
+DPSI.US,false prices,drop,2015-05-28,2015-06-10,
+DPSI.US,false prices,drop,2015-06-24,2015-06-24,
+DPSI.US,false prices,drop,2015-08-27,2015-09-23,
+DPSI.US,false prices,drop,2015-11-13,2015-11-24,
+DPSI.US,false prices,drop,2015-11-30,2015-11-30,
+DPSI.US,false prices,drop,2016-03-23,2016-05-19,
+DPSI.US,after the real end,drop,2016-11-17,,
+DPSI.US,false prices,drop,2018-01-16,2018-02-05,
+DPSI.US,false prices,drop,2018-12-19,2019-12-23,
+DPSI.US,false prices,drop,2020-03-25,2020-09-23,
+DPSI.US,false prices,drop,2020-10-14,2020-10-16,
+DRL.US,"price capped at 1,000,000",drop,,2003-09-30,
+DRL.US,volume not adjusted for a reverse split,volume,,2007-08-19,0.05
+DRL.US,volume not adjusted for a reverse split,volume,,2013-06-30,0.05
+DRWI.US,volume not adjusted for a reverse split,volume,,2016-02-03,0.04
+DRYS.US,"price capped at 1,000,000",drop,,2016-05-19,
+DRYS.US,volume not adjusted for a reverse split,volume,,2016-03-10,0.043305387
+DRYS.US,volume not adjusted for a reverse split,volume,,2016-08-14,0.25
+DRYS.US,volume not adjusted for a reverse split,volume,,2017-05-10,0.14285714
+DRYS.US,volume not adjusted for a reverse split,volume,,2017-06-21,0.19999944
+DRYS.US,volume not adjusted for a reverse split,volume,,2017-07-20,0.14286088
+DS.US,false prices,drop,2008-11-20,2008-11-20,
+DS.US,spin-off or cash payout missing,price,,2014-11-06,0.18107462
+DS.US,spin-off or cash payout missing,volume,,2014-11-06,5.5225851
+DTY.US,cannot be repaired,drop,,,
+DYN_old.US,split applied only in some periods,price,,2010-05-24,5.0
+EAR.US,volume not adjusted for a reverse split,volume,,2023-01-17,0.05
+EARS.US,after the real end,drop,2021-12-14,,
+EARS.US,volume not adjusted for a reverse split,volume,,2018-03-13,0.1
+ECT.US,"adjusted price jumps, traded price does not",price,,2015-11-25,0.10000001
+ECT.US,"adjusted price jumps, traded price does not",price,,2019-06-05,0.10000256
+EE_old.US,before the real start,drop,,2008-04-04,
+EE_old.US,after the real end,drop,2020-07-01,,
+EE_old.US,"adjusted price jumps, traded price does not",price,,2013-10-17,1.7959184
+EE_old.US,"adjusted price jumps, traded price does not",price,,2013-10-29,0.52173913
+EE_old.US,"adjusted price jumps, traded price does not",price,,2013-12-09,2.0
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-03-10,1.4311927
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-03-18,0.79166667
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-05-02,0.78378378
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-05-12,1.2865497
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-05-14,0.77027027
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-06-10,1.3462783
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-07-30,0.8152381
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-08-01,1.2152778
+EE_old.US,"adjusted price jumps, traded price does not",price,,2014-12-09,1.2862319
+EE_old.US,"adjusted price jumps, traded price does not",price,,2015-03-11,1.3132832
+EE_old.US,"adjusted price jumps, traded price does not",price,,2015-06-11,1.314456
+EE_old.US,"adjusted price jumps, traded price does not",price,,2015-09-11,1.3592233
+EE_old.US,"adjusted price jumps, traded price does not",price,,2015-12-09,1.4027778
+EE_old.US,"adjusted price jumps, traded price does not",price,,2016-03-10,1.4205768
+EE_old.US,"adjusted price jumps, traded price does not",price,,2016-06-10,1.4278322
+EE_old.US,"adjusted price jumps, traded price does not",price,,2016-09-09,1.4590348
+EE_old.US,"adjusted price jumps, traded price does not",price,,2016-12-09,1.4133333
+EE_old.US,"adjusted price jumps, traded price does not",price,,2017-03-14,1.3908741
+EE_old.US,"adjusted price jumps, traded price does not",price,,2017-06-13,1.3508919
+EE_old.US,"adjusted price jumps, traded price does not",price,,2017-09-13,1.4623656
+EE_old.US,"adjusted price jumps, traded price does not",price,,2017-12-13,1.6052632
+EE_old.US,"adjusted price jumps, traded price does not",price,,2018-03-14,2.1321791
+EE_old.US,"adjusted price jumps, traded price does not",price,,2018-06-13,1.7342883
+EE_old.US,"adjusted price jumps, traded price does not",price,,2018-09-12,2.1607843
+EE_old.US,"adjusted price jumps, traded price does not",price,,2018-12-12,2.0589531
+EFSH.US,false prices,drop,2018-11-21,2018-11-21,
+EFSH.US,false prices,drop,2020-01-03,2020-01-03,
+EFSH.US,volume not adjusted for a reverse split,volume,,2023-09-10,0.040000027
+EGLE_old.US,"price capped at 1,000,000",drop,,2008-09-24,
+EGLE_old.US,unusable first years,drop,,2014-10-15,
+EGLE_old.US,volume not adjusted for a reverse split,volume,,2007-02-06,0.000024160342
+EGLE_old.US,volume not adjusted for a reverse split,volume,,2014-10-15,0.010763541
+EGLE_old.US,volume not adjusted for a reverse split,volume,,2020-09-14,0.14285699
+EGT.US,false prices,drop,2008-10-15,2008-10-15,
+EGT.US,"adjusted price jumps, traded price does not",price,,2012-06-11,0.25
+EGT.US,"adjusted price jumps, traded price does not",price,,2015-02-25,0.25
+EGT.US,volume on the scale of the wrong price,volume,,2012-06-11,0.25
+EGT.US,volume not adjusted for a reverse split,volume,,2015-02-25,0.25
+EGT.US,volume on the scale of the wrong price,volume,,2015-02-25,4.0
+EIGR.US,volume not adjusted for a reverse split,volume,,2016-03-22,0.066666667
+EIGR.US,volume not adjusted for a reverse split,volume,,2024-01-07,0.033333333
+ELE_old.US,cannot be repaired,drop,,,
+ELI.US,after the real end,drop,2014-05-30,,
+ELX.US,"adjusted price jumps, traded price does not",price,,2000-12-15,2.0
+EMBK.US,volume not adjusted for a reverse split,volume,,2022-08-16,0.05
+EMWP.US,split applied only in some periods,price,,2015-12-31,0.05
+EMWP.US,volume on the scale of the wrong price,volume,,2015-12-31,20.0
+EMWP.US,volume not adjusted for a reverse split,volume,,2022-02-07,0.05
+ENT.US,volume not adjusted for a reverse split,volume,,2020-04-15,0.04
+EOX.US,volume not adjusted for a reverse split,volume,,2012-10-22,0.14285714
+EOX.US,volume not adjusted for a reverse split,volume,,2015-05-20,0.05
+EPAC.US,spin-off or cash payout missing,price,,2000-07-23,0.12157997
+EPAC.US,spin-off or cash payout missing,volume,,2000-07-23,8.2250389
+EPSM.US,false prices,drop,2025-11-17,2025-11-17,
+EPWKF.US,cannot be repaired,drop,,,
+EQC.US,spin-off or cash payout missing,price,,2024-12-08,0.073565473
+EQC.US,spin-off or cash payout missing,volume,,2024-12-08,13.593333
+ERT.US,"adjusted price jumps, traded price does not",price,,2002-07-16,1.4998964
+ERT.US,"adjusted price jumps, traded price does not",price,,2003-05-29,2.0000376
+ERT.US,"adjusted price jumps, traded price does not",price,,2003-11-26,1.4999998
+ERT.US,"adjusted price jumps, traded price does not",price,,2004-05-27,1.5000031
+ESIO.US,"adjusted price jumps, traded price does not",price,,2000-02-24,1.9999965
+ESRX.US,"adjusted price jumps, traded price does not",price,,2001-02-09,1.2697919
+ESRX.US,"adjusted price jumps, traded price does not",price,,2001-05-09,1.2934716
+ESRX.US,"adjusted price jumps, traded price does not",price,,2001-06-22,1.998436
+ESRX.US,"adjusted price jumps, traded price does not",price,,2001-08-09,1.2138636
+ESRX.US,"adjusted price jumps, traded price does not",price,,2001-11-08,1.3424324
+ESRX.US,"adjusted price jumps, traded price does not",price,,2002-02-11,1.2223909
+ESRX.US,"adjusted price jumps, traded price does not",price,,2002-05-09,1.1990931
+ESRX.US,"adjusted price jumps, traded price does not",price,,2002-08-09,1.2611429
+ESRX.US,"adjusted price jumps, traded price does not",price,,2002-11-11,1.2144173
+ESRX.US,"adjusted price jumps, traded price does not",price,,2003-02-11,1.2302633
+ESRX.US,"adjusted price jumps, traded price does not",price,,2003-05-09,1.1811835
+ESRX.US,"adjusted price jumps, traded price does not",price,,2003-08-11,1.180124
+ETFC.US,volume not adjusted for a reverse split,volume,,2010-06-01,0.099999688
+ETL.US,cannot be repaired,drop,,,
+ETP.US,same trading under two tickers,drop,,,
+ETS_old.US,split applied only in some periods,price,,2003-09-09,0.125
+EXAR.US,"adjusted price jumps, traded price does not",price,,2000-10-19,2.0
+EXPE.US,"adjusted price jumps, traded price does not",price,,2011-12-20,0.49999959
+EXPR.US,after the real end,drop,2024-04-22,,
+EXPR.US,volume not adjusted for a reverse split,volume,,2023-08-30,0.05
+FABC.US,"price capped at 1,000,000",drop,,2013-12-17,
+FAMI.US,unusable first years,drop,,2022-05-30,
+FBC.US,"adjusted price jumps, traded price does not",price,,2009-12-23,2.4583333
+FBC.US,volume not adjusted for a reverse split,volume,,2010-05-27,0.10008532
+FBC.US,volume not adjusted for a reverse split,volume,,2010-12-16,0.099999647
+FBLG.US,false prices,drop,2024-02-08,2024-02-12,
+FBLG.US,volume not adjusted for a reverse split,volume,,2026-03-29,0.05
+FBR.US,unusable first years,drop,,2009-06-09,
+FCSC.US,"adjusted price jumps, traded price does not",price,,2013-04-29,0.04
+FCSC.US,split applied only in some periods,price,,2013-05-16,0.066666667
+FCSC.US,volume on the scale of the wrong price,volume,,2013-04-29,25.0
+FCSC.US,volume on the scale of the wrong price,volume,,2013-05-16,15.0
+FDP.US,same trading under two tickers,drop,,,
+FEED.US,volume not adjusted for a reverse split,volume,,2026-08-31,0.083333333
+FFAI.US,"price capped at 1,000,000",drop,,2023-02-13,
+FGNX.US,before the real start,drop,,2017-12-14,
+FGNX.US,false prices,drop,2015-11-02,2015-11-02,
+FGNX.US,false prices,drop,2018-12-07,2018-12-07,
+FGNX.US,false prices,drop,2019-01-08,2019-01-08,
+FGNX.US,false prices,drop,2019-02-04,2019-02-04,
+FGNX.US,false prices,drop,2019-02-15,2019-02-15,
+FGNX.US,false prices,drop,2019-07-19,2019-07-22,
+FGNX.US,false prices,drop,2019-08-06,2019-08-06,
+FGNX.US,false prices,drop,2019-09-11,2019-09-11,
+FGNX.US,false prices,drop,2019-10-18,2019-10-18,
+FGNX.US,false prices,drop,2019-10-31,2019-10-31,
+FGNX.US,false prices,drop,2020-06-12,2020-06-15,
+FGNX.US,false prices,drop,2020-11-20,2020-11-20,
+FGNX.US,false prices,drop,2022-10-20,2022-10-20,
+FGNX.US,false prices,drop,2023-03-16,2023-03-16,
+FGNX.US,false prices,drop,2023-05-08,2023-05-08,
+FGNX.US,false prices,drop,2023-07-19,2023-07-19,
+FGNX.US,false prices,drop,2023-08-09,2023-08-09,
+FGNX.US,false prices,drop,2023-08-21,2023-08-21,
+FGNX.US,split applied only in some periods,price,,2024-12-13,0.008
+FGNX.US,split applied only in some periods,price,,2025-08-08,25.0
+FGNX.US,split applied only in some periods,price,,2026-02-12,5.0
+FGNX.US,volume not adjusted for a reverse split,volume,,2026-02-12,0.2
+FHR.US,after the real end,drop,2015-12-08,,
+FIT.US,before the real start,drop,,2010-02-26,
+FLA.US,after the real end,drop,2010-05-27,,
+FLIR.US,split applied only in some periods,price,,2006-12-15,0.5
+FLR.US,spin-off or cash payout missing,price,,2000-11-30,0.36986153
+FLR.US,spin-off or cash payout missing,volume,,2000-11-30,2.7037145
+FMD.US,volume not adjusted for a reverse split,volume,,2013-12-02,0.1
+FNCX.US,"price capped at 1,000,000",drop,,2014-03-12,
+FNCX.US,split applied only in some periods,price,,2016-01-27,0.05
+FNCX.US,volume on the scale of the wrong price,volume,,2016-01-27,20.0
+FNCX.US,volume not adjusted for a reverse split,volume,,2016-09-15,0.05
+FNSR.US,volume not adjusted for a reverse split,volume,,2009-09-27,0.125
+FRAN.US,after the real end,drop,2020-12-15,,
+FRAN.US,volume not adjusted for a reverse split,volume,,2019-07-01,0.083333333
+FRED.US,"adjusted price jumps, traded price does not",price,,2001-06-18,1.2500002
+FRED.US,"adjusted price jumps, traded price does not",price,,2002-02-01,1.4999954
+FRED.US,"adjusted price jumps, traded price does not",price,,2003-07-01,1.5000109
+FTCHF.US,after the real end,drop,2024-05-10,,
+FTR.US,volume not adjusted for a reverse split,volume,,2017-07-09,0.066666685
+FUR.US,volume not adjusted for a reverse split,volume,,2008-11-30,0.20000092
+FUV.US,volume not adjusted for a reverse split,volume,,2022-11-29,0.05
+FVCB.US,"price capped at 1,000,000",drop,,2015-04-30,
+GB.US,same trading under two tickers,drop,2018-06-27,2020-08-25,
+GBT.US,before the real start,drop,,2008-02-25,
+GG.US,"adjusted price jumps, traded price does not",price,,2002-05-16,2.0000263
+GLA.US,volume not adjusted for a reverse split,volume,,2017-02-21,0.1
+GLC.US,after the real end,drop,2001-09-25,,
+GLC.US,false prices,drop,2014-11-19,2014-11-19,
+GLG.US,"price capped at 1,000,000",drop,,2017-12-15,
+GLG.US,volume not adjusted for a reverse split,volume,,2022-08-16,0.2
+GLG.US,volume not adjusted for a reverse split,volume,,2023-10-29,0.02
+GLSI.US,before the real start,drop,,2020-12-08,
+GMVD.US,before the real start,drop,,2021-05-19,
+GMVD.US,false prices,drop,2020-02-27,2020-02-27,
+GMVD.US,false prices,drop,2020-03-13,2020-03-13,
+GMVD.US,false prices,drop,2020-03-24,2020-03-24,
+GMVD.US,false prices,drop,2020-05-01,2020-05-01,
+GMVD.US,false prices,drop,2020-05-26,2020-05-27,
+GMVD.US,false prices,drop,2020-06-11,2020-07-22,
+GMVD.US,false prices,drop,2020-08-04,2020-08-04,
+GMVD.US,false prices,drop,2020-08-07,2020-08-07,
+GMVD.US,false prices,drop,2020-09-08,2020-09-23,
+GMVD.US,false prices,drop,2021-02-03,2021-02-03,
+GMVD.US,false prices,drop,2021-03-02,2021-03-02,
+GMVD.US,"adjusted price jumps, traded price does not",price,,2021-05-19,0.2
+GND.US,before the real start,drop,,2003-12-31,
+GND.US,false prices,drop,2014-10-07,2014-10-07,
+GND.US,false prices,drop,2014-10-15,2014-10-15,
+GND.US,after the real end,drop,2020-01-24,,
+GNK.US,volume not adjusted for a reverse split,volume,,2016-07-07,0.099999118
+GPL.US,volume not adjusted for a reverse split,volume,,2022-07-24,0.1
+GPOR_old.US,same trading under two tickers,drop,,,
+GPT_old.US,unusable first years,drop,,2007-04-15,
+GPT_old.US,split applied only in some periods,price,,2015-12-17,0.33333333
+GPT_old.US,volume on the scale of the wrong price,volume,,2015-12-17,3.0
+GRAY.US,volume not adjusted for a reverse split,volume,,2023-03-19,0.071428571
+GRTUF.US,"price capped at 1,000,000",drop,,2013-01-03,
+GRTUF.US,"adjusted price jumps, traded price does not",price,,2026-07-02,3.0494524
+GRTUF.US,"adjusted price jumps, traded price does not",price,,2026-07-03,0.32792867
+GRTUF.US,"adjusted price jumps, traded price does not",price,,2026-09-04,3.0305035
+GRTUF.US,"adjusted price jumps, traded price does not",price,,2026-09-07,0.32997697
+GSI.US,volume not adjusted for a reverse split,volume,,2015-10-28,0.2
+GST.US,"adjusted price jumps, traded price does not",price,,2009-07-31,0.2
+GTE.US,before the real start,drop,,2005-07-29,
+GWHT.US,same trading under two tickers,drop,,,
+GX.US,after the real end,drop,2006-05-15,,
+HAPP.US,volume not adjusted for a reverse split,volume,,2022-10-10,0.05
+HARP.US,volume not adjusted for a reverse split,volume,,2023-09-04,0.1
+HAWK_old.US,before the real start,drop,,2015-12-30,
+HAWK_old.US,false prices,drop,2014-08-12,2014-08-12,
+HAWK_old.US,false prices,drop,2014-08-22,2014-08-22,
+HAWK_old.US,after the real end,drop,2018-06-15,,
+HAWK_old.US,volume not adjusted for a reverse split,volume,,2014-09-04,0.16666667
+HAWK_old.US,volume not adjusted for a reverse split,volume,,2023-04-17,0.1
+HC.US,"adjusted price jumps, traded price does not",price,,2000-06-13,2.0
+HCN.US,after the real end,drop,2018-02-28,,
+HEB.US,volume not adjusted for a reverse split,volume,,2016-08-28,0.083333333
+HEB.US,volume not adjusted for a reverse split,volume,,2019-06-10,0.022727273
+HEPA.US,"price capped at 1,000,000",drop,,2016-12-16,
+HEPA.US,false prices,drop,2023-05-12,2023-05-19,
+HEPA.US,after the real end,drop,2025-09-02,,
+HEPA.US,volume not adjusted for a reverse split,volume,,2025-03-17,0.02
+HEXO.US,volume not adjusted for a reverse split,volume,,2022-12-18,0.071428571
+HGSI.US,"adjusted price jumps, traded price does not",price,,2000-01-28,1.9999916
+HGSI.US,"adjusted price jumps, traded price does not",price,,2000-10-05,2.0
+HH_old.US,after the real end,drop,2017-05-02,,
+HH_old.US,"adjusted price jumps, traded price does not",price,,2000-04-26,2.0
+HH_old.US,volume not adjusted for a reverse split,volume,,2016-06-15,0.066666667
+HIH.US,after the real end,drop,2008-12-29,,
+HKD.US,before the real start,drop,,2022-08-01,
+HKD.US,false prices,drop,2022-08-02,2022-08-05,
+HKD.US,false prices,drop,2022-08-08,2022-08-08,
+HLBZ.US,volume not adjusted for a reverse split,volume,,2023-03-30,0.02
+HLS.US,same trading under two tickers,drop,,,
+HNNA.US,"price capped at 1,000,000",drop,,2005-03-08,
+HNSN.US,volume not adjusted for a reverse split,volume,,2015-09-22,0.1
+HOLO.US,before the real start,drop,,2024-02-16,
+HOTJ.US,after the real end,drop,2006-03-01,,
+HOTT.US,"adjusted price jumps, traded price does not",price,,2000-12-27,2.0000824
+HOTT.US,"adjusted price jumps, traded price does not",price,,2002-02-06,1.4999958
+HOTT.US,"adjusted price jumps, traded price does not",price,,2003-09-02,1.4999941
+HPR.US,volume not adjusted for a reverse split,volume,,2020-10-29,0.02
+HQCL.US,"adjusted price jumps, traded price does not",price,,2015-06-12,0.1
+HRH.US,false prices,drop,2007-05-16,2007-05-16,
+HRH.US,after the real end,drop,2008-10-02,,
+HSE.US,after the real end,drop,2016-01-27,,
+HTBX.US,false prices,drop,2018-05-02,2018-05-02,
+HTBX.US,split applied only in some periods,price,,2015-12-16,0.014285714
+HTBX.US,volume on the scale of the wrong price,volume,,2015-12-16,70.000001
+HTGM.US,split applied only in some periods,price,,2015-12-16,0.0055555556
+HTGM.US,volume on the scale of the wrong price,volume,,2015-12-16,180.0
+HTGM.US,volume not adjusted for a reverse split,volume,,2020-11-22,0.066666667
+HTV.US,after the real end,drop,2010-02-22,,
+HUG.US,after the real end,drop,2007-08-08,,
+IAM_old2.US,before the real start,drop,,2018-11-21,
+ICON_old.US,split applied only in some periods,price,,2015-12-16,0.1
+ICON_old.US,volume on the scale of the wrong price,volume,,2015-12-16,10.0
+IFON.US,volume not adjusted for a reverse split,volume,,2017-10-10,0.2
+IGOI.US,split applied only in some periods,price,,2008-05-21,0.083333333
+IGOI.US,"adjusted price jumps, traded price does not",price,,2014-07-17,0.004
+IGOI.US,volume on the scale of the wrong price,volume,,2008-05-21,0.083333333
+IGOI.US,volume not adjusted for a reverse split,volume,,2013-02-04,0.083333333
+IISX.US,after the real end,drop,2004-08-20,,
+IISX.US,volume not adjusted for a reverse split,volume,,2002-12-29,0.2
+IKAN.US,volume not adjusted for a reverse split,volume,,2015-02-16,0.1
+IMG.US,"price capped at 1,000,000",drop,,2018-11-15,
+IMG.US,volume not adjusted for a reverse split,volume,,2025-12-04,0.05
+IMNN.US,"price capped at 1,000,000",drop,,2000-03-23,
+IMNN.US,after the real end,drop,2024-07-30,,
+INAP.US,volume not adjusted for a reverse split,volume,,2006-07-10,0.1
+INAP.US,volume not adjusted for a reverse split,volume,,2017-11-20,0.25
+INBK.US,"price capped at 1,000,000",drop,,2006-04-04,
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-03-16,1.2888155
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-03-17,0.77590751
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-03-24,1.2888143
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-03-26,0.77590805
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-04-19,1.2888155
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-04-20,0.77590816
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-08-05,1.288812
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-08-06,0.77590598
+INDV.US,"adjusted price jumps, traded price does not",price,,2021-11-19,1.2888053
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-03-23,1.2888095
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-03-24,0.77590736
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-10,1.2888112
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-11,0.77590765
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-23,1.2888078
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-24,0.77590863
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-25,1.2888115
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-05-27,0.77590777
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-06-21,1.2888063
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-07-19,1.2888065
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-08-09,1.2888068
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-08-10,0.77590848
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-08-19,1.2888084
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-08-23,0.77590811
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-09-28,1.2888148
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-09-29,0.77591111
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-10-20,1.2888097
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-10-28,1.288807
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-11-10,0.77590824
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-11-11,1.2888122
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-12-13,1.2888108
+INDV.US,"adjusted price jumps, traded price does not",price,,2022-12-22,0.77590805
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-01-18,1.2888089
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-01-20,0.77591158
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-03-07,1.2888095
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-03-09,0.77590986
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-04-05,1.2888095
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-04-18,1.2888142
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-04-20,0.77590986
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-03,1.2888084
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-04,0.77591113
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-09,1.2888094
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-10,0.77591211
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-26,1.2888071
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-05-31,0.77590764
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-06-07,1.2888136
+INDV.US,"adjusted price jumps, traded price does not",price,,2023-06-08,0.77590844
+INDV.US,"adjusted price jumps, traded price does not",price,,2026-10-30,1.288811
+INPX.US,"price capped at 1,000,000",drop,,2019-01-11,
+INPX.US,"adjusted price jumps, traded price does not",price,,2024-03-06,0.01
+IO.US,after the real end,drop,2022-05-19,,
+IO.US,split applied only in some periods,price,,2007-12-17,15.0
+IO.US,split applied only in some periods,price,,2013-12-16,0.066666667
+IO.US,split applied only in some periods,price,,2014-12-15,15.0
+IO.US,split applied only in some periods,price,,2015-12-16,0.066666667
+IO.US,volume on the scale of the wrong price,volume,,2007-12-17,15.0
+IO.US,volume on the scale of the wrong price,volume,,2013-12-16,0.066666667
+IO.US,volume on the scale of the wrong price,volume,,2014-12-15,15.0
+IO.US,volume on the scale of the wrong price,volume,,2015-12-16,0.066666667
+IOM.US,after the real end,drop,2010-03-23,,
+IOM.US,volume not adjusted for a reverse split,volume,,2001-09-30,0.20000164
+IPAS.US,volume not adjusted for a reverse split,volume,,2018-08-22,0.1
+IPL.US,cannot be repaired,drop,,,
+IRLA.US,same trading under two tickers,drop,,,
+ISBC.US,"adjusted price jumps, traded price does not",price,,2014-05-07,2.0000307
+ISBC.US,split applied only in some periods,price,2000-01-01,2010-12-16,0.392
+ISBC.US,split applied only in some periods,price,2012-12-17,2013-12-13,0.392
+ISUN.US,same trading under two tickers,drop,,,
+ITCD.US,after the real end,drop,2002-10-30,,
+ITOC.US,split applied only in some periods,price,,2025-07-28,0.0625
+ITWO_old.US,"adjusted price jumps, traded price does not",price,,2000-02-17,2.0
+ITWO_old.US,"adjusted price jumps, traded price does not",price,,2000-12-05,2.0
+ITWO_old.US,"adjusted price jumps, traded price does not",price,,2005-02-16,0.04
+IVT.US,before the real start,drop,,2020-04-24,
+IVT.US,false prices,drop,2017-06-07,2017-06-07,
+IWAV.US,"adjusted price jumps, traded price does not",price,,2003-04-29,0.1
+IWAV.US,volume on the scale of the wrong price,volume,,2003-04-29,0.1
+IXHL.US,before the real start,drop,,2025-05-14,
+JAH.US,"adjusted price jumps, traded price does not",price,,2002-06-03,2.0000461
+JAH.US,"adjusted price jumps, traded price does not",price,,2003-11-26,1.4999756
+JAH.US,"adjusted price jumps, traded price does not",price,,2005-07-11,1.5000196
+JAH.US,"adjusted price jumps, traded price does not",price,,2013-03-18,1.5
+JAH.US,"adjusted price jumps, traded price does not",price,,2014-11-24,1.5
+JASO.US,volume not adjusted for a reverse split,volume,,2012-12-09,0.2
+JAVA_old.US,volume not adjusted for a reverse split,volume,,2007-11-11,0.25
+JE.US,before the real start,drop,,2010-12-02,
+JE.US,after the real end,drop,2021-12-14,,
+JE.US,split applied only in some periods,price,,2012-12-14,33.0
+JE.US,split applied only in some periods,price,,2013-12-16,0.03030303
+JE.US,split applied only in some periods,price,,2014-12-15,33.0
+JE.US,split applied only in some periods,price,,2015-12-16,0.03030303
+JE.US,volume on the scale of the wrong price,volume,,2015-12-16,33.0
+JH.US,after the real end,drop,2018-01-24,,
+JNP.US,false prices,drop,2004-05-24,2004-06-01,
+JNP.US,after the real end,drop,2004-06-08,,
+JNP.US,false prices,drop,2004-06-17,2004-06-18,
+JNP.US,false prices,drop,2004-07-01,2004-07-01,
+JNP.US,false prices,drop,2004-07-09,2004-07-09,
+JNP.US,false prices,drop,2004-07-23,2004-07-23,
+JNP.US,false prices,drop,2004-08-02,2004-08-02,
+JNP.US,false prices,drop,2004-08-04,2004-08-04,
+JNP.US,false prices,drop,2004-08-10,2004-08-10,
+JNP.US,false prices,drop,2005-09-13,2005-09-13,
+JNP.US,false prices,drop,2005-10-11,2005-10-11,
+JNP.US,false prices,drop,2005-11-04,2005-11-04,
+JNP.US,false prices,drop,2005-12-07,2005-12-08,
+JNP.US,false prices,drop,2006-02-02,2006-02-02,
+JNP.US,false prices,drop,2006-02-10,2006-02-10,
+JNP.US,false prices,drop,2006-03-06,2006-03-06,
+JNP.US,false prices,drop,2006-03-30,2006-03-30,
+JNP.US,false prices,drop,2006-06-28,2006-06-28,
+JNP.US,false prices,drop,2006-07-05,2006-07-05,
+JNP.US,false prices,drop,2006-07-19,2006-07-19,
+JNP.US,"adjusted price jumps, traded price does not",price,,2013-08-08,0.125
+JONE_old.US,split applied only in some periods,price,,2015-12-31,0.05
+JONE_old.US,volume on the scale of the wrong price,volume,,2015-12-31,20.0
+JONE_old.US,volume not adjusted for a reverse split,volume,,2018-09-09,0.05
+JRJC.US,split applied only in some periods,price,,2004-12-17,10.0
+JRJC.US,split applied only in some periods,price,,2008-12-17,0.1
+JRJC.US,split applied only in some periods,price,,2009-12-16,10.0
+JRJC.US,split applied only in some periods,price,,2013-12-16,0.1
+JRJC.US,volume on the scale of the wrong price,volume,,2004-12-17,0.1
+JRJC.US,volume on the scale of the wrong price,volume,,2008-12-17,10.0
+JRJC.US,volume on the scale of the wrong price,volume,,2009-12-16,0.1
+JUNS.US,volume not adjusted for a reverse split,volume,,2026-08-06,0.013333333
+KAL.US,volume not adjusted for a reverse split,volume,,2022-12-22,0.01
+KALA.US,"price capped at 1,000,000",drop,,2020-06-19,
+KAPA.US,volume not adjusted for a reverse split,volume,,2026-08-31,0.14285714
+KARO_old.US,after the real end,drop,2015-08-26,,
+KATE.US,"adjusted price jumps, traded price does not",price,,2002-01-16,1.9999931
+KCS.US,after the real end,drop,2011-04-19,,
+KEGX_old.US,false prices,drop,2020-03-31,2020-03-31,
+KEGX_old.US,volume not adjusted for a reverse split,volume,,2020-03-08,0.02
+KEI_old.US,"adjusted price jumps, traded price does not",price,,2000-06-01,2.0000065
+KFX.US,after the real end,drop,2013-12-05,,
+KFX.US,"adjusted price jumps, traded price does not",price,,2005-11-08,4.0
+KKD.US,"adjusted price jumps, traded price does not",price,,2001-03-19,1.9999769
+KKD.US,"adjusted price jumps, traded price does not",price,,2001-06-14,2.0
+KND.US,"adjusted price jumps, traded price does not",price,,2004-05-27,1.9999943
+KONE.US,after the real end,drop,2016-07-21,,
+KONE.US,"adjusted price jumps, traded price does not",price,,2012-11-05,0.1
+KONE.US,split applied only in some periods,price,,2015-12-31,10.0
+KOSS.US,before the real start,drop,,2021-01-26,
+KRI.US,after the real end,drop,2006-08-02,,
+KRI.US,false prices,drop,2007-12-24,2007-12-24,
+KRI.US,false prices,drop,2007-12-31,2007-12-31,
+KRI.US,false prices,drop,2008-03-24,2008-03-24,
+KRI.US,false prices,drop,2008-03-26,2008-03-26,
+KRI.US,false prices,drop,2008-05-01,2008-05-02,
+KRI.US,false prices,drop,2008-05-22,2008-05-22,
+KRI.US,false prices,drop,2008-08-15,2008-08-15,
+KRI.US,false prices,drop,2008-11-11,2008-11-11,
+KRI.US,false prices,drop,2010-03-11,2010-03-11,
+KRI.US,false prices,drop,2010-04-05,2010-04-05,
+KRI.US,false prices,drop,2010-05-03,2010-05-03,
+KRI.US,false prices,drop,2010-06-03,2010-06-03,
+KRI.US,false prices,drop,2010-11-01,2010-11-01,
+KRI.US,false prices,drop,2010-11-11,2010-11-11,
+KRI.US,false prices,drop,2011-01-06,2011-01-06,
+KRI.US,false prices,drop,2011-04-25,2011-04-25,
+KRI.US,false prices,drop,2011-05-03,2011-05-03,
+KRI.US,false prices,drop,2011-06-23,2011-06-23,
+KRI.US,false prices,drop,2011-08-15,2011-08-15,
+KRI.US,false prices,drop,2011-11-25,2011-11-25,
+KRI.US,false prices,drop,2011-12-08,2011-12-08,
+KRI.US,false prices,drop,2013-03-13,2013-03-13,
+KRI.US,false prices,drop,2013-12-20,2013-12-20,
+KRI.US,false prices,drop,2014-05-08,2014-05-15,
+KRI.US,false prices,drop,2014-05-21,2014-05-21,
+KRI.US,false prices,drop,2014-05-30,2014-06-13,
+KRI.US,false prices,drop,2014-06-19,2014-06-23,
+KRI.US,false prices,drop,2014-06-25,2014-06-25,
+KRI.US,false prices,drop,2014-07-10,2014-07-10,
+KRI.US,false prices,drop,2014-07-21,2014-07-21,
+KRI.US,false prices,drop,2014-07-24,2014-07-24,
+KRI.US,false prices,drop,2014-07-30,2014-07-30,
+KRI.US,false prices,drop,2014-08-01,2014-08-01,
+KRI.US,false prices,drop,2014-08-08,2014-08-13,
+KRI.US,false prices,drop,2014-08-28,2014-08-29,
+KRI.US,false prices,drop,2014-09-08,2014-09-08,
+KRI.US,false prices,drop,2014-09-11,2014-09-19,
+KRI.US,false prices,drop,2014-09-24,2014-09-24,
+KRI.US,false prices,drop,2014-10-03,2014-10-03,
+KRI.US,false prices,drop,2014-10-09,2014-10-15,
+KRI.US,false prices,drop,2014-10-21,2014-10-27,
+KRI.US,false prices,drop,2014-10-31,2014-10-31,
+KRI.US,false prices,drop,2014-11-14,2014-12-05,
+KRI.US,false prices,drop,2014-12-09,2014-12-09,
+KRI.US,false prices,drop,2014-12-18,2015-01-12,
+KRI.US,false prices,drop,2015-01-20,2015-01-23,
+KRI.US,false prices,drop,2015-01-29,2015-01-29,
+KRI.US,false prices,drop,2015-02-04,2015-02-04,
+KRI.US,false prices,drop,2015-02-10,2015-02-10,
+KRI.US,false prices,drop,2015-02-18,2015-03-06,
+KRI.US,false prices,drop,2015-03-23,2015-03-23,
+KRI.US,false prices,drop,2015-03-26,2015-04-06,
+KRI.US,false prices,drop,2015-04-09,2015-04-09,
+KRI.US,false prices,drop,2015-04-17,2015-04-21,
+KRI.US,false prices,drop,2015-04-27,2015-05-04,
+KRI.US,false prices,drop,2015-05-13,2015-05-19,
+KRI.US,false prices,drop,2015-05-21,2015-06-04,
+KRI.US,false prices,drop,2015-06-10,2015-06-17,
+KRI.US,false prices,drop,2015-06-26,2015-07-10,
+KRI.US,false prices,drop,2015-07-14,2015-07-14,
+KRI.US,false prices,drop,2015-07-17,2015-07-17,
+KRI.US,false prices,drop,2015-07-23,2015-07-23,
+KRI.US,false prices,drop,2015-07-27,2015-07-27,
+KRI.US,false prices,drop,2015-08-04,2015-08-04,
+KRI.US,false prices,drop,2015-08-10,2015-08-21,
+KRI.US,false prices,drop,2015-08-25,2015-09-03,
+KRI.US,false prices,drop,2015-09-15,2015-09-15,
+KRI.US,false prices,drop,2015-09-21,2015-10-02,
+KRI.US,false prices,drop,2015-10-15,2015-10-30,
+KRI.US,false prices,drop,2015-11-03,2015-11-03,
+KRI.US,false prices,drop,2015-11-10,2015-11-12,
+KRI.US,false prices,drop,2015-11-24,2015-12-14,
+KRI.US,false prices,drop,2016-01-29,2016-02-04,
+KRI.US,false prices,drop,2016-03-21,2016-03-24,
+KRI.US,false prices,drop,2016-03-30,2016-03-30,
+KRI.US,false prices,drop,2016-04-05,2016-04-15,
+KRI.US,false prices,drop,2016-04-19,2016-04-25,
+KRI.US,false prices,drop,2016-04-27,2016-04-27,
+KRI.US,false prices,drop,2016-05-09,2016-05-27,
+KRI.US,false prices,drop,2016-06-07,2016-06-21,
+KRI.US,false prices,drop,2016-06-23,2016-06-23,
+KRI.US,false prices,drop,2016-07-07,2016-07-22,
+KRI.US,false prices,drop,2016-07-27,2016-07-27,
+KRI.US,false prices,drop,2016-07-29,2016-08-08,
+KRI.US,false prices,drop,2016-08-11,2016-08-11,
+KRI.US,false prices,drop,2016-08-18,2016-08-18,
+KRI.US,false prices,drop,2016-08-23,2016-08-23,
+KRI.US,false prices,drop,2016-09-02,2016-09-26,
+KRI.US,false prices,drop,2016-10-06,2016-10-11,
+KRI.US,false prices,drop,2016-10-14,2016-10-14,
+KRI.US,false prices,drop,2016-10-24,2016-10-25,
+KRI.US,false prices,drop,2016-10-28,2016-11-03,
+KRI.US,false prices,drop,2016-11-16,2016-11-16,
+KRI.US,false prices,drop,2016-12-15,2016-12-29,
+KRI.US,false prices,drop,2017-01-04,2017-01-04,
+KRI.US,false prices,drop,2017-01-12,2017-01-20,
+KRI.US,false prices,drop,2017-01-31,2017-02-03,
+KRI.US,false prices,drop,2017-02-07,2017-02-07,
+KRI.US,false prices,drop,2017-02-15,2017-03-01,
+KRI.US,false prices,drop,2017-03-03,2017-03-03,
+KRI.US,false prices,drop,2017-03-10,2017-03-27,
+KRI.US,false prices,drop,2017-04-04,2017-04-04,
+KRI.US,false prices,drop,2017-04-13,2017-05-05,
+KRI.US,false prices,drop,2017-05-10,2017-05-10,
+KRI.US,false prices,drop,2017-05-17,2017-05-18,
+KRI.US,false prices,drop,2017-05-30,2017-05-30,
+KRI.US,false prices,drop,2017-06-07,2017-06-07,
+KRI.US,false prices,drop,2017-06-09,2017-06-09,
+KRI.US,false prices,drop,2017-06-19,2017-06-19,
+KRI.US,false prices,drop,2017-06-30,2017-06-30,
+KRI.US,false prices,drop,2017-07-06,2017-07-06,
+KRI.US,false prices,drop,2017-07-17,2017-07-17,
+KRI.US,false prices,drop,2017-07-25,2017-07-25,
+KRI.US,false prices,drop,2017-08-03,2017-08-03,
+KRI.US,false prices,drop,2017-08-23,2017-09-06,
+KRI.US,false prices,drop,2017-09-14,2017-09-14,
+KRI.US,false prices,drop,2017-09-19,2017-09-19,
+KRI.US,false prices,drop,2017-09-28,2017-09-28,
+KRI.US,false prices,drop,2017-10-03,2017-10-03,
+KSE.US,after the real end,drop,2009-11-05,,
+KSL.US,before the real start,drop,,2005-03-04,
+KSL.US,after the real end,drop,2015-07-30,,
+KSU.US,spin-off or cash payout missing,price,,2000-07-12,0.033333473
+KSU.US,spin-off or cash payout missing,volume,,2000-07-12,29.999875
+KTC.US,same trading under two tickers,drop,,,
+LAB.US,same trading under two tickers,drop,,,
+LAIX.US,volume not adjusted for a reverse split,volume,,2022-03-03,0.071428571
+LCA.US,before the real start,drop,,2018-11-15,
+LCA.US,same trading under two tickers,drop,2016-08-18,2018-11-12,
+LCA.US,after the real end,drop,2021-05-18,,
+LCI.US,false prices,drop,2013-12-23,2013-12-23,
+LCI.US,split applied only in some periods,price,,2004-12-17,0.25
+LCI.US,split applied only in some periods,price,,2005-12-16,4.0
+LCI.US,split applied only in some periods,price,,2011-12-16,0.25
+LCI.US,split applied only in some periods,price,,2013-12-13,4.0
+LCI.US,split applied only in some periods,price,,2014-12-16,0.25
+LCI.US,volume not adjusted for a reverse split,volume,,2023-02-06,0.25
+LDOS.US,before the real start,drop,,2006-10-16,
+LEJU.US,volume not adjusted for a reverse split,volume,,2022-05-19,0.1
+LFC.US,split applied only in some periods,price,,2006-12-15,0.12500313
+LFC.US,"adjusted price jumps, traded price does not",price,,2006-12-28,2.6666454
+LFC.US,split applied only in some periods,price,,2010-12-17,3.0
+LFC.US,split applied only in some periods,price,,2011-12-16,0.33333333
+LFC.US,split applied only in some periods,price,,2013-12-16,3.0
+LFC.US,volume on the scale of the wrong price,volume,,2006-12-15,7.9997997
+LFG.US,same trading under two tickers,drop,,2020-12-13,
+LFT_old.US,after the real end,drop,2011-08-17,,
+LIVE.US,before the real start,drop,,2011-12-12,
+LIVE.US,false prices,drop,2000-02-08,2000-02-10,
+LIVE.US,false prices,drop,2000-02-15,2000-02-15,
+LIVE.US,false prices,drop,2000-02-22,2000-02-22,
+LIVE.US,split applied only in some periods,price,,2002-01-28,200.0
+LJPC.US,cannot be repaired,drop,,,
+LLTC.US,"adjusted price jumps, traded price does not",price,,2000-03-27,2.0000022
+LMNL.US,"price capped at 1,000,000",drop,,2017-12-15,
+LMNL.US,volume not adjusted for a reverse split,volume,,2023-01-31,0.1
+LNR.US,after the real end,drop,2005-02-04,,
+LRI.US,before the real start,drop,,2013-12-13,
+LRI.US,false prices,drop,2010-04-30,2010-05-11,
+LRI.US,false prices,drop,2010-05-17,2010-05-17,
+LRI.US,false prices,drop,2010-05-21,2010-05-28,
+LRI.US,false prices,drop,2010-07-14,2010-07-16,
+LRI.US,false prices,drop,2010-07-20,2010-07-20,
+LSBC.US,volume not adjusted for a reverse split,volume,,2005-12-11,0.2
+LU.US,before the real start,drop,,2003-01-21,
+LUFK.US,"adjusted price jumps, traded price does not",price,,2005-04-19,2.0000352
+LUFK.US,"adjusted price jumps, traded price does not",price,,2010-06-01,2.0000029
+LVLT.US,volume not adjusted for a reverse split,volume,,2011-10-19,0.066666667
+LYRI_old.US,before the real start,drop,,2001-05-24,
+MABANEE.US,before the real start,drop,,2009-11-12,
+MATR_old.US,"adjusted price jumps, traded price does not",price,,2001-12-18,0.1
+MAY.US,after the real end,drop,2005-09-29,,
+MAYA.US,cannot be repaired,drop,,,
+MBT.US,after the real end,drop,2022-05-09,,
+MBT.US,split applied only in some periods,price,,2006-12-15,0.4
+MBT.US,split applied only in some periods,price,,2008-12-17,2.5
+MBT.US,split applied only in some periods,price,,2009-12-16,0.4
+MBT.US,"adjusted price jumps, traded price does not",price,,2010-04-30,2.499993
+MDRX.US,"adjusted price jumps, traded price does not",price,,2008-10-07,1.8819562
+MDSY.US,"adjusted price jumps, traded price does not",price,,2011-12-27,0.25
+MDSY.US,volume not adjusted for a reverse split,volume,,2011-12-27,0.25
+MDSY.US,volume on the scale of the wrong price,volume,,2011-12-27,4.0
+MDVLQ.US,false prices,drop,2010-03-17,2010-10-13,
+MDVLQ.US,split applied only in some periods,price,,2014-02-07,50.0
+MDVLQ.US,volume on the scale of the wrong price,volume,,2014-02-07,0.02
+MDVLQ.US,volume not adjusted for a reverse split,volume,,2023-07-31,0.02
+MDVN.US,split applied only in some periods,price,,2004-12-17,2.0
+MEDS.US,volume not adjusted for a reverse split,volume,,2026-05-25,0.02
+MEE.US,unusable first years,drop,,2000-12-21,
+MEET.US,before the real start,drop,,2015-12-31,
+MEET.US,after the real end,drop,2020-09-08,,
+MELA.US,volume not adjusted for a reverse split,volume,,2014-07-09,0.1
+MER.US,after the real end,drop,2009-01-01,,
+METX.US,volume not adjusted for a reverse split,volume,,2022-05-05,0.033333333
+METX.US,volume not adjusted for a reverse split,volume,,2023-08-23,0.05
+MFCB.US,"adjusted price jumps, traded price does not",price,,2007-09-07,2.0
+MFCB.US,split applied only in some periods,price,,2017-07-13,0.05
+MFCB.US,volume not adjusted for a reverse split,volume,,2017-07-13,0.008
+MFCB.US,volume not adjusted for a reverse split,volume,2017-07-14,2019-06-03,0.04
+MF_old.US,volume not adjusted for a reverse split,volume,,2022-10-16,0.033333333
+MGG.US,before the real start,drop,,2008-10-15,
+MGG.US,false prices,drop,2007-12-10,2007-12-10,
+MGG.US,after the real end,drop,2009-11-27,,
+MGG.US,false prices,drop,2014-12-10,2015-02-09,
+MGG.US,false prices,drop,2015-02-17,2015-02-17,
+MGI.US,before the real start,drop,,2001-12-19,
+MGI.US,same trading under two tickers,drop,2000-01-03,2004-06-17,
+MGI.US,split applied only in some periods,price,,2005-12-16,0.125
+MGI.US,volume on the scale of the wrong price,volume,,2005-12-16,8.0
+MKD.US,volume not adjusted for a reverse split,volume,,2022-05-22,0.066666667
+MLGO.US,volume not adjusted for a reverse split,volume,,2025-07-17,0.033333333
+MLI.US,"adjusted price jumps, traded price does not",price,,2004-10-26,2.3926625
+MLNM.US,"adjusted price jumps, traded price does not",price,,2000-04-18,1.9999861
+MLNM.US,"adjusted price jumps, traded price does not",price,,2000-10-04,2.0
+MNGA.US,"price capped at 1,000,000",drop,,2000-11-21,
+MNGA.US,"adjusted price jumps, traded price does not",price,,2012-06-25,0.1
+MNGA.US,"adjusted price jumps, traded price does not",price,,2019-08-23,0.2
+MNGA.US,volume on the scale of the wrong price,volume,,2012-06-25,0.1
+MNGA.US,volume not adjusted for a reverse split,volume,,2017-05-21,0.1
+MNGA.US,volume not adjusted for a reverse split,volume,,2019-01-31,0.05
+MNT.US,"adjusted price jumps, traded price does not",price,,2003-01-17,1.9999956
+MPEL.US,after the real end,drop,2018-01-25,,
+MR.US,before the real start,drop,,2004-08-20,
+MR.US,after the real end,drop,2019-03-01,,
+MR.US,volume not adjusted for a reverse split,volume,,2019-02-28,0.066666667
+MRO.US,split applied only in some periods,price,,2002-12-19,2.0
+MRS.US,before the real start,drop,,2001-05-11,
+MRS.US,false prices,drop,2008-02-27,2008-02-27,
+MRS.US,false prices,drop,2008-10-07,2008-10-07,
+MRS.US,false prices,drop,2008-12-08,2008-12-08,
+MRS.US,after the real end,drop,2010-03-04,,
+MRS.US,false prices,drop,2010-10-06,2010-10-06,
+MRS.US,false prices,drop,2014-12-04,2014-12-04,
+MSGY.US,volume not adjusted for a reverse split,volume,,2026-08-10,0.125
+MSLI.US,before the real start,drop,,2003-05-21,
+MSLI.US,"adjusted price jumps, traded price does not",price,,2005-02-09,0.2
+MSLI.US,volume on the scale of the wrong price,volume,,2005-02-09,0.2
+MSP.US,before the real start,drop,,2018-10-05,
+MTP.US,volume not adjusted for a reverse split,volume,,2020-03-02,0.2
+MTP.US,volume not adjusted for a reverse split,volume,,2022-09-25,0.2
+MVBF.US,"price capped at 1,000,000",drop,,2012-07-31,
+MWI.US,after the real end,drop,2014-07-22,,
+MWW.US,"adjusted price jumps, traded price does not",price,,2000-02-29,2.0
+NADL.US,false prices,drop,2017-04-04,2017-04-10,
+NADL.US,"adjusted price jumps, traded price does not",price,,2015-12-30,0.1
+NAL.US,false prices,drop,2016-01-27,2016-01-27,
+NAVBQ.US,volume not adjusted for a reverse split,volume,,2019-04-25,0.05
+NBRV.US,split applied only in some periods,price,,2015-12-16,0.004
+NBRV.US,"adjusted price jumps, traded price does not",price,,2017-06-23,10.0
+NBRV.US,volume on the scale of the wrong price,volume,,2015-12-16,250.0
+NBRV.US,volume not adjusted for a reverse split,volume,,2022-09-15,0.04
+NCH.US,before the real start,drop,,2002-02-12,
+NEI.US,false prices,drop,2000-08-01,2000-08-01,
+NEPT.US,"price capped at 1,000,000",drop,,2014-02-28,
+NEPT.US,volume not adjusted for a reverse split,volume,,2022-06-12,0.028571429
+NEPT.US,volume not adjusted for a reverse split,volume,,2023-09-07,0.025
+NETE.US,after the real end,drop,2021-12-14,,
+NETE.US,volume not adjusted for a reverse split,volume,,2016-05-24,0.1
+NEW.US,volume not adjusted for a reverse split,volume,,2022-01-30,0.1
+NFS.US,after the real end,drop,2009-01-01,,
+NGH.US,after the real end,drop,2004-12-15,,
+NILE.US,volume not adjusted for a reverse split,volume,,2019-03-14,0.05
+NILE.US,volume not adjusted for a reverse split,volume,,2019-08-05,0.025
+NITE_old.US,same trading under two tickers,drop,2003-09-10,2010-05-24,
+NIXX.US,cannot be repaired,drop,,,
+NLC.US,after the real end,drop,2014-07-30,,
+NM.US,volume not adjusted for a reverse split,volume,,2019-01-02,0.1
+NMTR.US,split applied only in some periods,price,,2020-05-01,80.0
+NMTR.US,"adjusted price jumps, traded price does not",price,,2022-10-17,0.049999631
+NMTR.US,"adjusted price jumps, traded price does not",price,,2023-03-08,0.24998668
+NMTR.US,"adjusted price jumps, traded price does not",price,,2023-03-16,1.3960637
+NMTR.US,"adjusted price jumps, traded price does not",price,,2023-06-14,1.7194245
+NNA.US,volume not adjusted for a reverse split,volume,,2018-11-13,0.066665916
+NNS.US,after the real end,drop,2006-04-03,,
+NOR.US,volume not adjusted for a reverse split,volume,,2015-08-25,0.14285714
+NOVA.US,after the real end,drop,2025-07-17,,
+NOVN.US,after the real end,drop,2016-09-21,,
+NOVN.US,volume not adjusted for a reverse split,volume,,2021-05-25,0.1
+NP_old.US,"adjusted price jumps, traded price does not",price,,2008-03-12,0.020000014
+NRL.US,cannot be repaired,drop,,,
+NSPH.US,"adjusted price jumps, traded price does not",price,,2015-04-08,0.05
+NSPR.US,"price capped at 1,000,000",drop,,2015-10-13,
+NSR.US,before the real start,drop,,2015-12-30,
+NSR.US,false prices,drop,2015-02-12,2015-04-20,
+NSR.US,after the real end,drop,2021-08-31,,
+NSR.US,volume not adjusted for a reverse split,volume,,2018-07-11,0.1
+NSR.US,volume not adjusted for a reverse split,volume,,2021-06-02,0.099999969
+NST.US,false prices,drop,2007-10-29,2007-10-29,
+NST.US,after the real end,drop,2008-12-17,,
+NST.US,false prices,drop,2010-05-17,2010-09-22,
+NTIQ.US,after the real end,drop,2007-06-13,,
+NTO.US,after the real end,drop,2007-12-27,,
+NTP.US,after the real end,drop,2022-11-21,,
+NTP.US,split applied only in some periods,price,,2002-12-18,0.33333333
+NTP.US,"adjusted price jumps, traded price does not",price,,2003-07-07,3.0000648
+NTP.US,volume on the scale of the wrong price,volume,,2002-12-18,3.0
+NTP.US,volume on the scale of the wrong price,volume,,2003-07-07,3.0000648
+NURO.US,"price capped at 1,000,000",drop,,2008-02-01,
+NURO.US,before the real start,drop,,2021-07-19,
+NUTX.US,before the real start,drop,,2022-04-01,
+NUTX.US,false prices,drop,2014-06-09,2014-06-09,
+NUTX.US,false prices,drop,2014-07-09,2014-10-22,
+NUTX.US,false prices,drop,2016-02-18,2016-02-18,
+NUTX.US,false prices,drop,2016-10-07,2016-10-11,
+NVCN.US,volume not adjusted for a reverse split,volume,,2018-09-20,0.01
+NVCN.US,volume not adjusted for a reverse split,volume,,2019-07-01,0.1
+NVCN.US,volume not adjusted for a reverse split,volume,,2022-04-28,0.04
+NVIV.US,volume not adjusted for a reverse split,volume,,2018-04-16,0.04
+NVIV.US,volume not adjusted for a reverse split,volume,,2020-02-11,0.033333333
+NVIV.US,volume not adjusted for a reverse split,volume,,2022-04-26,0.04
+NVOS.US,false prices,drop,2005-10-24,2005-10-24,
+NVOS.US,false prices,drop,2008-06-25,2008-06-25,
+NVOS.US,false prices,drop,2013-05-09,2013-05-10,
+NVOS.US,false prices,drop,2013-06-26,2013-06-26,
+NVOS.US,false prices,drop,2015-05-14,2015-05-14,
+NVOS.US,false prices,drop,2015-09-16,2015-09-16,
+NVOS.US,false prices,drop,2015-12-16,2015-12-17,
+NVOS.US,false prices,drop,2016-02-25,2016-03-16,
+NVOS.US,volume not adjusted for a reverse split,volume,,2023-11-06,0.1
+NWG.US,split applied only in some periods,price,,2007-10-17,20.0
+NWGI.US,false prices,drop,2004-11-29,2004-11-29,
+NWGI.US,false prices,drop,2005-10-04,2005-10-10,
+NWGI.US,false prices,drop,2007-10-17,2007-10-17,
+NWGI.US,false prices,drop,2014-08-07,2014-08-11,
+NWGI.US,split applied only in some periods,price,,2004-12-17,1.75
+NWGI.US,split applied only in some periods,price,,2011-05-03,0.1
+NWGI.US,split applied only in some periods,price,,2011-05-27,11.428571
+NWGI.US,split applied only in some periods,price,,2012-10-11,0.14
+NWGI.US,split applied only in some periods,price,,2012-12-21,10.0
+NWGI.US,"adjusted price jumps, traded price does not",price,,2017-12-20,2.0
+NWGI.US,volume not adjusted for a reverse split,volume,,2005-06-30,0.1
+NWGI.US,volume not adjusted for a reverse split,volume,,2005-09-29,0.1
+NWGI.US,volume on the scale of the wrong price,volume,,2012-10-11,7.1428571
+NWGI.US,volume on the scale of the wrong price,volume,,2012-12-21,10.0
+NWGI.US,volume not adjusted for a reverse split,volume,,2019-12-11,0.125
+NXTD.US,volume not adjusted for a reverse split,volume,,2016-09-11,0.1
+NXTD.US,volume not adjusted for a reverse split,volume,,2021-10-17,0.1
+NXU.US,volume not adjusted for a reverse split,volume,,2023-12-26,0.0066666667
+NYNY_old.US,"adjusted price jumps, traded price does not",price,,2001-06-27,0.1
+NYNY_old.US,split applied only in some periods,price,,2003-09-08,0.066666667
+NYNY_old.US,volume on the scale of the wrong price,volume,,2003-09-08,15.0
+NYRT.US,"adjusted price jumps, traded price does not",price,,2018-01-17,1.9302322
+NYRT.US,volume not adjusted for a reverse split,volume,,2018-03-15,0.099999843
+OA.US,"adjusted price jumps, traded price does not",price,,2000-11-27,1.4999985
+OA.US,"adjusted price jumps, traded price does not",price,,2001-09-07,1.4999993
+OA.US,"adjusted price jumps, traded price does not",price,,2002-06-10,1.4999987
+OBE_old.US,volume not adjusted for a reverse split,volume,,2019-06-09,0.14285714
+OBLN.US,"adjusted price jumps, traded price does not",price,,2021-06-11,0.0066666667
+OBLN.US,"adjusted price jumps, traded price does not",price,,2021-06-15,50.0
+OBLN.US,volume not adjusted for a reverse split,volume,,2019-07-24,0.1
+OCA.US,same trading under two tickers,drop,2000-01-03,2005-11-01,
+OCLR.US,unusable first years,drop,,2004-12-19,
+OCLR.US,volume not adjusted for a reverse split,volume,,2010-04-29,0.2
+OCNW.US,"adjusted price jumps, traded price does not",price,,2006-03-10,0.025
+OGXI.US,volume not adjusted for a reverse split,volume,,2008-08-20,0.055555556
+OHGI.US,cannot be repaired,drop,,,
+OHP.US,after the real end,drop,2007-11-15,,
+OHP.US,false prices,drop,2010-04-08,2010-04-08,
+OHRP.US,volume not adjusted for a reverse split,volume,,2019-02-03,0.05
+OIG_old.US,false prices,drop,2000-12-20,2000-12-22,
+OIG_old.US,split applied only in some periods,price,,2016-12-14,40.0
+OIG_old.US,split applied only in some periods,price,,2017-12-15,0.025
+OIG_old.US,split applied only in some periods,price,,2019-12-13,40.0
+OIG_old.US,split applied only in some periods,price,,2021-12-14,0.025
+OIG_old.US,volume not adjusted for a reverse split,volume,,2023-04-20,0.025
+OMNT.US,false prices,drop,2008-11-17,2008-12-08,
+OMNT.US,false prices,drop,2008-12-31,2009-04-03,
+OMNT.US,false prices,drop,2009-05-04,2009-05-04,
+OMNT.US,"adjusted price jumps, traded price does not",price,,2015-11-05,0.02
+ONCS.US,before the real start,drop,,2011-02-04,
+ONCS.US,after the real end,drop,2023-08-21,,
+ONCS.US,volume not adjusted for a reverse split,volume,,2019-05-20,0.1
+ONE.US,volume not adjusted for a reverse split,volume,,2022-01-23,0.04
+ONSM.US,"adjusted price jumps, traded price does not",price,,2003-06-23,0.066666667
+ONVO.US,volume not adjusted for a reverse split,volume,,2020-08-18,0.05
+OPLK.US,split applied only in some periods,price,,2003-09-09,0.14285714
+ORBS.US,before the real start,drop,,2025-09-05,
+ORCH.US,after the real end,drop,2017-07-10,,
+ORCH.US,volume not adjusted for a reverse split,volume,,2004-03-30,0.2
+OREX.US,volume not adjusted for a reverse split,volume,,2016-07-11,0.1
+ORTX.US,volume not adjusted for a reverse split,volume,,2023-03-09,0.1
+OSB.US,cannot be repaired,drop,,,
+OS_old.US,after the real end,drop,2005-07-11,,
+OS_old.US,false prices,drop,2011-06-09,2011-06-09,
+OTRK.US,"price capped at 1,000,000",drop,,2007-11-06,
+OVTI.US,"adjusted price jumps, traded price does not",price,,2004-02-17,2.0
+PACD.US,"price capped at 1,000,000",drop,,2014-07-22,
+PACD.US,after the real end,drop,2018-12-18,,
+PACD.US,volume not adjusted for a reverse split,volume,,2016-05-24,0.1
+PACD.US,volume not adjusted for a reverse split,volume,,2018-12-17,0.0001
+PALDF.US,false prices,drop,2009-01-13,2009-01-13,
+PALM.US,volume not adjusted for a reverse split,volume,,2002-10-14,0.049998358
+PAS.US,after the real end,drop,2010-03-01,,
+PBCT.US,"adjusted price jumps, traded price does not",price,,2004-05-14,1.4999925
+PBCT.US,"adjusted price jumps, traded price does not",price,,2005-05-13,1.4999742
+PBCT.US,"adjusted price jumps, traded price does not",price,,2007-04-13,2.1000123
+PCLE.US,"adjusted price jumps, traded price does not",price,,2000-03-24,2.0
+PCO.US,before the real start,drop,,2015-12-31,
+PCO.US,volume not adjusted for a reverse split,volume,,2016-10-02,0.099999994
+PCRX.US,after the real end,drop,2026-11-12,,
+PCZ.US,after the real end,drop,2011-09-19,,
+PCZ.US,false prices,drop,2015-06-23,2015-07-01,
+PEI.US,volume not adjusted for a reverse split,volume,,2022-06-15,0.066666667
+PFSW.US,split applied only in some periods,price,,2001-12-19,0.21276596
+PFSW.US,volume on the scale of the wrong price,volume,,2001-12-19,4.6999999
+PGE.US,cannot be repaired,drop,,,
+PGL.US,after the real end,drop,2009-01-30,,
+PGSW.US,before the real start,drop,,2005-05-19,
+PGSW.US,false prices,drop,2003-07-25,2003-08-29,
+PGSW.US,false prices,drop,2004-06-23,2005-01-10,
+PGSW.US,split applied only in some periods,price,,2003-09-04,2.0
+PHCC.US,"adjusted price jumps, traded price does not",price,,2000-11-22,2.0
+PHUN.US,false prices,drop,2019-01-31,2019-02-05,
+PIP.US,after the real end,drop,2018-03-15,,
+PIR.US,volume not adjusted for a reverse split,volume,,2019-06-19,0.05
+PIXY.US,"price capped at 1,000,000",drop,,2019-07-12,
+PIXY.US,volume not adjusted for a reverse split,volume,,2017-12-14,0.56646154
+PIXY.US,volume not adjusted for a reverse split,volume,,2019-12-15,0.025
+PIXY.US,volume not adjusted for a reverse split,volume,,2022-08-31,0.01
+PIXY.US,volume not adjusted for a reverse split,volume,,2023-10-15,0.041666667
+PIXY.US,volume not adjusted for a reverse split,volume,,2024-10-13,0.066666667
+PKD.US,volume not adjusted for a reverse split,volume,,2018-07-26,0.066666667
+PKT.US,split applied only in some periods,price,,2007-09-19,0.1
+PKT.US,volume on the scale of the wrong price,volume,,2007-09-19,10.0
+PLM.US,volume not adjusted for a reverse split,volume,,2020-08-25,0.099998096
+PMCS.US,"adjusted price jumps, traded price does not",price,,2000-02-11,2.0
+PNK.US,spin-off or cash payout missing,price,,2016-04-28,0.28409676
+PNK.US,spin-off or cash payout missing,volume,,2016-04-28,3.5199275
+PNRA.US,"adjusted price jumps, traded price does not",price,,2002-06-24,2.0
+PNTR.US,"adjusted price jumps, traded price does not",price,,2001-04-03,0.33333333
+PNTR.US,"adjusted price jumps, traded price does not",price,,2005-08-09,0.01
+PNX.US,false prices,drop,2008-10-09,2008-10-09,
+PNX.US,"adjusted price jumps, traded price does not",price,,2012-08-10,0.05
+POG.US,cannot be repaired,drop,,,
+POL.US,"adjusted price jumps, traded price does not",price,,2023-10-20,0.02
+POL.US,split applied only in some periods,price,,2024-04-12,0.02
+POLY.US,"adjusted price jumps, traded price does not",price,,2000-08-08,2.9999911
+PPBT.US,volume not adjusted for a reverse split,volume,,2020-08-20,0.1
+PPP.US,after the real end,drop,2009-12-16,,
+PPP.US,"adjusted price jumps, traded price does not",price,,2010-08-05,0.05
+PRBG.US,cannot be repaired,drop,,,
+PRGN.US,volume not adjusted for a reverse split,volume,,2012-11-05,0.099997994
+PRGX.US,volume not adjusted for a reverse split,volume,,2006-08-13,0.1
+PRPH.US,volume not adjusted for a reverse split,volume,,2025-12-21,0.1
+PRSC.US,same trading under two tickers,drop,,,
+PRSF.US,false prices,drop,2003-09-10,2003-09-26,
+PRTO_old.US,"adjusted price jumps, traded price does not",price,,2020-01-09,0.025
+PSTV.US,"price capped at 1,000,000",drop,,2015-12-04,
+PSTV.US,volume not adjusted for a reverse split,volume,,2016-05-11,0.066666667
+PSTV.US,volume not adjusted for a reverse split,volume,,2018-05-23,0.1
+PSTV.US,volume not adjusted for a reverse split,volume,,2023-04-30,0.066666667
+PSTV.US,volume not adjusted for a reverse split,volume,,2026-04-01,0.04
+PSV.US,volume not adjusted for a reverse split,volume,,2019-01-27,0.1
+PTE.US,false prices,drop,2001-04-18,2001-04-19,
+PTE.US,false prices,drop,2002-06-13,2002-10-22,
+PTE.US,false prices,drop,2002-12-24,2002-12-24,
+PTE.US,"adjusted price jumps, traded price does not",price,,2002-01-22,0.72727368
+PTE.US,"adjusted price jumps, traded price does not",price,,2002-01-23,1.3749982
+PTE.US,"adjusted price jumps, traded price does not",price,,2002-02-08,0.78181477
+PTE.US,volume not adjusted for a reverse split,volume,,2022-05-16,0.04
+PTT.US,after the real end,drop,2018-04-25,,
+PUB.US,cannot be repaired,drop,,,
+PVX.US,cannot be repaired,drop,,,
+PWI.US,false prices,drop,2007-06-13,2007-06-13,
+PWI.US,after the real end,drop,2007-06-19,,
+PWI.US,false prices,drop,2007-06-25,2007-07-18,
+PWI.US,false prices,drop,2007-07-20,2007-08-31,
+PWI.US,false prices,drop,2007-09-05,2007-09-05,
+PWI.US,false prices,drop,2007-09-06,2007-09-06,
+PWI.US,false prices,drop,2007-09-17,2007-09-17,
+PWI.US,false prices,drop,2007-09-25,2007-09-26,
+PWI.US,false prices,drop,2007-10-15,2007-10-24,
+PWI.US,false prices,drop,2007-10-31,2007-11-15,
+PWI.US,false prices,drop,2007-12-14,2007-12-19,
+PWI.US,false prices,drop,2007-12-21,2008-01-18,
+PWI.US,false prices,drop,2008-01-25,2008-02-12,
+PWI.US,false prices,drop,2008-02-14,2008-03-05,
+PWI.US,false prices,drop,2008-03-14,2008-04-21,
+PWI.US,false prices,drop,2008-04-22,2008-05-07,
+PWI.US,false prices,drop,2008-05-14,2008-06-12,
+PWI.US,false prices,drop,2008-06-16,2008-06-16,
+PWI.US,false prices,drop,2008-06-30,2008-06-30,
+PXT.US,before the real start,drop,,2010-05-28,
+QNGY.US,volume not adjusted for a reverse split,volume,,2022-10-06,0.05
+QTNT.US,volume not adjusted for a reverse split,volume,,2022-11-02,0.025
+QTT.US,volume not adjusted for a reverse split,volume,,2021-12-09,0.1
+RAD.US,volume not adjusted for a reverse split,volume,,2019-04-21,0.05
+RAI.US,"adjusted price jumps, traded price does not",price,,2000-03-07,1.52062
+RAI.US,"adjusted price jumps, traded price does not",price,,2000-06-06,1.2632761
+RAI.US,"adjusted price jumps, traded price does not",price,,2000-09-13,1.2242863
+RAI.US,"adjusted price jumps, traded price does not",price,,2000-12-06,1.1796028
+RAI.US,"adjusted price jumps, traded price does not",price,,2002-12-17,1.2160967
+RAI.US,"adjusted price jumps, traded price does not",price,,2003-03-06,1.2368327
+RAI.US,"adjusted price jumps, traded price does not",price,,2003-06-05,1.2536151
+RAI.US,"adjusted price jumps, traded price does not",price,,2003-09-05,1.2764524
+RAS.US,"adjusted price jumps, traded price does not",price,,2011-06-30,0.33333632
+RBN.US,after the real end,drop,2017-06-30,,
+RDEA.US,"adjusted price jumps, traded price does not",price,,2003-04-10,0.083333333
+RDEA.US,volume on the scale of the wrong price,volume,,2003-04-10,0.083333333
+REN.US,split applied only in some periods,price,,2015-12-31,0.2
+RENX_old.US,before the real start,drop,,2018-09-07,
+REPX.US,volume not adjusted for a reverse split,volume,,2021-02-28,0.083333163
+REV.US,split applied only in some periods,price,,2003-09-09,10.0
+REV.US,split applied only in some periods,price,,2008-09-12,0.1
+REV.US,volume on the scale of the wrong price,volume,,2008-09-12,10.0
+REV.US,volume not adjusted for a reverse split,volume,,2008-09-15,0.10000035
+RFMD.US,same trading under two tickers,drop,,,
+RFXCQ.US,after the real end,drop,2007-06-05,,
+RGC.US,before the real start,drop,,2025-03-12,
+RGSE.US,cannot be repaired,drop,,,
+RHB.US,"adjusted price jumps, traded price does not",price,,2000-06-19,2.0
+RIDE.US,volume not adjusted for a reverse split,volume,,2023-05-23,0.066666667
+RLMD.US,volume not adjusted for a reverse split,volume,,2015-08-12,0.2
+RML_old.US,after the real end,drop,2003-11-28,,
+RNAI.US,"adjusted price jumps, traded price does not",price,,2003-04-16,0.16666667
+RNAI.US,volume not adjusted for a reverse split,volume,,2003-04-16,0.16666667
+ROCC.US,before the real start,drop,,2021-07-28,
+ROSG.US,"price capped at 1,000,000",drop,,2010-05-11,
+ROSG.US,before the real start,drop,,2012-05-15,
+ROSG.US,"adjusted price jumps, traded price does not",price,,2011-07-06,0.25
+ROSG.US,"adjusted price jumps, traded price does not",price,,2012-05-14,0.066666667
+ROSG.US,split applied only in some periods,price,,2015-12-31,0.083333333
+ROSG.US,volume not adjusted for a reverse split,volume,,2011-07-06,0.25
+ROSG.US,volume on the scale of the wrong price,volume,,2015-12-31,12.0
+ROVI.US,"adjusted price jumps, traded price does not",price,,2000-03-17,2.0
+RPRX_old.US,volume not adjusted for a reverse split,volume,,2010-11-10,0.25
+RST.US,"adjusted price jumps, traded price does not",price,,2014-11-04,0.25
+RSTI.US,"adjusted price jumps, traded price does not",price,,2007-12-05,2.0
+RTN.US,"adjusted price jumps, traded price does not",price,,2001-05-11,0.050000021
+RWLK.US,volume not adjusted for a reverse split,volume,,2019-03-31,0.04
+RXN.US,"adjusted price jumps, traded price does not",price,,2017-01-27,1.9461569
+RYCE.US,volume not adjusted for a reverse split,volume,,2019-12-19,0.05
+SABR.US,"adjusted price jumps, traded price does not",price,,2023-05-11,1.915493
+SAJA.US,"adjusted price jumps, traded price does not",price,,2008-05-23,0.2
+SAJA.US,"adjusted price jumps, traded price does not",price,,2014-06-13,0.25
+SAJA.US,volume on the scale of the wrong price,volume,,2014-06-13,4.0
+SAJA.US,volume not adjusted for a reverse split,volume,,2014-06-16,0.25
+SAPE.US,"adjusted price jumps, traded price does not",price,,2000-08-28,1.999994
+SATCQ.US,"adjusted price jumps, traded price does not",price,,2012-07-18,0.125
+SBET.US,before the real start,drop,,2025-05-23,
+SBSA.US,before the real start,drop,,2011-05-24,
+SBSA.US,after the real end,drop,2016-01-04,,
+SBSA.US,split applied only in some periods,price,,2017-01-18,50.0
+SBSA.US,volume not adjusted for a reverse split,volume,,2011-07-24,0.1
+SBSA.US,volume not adjusted for a reverse split,volume,,2017-11-30,0.1
+SDLP.US,volume not adjusted for a reverse split,volume,,2019-07-01,0.10000076
+SESN.US,split applied only in some periods,price,,2018-05-16,0.05
+SESN.US,"adjusted price jumps, traded price does not",price,,2023-03-01,0.05879484
+SESN.US,volume on the scale of the wrong price,volume,,2018-05-16,20.0
+SES_old.US,false prices,drop,2006-05-31,2006-05-31,
+SES_old.US,after the real end,drop,2019-10-11,,
+SES_old.US,volume not adjusted for a reverse split,volume,,2017-12-03,0.125
+SFD_old.US,after the real end,drop,2012-12-27,,
+SFD_old.US,false prices,drop,2014-10-01,2014-10-01,
+SFD_old.US,false prices,drop,2014-10-20,2014-10-20,
+SFD_old.US,false prices,drop,2014-10-29,2014-10-29,
+SFD_old.US,false prices,drop,2014-11-17,2014-11-25,
+SFD_old.US,false prices,drop,2015-01-14,2015-01-14,
+SFD_old.US,false prices,drop,2015-02-10,2015-02-10,
+SFD_old.US,false prices,drop,2015-02-19,2015-02-19,
+SFD_old.US,false prices,drop,2015-03-02,2015-03-02,
+SFD_old.US,false prices,drop,2015-04-20,2015-04-20,
+SFD_old.US,false prices,drop,2015-04-29,2015-04-29,
+SFD_old.US,false prices,drop,2015-05-04,2015-05-04,
+SFD_old.US,false prices,drop,2015-05-12,2015-05-12,
+SFD_old.US,false prices,drop,2015-05-29,2015-05-29,
+SFD_old.US,false prices,drop,2015-06-18,2015-06-23,
+SFD_old.US,false prices,drop,2015-06-29,2015-06-29,
+SFD_old.US,false prices,drop,2015-08-04,2015-08-04,
+SFD_old.US,false prices,drop,2015-09-01,2015-09-01,
+SFD_old.US,false prices,drop,2015-10-19,2015-10-20,
+SFD_old.US,false prices,drop,2015-11-16,2015-11-25,
+SFD_old.US,false prices,drop,2015-12-04,2015-12-04,
+SFD_old.US,false prices,drop,2015-12-09,2015-12-09,
+SFD_old.US,false prices,drop,2015-12-21,2015-12-21,
+SFD_old.US,false prices,drop,2015-12-23,2016-01-11,
+SFD_old.US,false prices,drop,2016-01-22,2016-01-22,
+SFD_old.US,false prices,drop,2016-02-16,2016-02-16,
+SFD_old.US,false prices,drop,2016-02-23,2016-02-23,
+SFD_old.US,false prices,drop,2016-03-11,2016-03-17,
+SFD_old.US,false prices,drop,2016-03-21,2016-03-21,
+SFD_old.US,false prices,drop,2016-03-30,2016-03-30,
+SFD_old.US,false prices,drop,2016-04-14,2016-04-20,
+SFD_old.US,false prices,drop,2016-05-02,2016-05-02,
+SFD_old.US,false prices,drop,2016-06-08,2016-06-08,
+SFD_old.US,false prices,drop,2016-06-20,2016-06-23,
+SFD_old.US,false prices,drop,2016-07-01,2016-07-01,
+SFD_old.US,false prices,drop,2016-08-03,2016-08-03,
+SFD_old.US,false prices,drop,2016-09-07,2016-09-07,
+SFD_old.US,false prices,drop,2016-09-16,2016-09-20,
+SFD_old.US,false prices,drop,2016-10-04,2016-10-04,
+SFD_old.US,false prices,drop,2016-10-11,2016-10-11,
+SFD_old.US,false prices,drop,2016-11-07,2016-11-21,
+SFD_old.US,false prices,drop,2016-12-22,2016-12-22,
+SFD_old.US,false prices,drop,2017-01-18,2017-01-18,
+SFD_old.US,false prices,drop,2017-02-14,2017-02-14,
+SFD_old.US,false prices,drop,2017-04-06,2017-04-06,
+SFD_old.US,false prices,drop,2017-04-25,2017-04-25,
+SFD_old.US,false prices,drop,2017-05-25,2017-06-05,
+SFD_old.US,false prices,drop,2017-06-20,2017-06-23,
+SFD_old.US,split applied only in some periods,price,,2014-12-09,2.0
+SFI.US,before the real start,drop,,2012-02-10,
+SFT.US,after the real end,drop,2023-12-14,,
+SFT.US,volume not adjusted for a reverse split,volume,,2023-03-07,0.1
+SGT.US,cannot be repaired,drop,,,
+SHAW.US,"adjusted price jumps, traded price does not",price,,2000-12-15,2.0
+SHAZ.US,before the real start,drop,,2025-12-26,
+SHAZ.US,false prices,drop,2025-03-25,2025-07-10,
+SHAZ.US,"adjusted price jumps, traded price does not",price,,2025-12-23,0.02
+SHS.US,before the real start,drop,,2014-12-15,
+SHS.US,false prices,drop,2016-05-09,2016-05-09,
+SHU.US,after the real end,drop,2003-09-11,,
+SILA.US,before the real start,drop,,2024-01-05,
+SIMG.US,false prices,drop,2007-06-13,2007-06-13,
+SIMG.US,"adjusted price jumps, traded price does not",price,,2000-08-18,2.0
+SIOX.US,volume not adjusted for a reverse split,volume,,2019-05-07,0.125
+SI_old1.US,false prices,drop,2023-05-15,2023-05-16,
+SKBI.US,unusable first years,drop,,2009-06-25,
+SLAIY.US,false prices,drop,2026-07-23,2026-07-23,
+SLAIY.US,after the real end,drop,2026-08-10,,
+SLAIY.US,volume not adjusted for a reverse split,volume,,2026-07-05,0.14285714
+SLNO.US,before the real start,drop,,2023-09-25,
+SLP.US,unusable first years,drop,,2007-10-01,
+SMRA.US,after the real end,drop,2018-04-24,,
+SMRA.US,volume not adjusted for a reverse split,volume,,2006-04-11,0.1
+SMX.US,"price capped at 1,000,000",drop,,2025-07-10,
+SMX.US,before the real start,drop,,2025-11-25,
+SMX.US,volume not adjusted for a reverse split,volume,,2026-02-16,0.20399996
+SNBC.US,volume not adjusted for a reverse split,volume,,2014-08-10,0.19999927
+SNCE.US,split applied only in some periods,price,,2020-11-20,20.0
+SNCE.US,volume not adjusted for a reverse split,volume,,2023-12-07,0.05
+SNDK_old.US,"adjusted price jumps, traded price does not",price,,2000-02-22,1.9999911
+SNH.US,same trading under two tickers,drop,,,
+SNSS.US,before the real start,drop,,2009-12-09,
+SNSS.US,volume not adjusted for a reverse split,volume,,2011-02-14,0.16682722
+SNSS.US,volume not adjusted for a reverse split,volume,,2020-09-02,0.1
+SOBI.US,false prices,drop,2011-03-23,2011-03-23,
+SOBI.US,after the real end,drop,2015-10-20,,
+SOS.US,unusable first years,drop,,2019-12-25,
+SOS.US,split applied only in some periods,price,,2022-07-05,50.0
+SOS.US,split applied only in some periods,price,,2024-11-18,15.0
+SOS.US,volume on the scale of the wrong price,volume,,2022-07-05,0.02
+SOS.US,volume on the scale of the wrong price,volume,,2024-11-18,0.066666667
+SPI.US,before the real start,drop,,2020-09-22,
+SPN.US,volume not adjusted for a reverse split,volume,,2019-12-19,0.1
+SPPI.US,volume not adjusted for a reverse split,volume,,2002-09-05,0.0400003
+SPRB.US,before the real start,drop,,2025-10-03,
+SPWRQ.US,after the real end,drop,2024-09-19,,
+SQBG.US,false prices,drop,2003-07-23,2003-08-14,
+SQBG.US,false prices,drop,2003-09-11,2003-09-11,
+SQBG.US,false prices,drop,2005-03-29,2005-04-04,
+SQBG.US,false prices,drop,2009-08-03,2009-08-11,
+SQBG.US,false prices,drop,2010-12-13,2010-12-13,
+SQBG.US,false prices,drop,2011-08-18,2011-10-10,
+SQBG.US,split applied only in some periods,price,,2002-10-29,9.25
+SQBG.US,split applied only in some periods,price,,2014-12-15,40.0
+SQBG.US,split applied only in some periods,price,,2015-12-16,0.025
+SQBG.US,split applied only in some periods,price,,2022-01-07,9.25
+SQBG.US,split applied only in some periods,price,,2022-01-10,0.10810811
+SQBG.US,volume on the scale of the wrong price,volume,,2015-12-16,40.0
+SQBG.US,volume not adjusted for a reverse split,volume,,2020-07-26,0.025
+SQZ.US,volume not adjusted for a reverse split,volume,,2023-07-06,0.1
+SRA.US,before the real start,drop,,2016-05-25,
+SRA.US,false prices,drop,2014-12-12,2014-12-12,
+SRA.US,false prices,drop,2015-07-06,2015-07-24,
+SRC.US,volume not adjusted for a reverse split,volume,,2018-12-12,0.19999967
+SRGA.US,volume not adjusted for a reverse split,volume,,2022-05-16,0.033333333
+SRRA.US,split applied only in some periods,price,,2015-12-16,0.025
+SRRA.US,volume on the scale of the wrong price,volume,,2015-12-16,40.0
+SRRA.US,volume not adjusted for a reverse split,volume,,2020-01-22,0.025
+SRX.US,after the real end,drop,2010-09-22,,
+SRX.US,false prices,drop,2011-07-14,2013-05-06,
+SSN.US,before the real start,drop,,2017-11-16,
+SSP.US,false prices,drop,2008-01-31,2008-01-31,
+STAR.US,unusable first years,drop,,2009-12-17,
+STJ.US,"adjusted price jumps, traded price does not",price,,2002-06-28,2.0000028
+STJ.US,"adjusted price jumps, traded price does not",price,,2004-11-22,1.9999969
+STLE.US,"price capped at 1,000,000",drop,,2013-01-09,
+STLT.US,false prices,drop,2012-09-17,2012-09-17,
+STLT.US,false prices,drop,2012-10-01,2012-10-01,
+STLT.US,false prices,drop,2013-03-07,2013-03-08,
+STLT.US,false prices,drop,2013-04-19,2013-04-19,
+STLT.US,false prices,drop,2013-06-24,2013-06-24,
+STLT.US,false prices,drop,2013-07-12,2013-08-22,
+STLT.US,false prices,drop,2013-10-04,2013-10-10,
+STLT.US,false prices,drop,2013-10-25,2013-11-11,
+STLT.US,false prices,drop,2014-03-12,2014-03-12,
+STLT.US,volume not adjusted for a reverse split,volume,,2014-02-05,0.002
+STSA_old.US,after the real end,drop,2010-12-17,,
+SUG.US,after the real end,drop,2019-01-22,,
+SUNL.US,after the real end,drop,2023-11-01,,
+SUNL.US,volume not adjusted for a reverse split,volume,,2023-08-22,0.05
+SUPR_old2.US,before the real start,drop,,2011-12-16,
+SUPR_old2.US,after the real end,drop,2015-01-14,,
+SURY.US,cannot be repaired,drop,,,
+SVU.US,volume not adjusted for a reverse split,volume,,2017-08-01,0.14285714
+SWD.US,cannot be repaired,drop,,,
+SXCL.US,"adjusted price jumps, traded price does not",price,,2002-02-26,0.85179751
+SXCL.US,"adjusted price jumps, traded price does not",price,,2002-10-15,0.85407725
+SXCL.US,"adjusted price jumps, traded price does not",price,,2002-10-22,1.1943734
+SXCL.US,"adjusted price jumps, traded price does not",price,,2008-10-09,1.1825397
+SXCL.US,"adjusted price jumps, traded price does not",price,,2008-11-20,1.168
+TBRA.US,"adjusted price jumps, traded price does not",price,,2015-05-04,0.11111111
+TEK_old.US,after the real end,drop,2003-07-22,,
+TEK_old.US,false prices,drop,2007-02-26,2007-02-26,
+TEK_old.US,false prices,drop,2009-02-03,2009-02-03,
+TEK_old.US,false prices,drop,2009-02-18,2009-02-18,
+TEK_old.US,false prices,drop,2009-03-05,2009-03-05,
+TEK_old.US,false prices,drop,2009-03-11,2009-03-12,
+TEK_old.US,false prices,drop,2009-04-02,2009-04-09,
+TENX.US,"price capped at 1,000,000",drop,,2012-02-09,
+TENX.US,before the real start,drop,,2012-08-22,
+TEUM.US,before the real start,drop,,2000-05-26,
+TEUM.US,false prices,drop,2002-07-19,2002-07-19,
+TEUM.US,after the real end,drop,2021-12-31,,
+TEUM.US,split applied only in some periods,price,,2000-12-19,0.04
+TIC_old.US,cannot be repaired,drop,,,
+TIE.US,volume not adjusted for a reverse split,volume,,2003-02-13,0.10045338
+TIO.US,before the real start,drop,,2013-04-22,
+TIO.US,false prices,drop,2007-11-27,2009-01-09,
+TIO.US,false prices,drop,2009-02-24,2009-02-24,
+TIO.US,after the real end,drop,2024-03-01,,
+TIVO.US,same trading under two tickers,drop,,2003-09-09,
+TLB.US,false prices,drop,2008-12-03,2008-12-03,
+TLB.US,"adjusted price jumps, traded price does not",price,,2000-11-07,2.0
+TLRA.US,same trading under two tickers,drop,2012-09-20,2013-06-24,
+TMA.US,false prices,drop,2008-09-29,2008-09-30,
+TMA.US,after the real end,drop,2015-05-29,,
+TMA.US,volume not adjusted for a reverse split,volume,,2008-09-28,0.1
+TMBR.US,"price capped at 1,000,000",drop,,2018-12-14,
+TMBR.US,split applied only in some periods,price,,2023-12-18,0.083333333
+TMBR.US,volume not adjusted for a reverse split,volume,,2022-11-08,0.02
+TNM.US,cannot be repaired,drop,,,
+TNO.US,cannot be repaired,drop,,,
+TNXP.US,"price capped at 1,000,000",drop,,2021-02-17,
+TOPS.US,"price capped at 1,000,000",drop,,2019-03-27,
+TOPS.US,before the real start,drop,,2020-03-26,
+TOVX.US,"price capped at 1,000,000",drop,,2015-07-14,
+TOY.US,after the real end,drop,2014-11-11,,
+TPTX.US,before the real start,drop,,2009-09-29,
+TRAW.US,"price capped at 1,000,000",drop,,2013-10-29,
+TRH.US,after the real end,drop,2010-06-08,,
+TRNR.US,"price capped at 1,000,000",drop,,2024-08-14,
+TRNR.US,volume not adjusted for a reverse split,volume,,2024-11-10,0.01
+TRNR.US,volume not adjusted for a reverse split,volume,,2025-06-26,0.1
+TRNR.US,volume not adjusted for a reverse split,volume,,2026-02-23,0.1
+TRNR.US,volume not adjusted for a reverse split,volume,,2026-06-29,0.14285714
+TRON.US,before the real start,drop,,2025-06-13,
+TRPX.US,before the real start,drop,,2016-05-24,
+TRPX.US,after the real end,drop,2020-08-03,,
+TRPX.US,split applied only in some periods,price,,2020-10-13,70.0
+TRPX.US,"adjusted price jumps, traded price does not",price,,2020-10-16,0.014285714
+TRQ.US,volume not adjusted for a reverse split,volume,,2020-10-25,0.1
+TRXC.US,false prices,drop,2012-09-18,2012-09-18,
+TRXC.US,volume not adjusted for a reverse split,volume,,2019-12-11,0.076923077
+TSD.US,after the real end,drop,2000-09-20,,
+TST.US,false prices,drop,2003-09-15,2003-09-15,
+TST.US,false prices,drop,2003-10-14,2003-10-14,
+TST.US,same trading under two tickers,drop,2005-05-20,2006-09-22,
+TST.US,false prices,drop,2005-11-14,2005-11-14,
+TST.US,false prices,drop,2005-11-21,2005-11-21,
+TST.US,false prices,drop,2006-06-22,2006-06-22,
+TST.US,split applied only in some periods,price,,2011-01-26,0.1
+TST.US,volume on the scale of the wrong price,volume,,2011-01-26,10.0
+TST.US,volume not adjusted for a reverse split,volume,,2019-04-25,0.099998385
+TTNP.US,"price capped at 1,000,000",drop,,2000-11-07,
+TTNP.US,after the real end,drop,2009-05-07,,
+TTPH.US,volume not adjusted for a reverse split,volume,,2019-09-26,0.05
+TUPBQ.US,after the real end,drop,2024-11-14,,
+TVSFF.US,after the real end,drop,2006-02-14,,
+TZOO.US,false prices,drop,2003-08-13,2003-08-28,
+UAVS.US,"price capped at 1,000,000",drop,,2008-03-17,
+UAVS.US,before the real start,drop,,2020-04-14,
+UCAP.US,unusable first years,drop,,2013-01-14,
+UCAP.US,before the real start,drop,,2015-11-20,
+UCAR.US,after the real end,drop,2026-04-08,,
+UCAR.US,volume not adjusted for a reverse split,volume,,2024-04-02,0.01
+UCAR.US,volume not adjusted for a reverse split,volume,,2026-09-08,0.05
+UCBH.US,split applied only in some periods,price,,2009-11-09,0.125
+UCBH.US,volume on the scale of the wrong price,volume,,2009-11-09,0.125
+UCM.US,after the real end,drop,2007-11-19,,
+UDS.US,after the real end,drop,2001-07-06,,
+UNIS.US,volume not adjusted for a reverse split,volume,,2016-05-12,0.1
+UNTD.US,"adjusted price jumps, traded price does not",price,,2001-09-25,0.20000221
+UNTD.US,"adjusted price jumps, traded price does not",price,,2003-10-31,1.5000033
+UNTD.US,"adjusted price jumps, traded price does not",price,,2013-10-31,0.1428575
+UONE.US,after the real end,drop,2020-06-15,,
+UPH.US,volume not adjusted for a reverse split,volume,,2022-12-08,0.1
+UPL.US,before the real start,drop,,2016-04-29,
+USWS.US,split applied only in some periods,price,,2018-11-09,21.0
+USWS.US,"adjusted price jumps, traded price does not",price,,2021-09-30,0.28571402
+USWS.US,"adjusted price jumps, traded price does not",price,,2022-08-04,0.16666667
+USWS.US,volume on the scale of the wrong price,volume,,2021-09-30,3.5000033
+UTX.US,same trading under two tickers,drop,,,
+VAR.US,"adjusted price jumps, traded price does not",price,,2004-07-30,2.0
+VBIV.US,same trading under two tickers,drop,2010-04-27,2024-04-22,
+VER.US,volume not adjusted for a reverse split,volume,,2020-12-17,0.20000014
+VIEW.US,"adjusted price jumps, traded price does not",price,,2023-07-26,0.016666667
+VINO.US,false prices,drop,2016-10-12,2016-10-12,
+VINO.US,false prices,drop,2016-11-11,2016-11-11,
+VINO.US,false prices,drop,2018-10-18,2018-10-18,
+VINO.US,false prices,drop,2018-11-05,2018-11-05,
+VINO.US,false prices,drop,2019-07-12,2019-07-22,
+VINO.US,false prices,drop,2019-08-26,2019-08-26,
+VINO.US,false prices,drop,2024-12-11,2025-01-06,
+VINO.US,false prices,drop,2026-02-17,2026-02-17,
+VINO.US,false prices,drop,2026-03-09,2026-03-23,
+VINO.US,split applied only in some periods,price,,2016-09-23,12.0
+VINO.US,split applied only in some periods,price,,2025-04-29,10.0
+VINO.US,volume not adjusted for a reverse split,volume,,2022-11-03,0.083333333
+VINO.US,volume on the scale of the wrong price,volume,,2025-04-29,0.1
+VLRX.US,volume not adjusted for a reverse split,volume,,2019-05-19,0.05
+VNUED.US,false prices,drop,2008-07-25,2008-07-28,
+VNUED.US,false prices,drop,2008-11-07,2009-08-27,
+VNUED.US,false prices,drop,2009-11-13,2009-11-18,
+VNUED.US,false prices,drop,2009-12-01,2010-04-13,
+VNUED.US,false prices,drop,2013-04-10,2013-04-10,
+VNUED.US,false prices,drop,2017-08-22,2017-08-22,
+VNUED.US,false prices,drop,2018-09-12,2018-09-18,
+VNUED.US,false prices,drop,2018-10-05,2018-10-05,
+VNUED.US,volume not adjusted for a reverse split,volume,,2025-12-15,0.0013333333
+VNX.US,false prices,drop,2014-03-24,2014-03-24,
+VNX.US,false prices,drop,2014-03-31,2014-03-31,
+VNX.US,false prices,drop,2014-04-14,2014-04-14,
+VNX.US,false prices,drop,2014-04-16,2014-07-24,
+VNX.US,false prices,drop,2014-09-03,2014-09-03,
+VNX.US,false prices,drop,2014-09-04,2014-09-04,
+VNX.US,false prices,drop,2014-09-16,2014-09-16,
+VNX.US,false prices,drop,2014-12-16,2014-12-16,
+VNX.US,false prices,drop,2015-01-06,2015-01-06,
+VNX.US,false prices,drop,2015-01-15,2015-01-15,
+VNX.US,false prices,drop,2015-01-21,2015-01-21,
+VNX.US,false prices,drop,2015-01-29,2015-01-29,
+VNX.US,false prices,drop,2015-02-11,2015-02-11,
+VNX.US,false prices,drop,2015-02-19,2015-02-19,
+VNX.US,false prices,drop,2015-02-27,2015-03-05,
+VNX.US,false prices,drop,2015-03-23,2015-03-23,
+VNX.US,false prices,drop,2015-03-25,2015-03-25,
+VNX.US,false prices,drop,2015-04-21,2015-04-28,
+VNX.US,false prices,drop,2015-04-30,2015-05-21,
+VNX.US,false prices,drop,2015-06-02,2015-06-02,
+VNX.US,false prices,drop,2015-06-11,2015-06-15,
+VNX.US,false prices,drop,2015-07-09,2015-07-15,
+VNX.US,false prices,drop,2015-07-22,2015-07-22,
+VNX.US,false prices,drop,2015-08-10,2015-08-19,
+VNX.US,false prices,drop,2015-09-14,2015-11-11,
+VNX.US,split applied only in some periods,price,,2002-10-18,4.0
+VNX.US,split applied only in some periods,price,,2011-05-03,20.0
+VNX.US,split applied only in some periods,price,,2011-07-28,16.0
+VNX.US,split applied only in some periods,price,,2011-08-05,0.05
+VNX.US,split applied only in some periods,price,,2011-08-08,20.0
+VNX.US,split applied only in some periods,price,,2011-08-12,0.05
+VNX.US,split applied only in some periods,price,,2011-08-29,16.0
+VNX.US,split applied only in some periods,price,,2011-09-29,16.0
+VNX.US,split applied only in some periods,price,,2011-10-04,0.0625
+VNX.US,split applied only in some periods,price,,2011-10-06,16.0
+VNX.US,split applied only in some periods,price,,2011-10-13,0.0625
+VNX.US,split applied only in some periods,price,,2011-10-28,16.0
+VNX.US,split applied only in some periods,price,,2011-11-08,0.0625
+VNX.US,split applied only in some periods,price,,2011-11-25,20.0
+VNX.US,split applied only in some periods,price,,2011-12-06,0.05
+VNX.US,split applied only in some periods,price,,2012-05-03,0.05
+VNX.US,split applied only in some periods,price,,2013-07-09,0.0125
+VNX.US,split applied only in some periods,price,,2013-08-13,80.0
+VNX.US,split applied only in some periods,price,,2013-08-14,0.0125
+VRI.US,after the real end,drop,2010-12-17,,
+VS.US,cannot be repaired,drop,,,
+VSTNQ.US,false prices,drop,2010-05-18,2010-05-20,
+VTIQ.US,after the real end,drop,2021-03-03,,
+VVC.US,before the real start,drop,,2013-12-11,
+VVC.US,after the real end,drop,2019-12-16,,
+VVC.US,"adjusted price jumps, traded price does not",price,,2004-02-10,1.3855311
+VVC.US,"adjusted price jumps, traded price does not",price,,2004-05-11,1.4087302
+VVC.US,"adjusted price jumps, traded price does not",price,,2004-08-10,1.4178125
+VVC.US,"adjusted price jumps, traded price does not",price,,2004-11-09,1.4872225
+VVC.US,"adjusted price jumps, traded price does not",price,,2005-02-10,1.4876274
+VVC.US,"adjusted price jumps, traded price does not",price,,2005-05-10,1.5408805
+VVC.US,"adjusted price jumps, traded price does not",price,,2005-11-09,1.6164286
+VVC.US,"adjusted price jumps, traded price does not",price,,2006-02-10,2.4182355
+VVUS.US,volume not adjusted for a reverse split,volume,,2018-09-10,0.1
+WAVX.US,after the real end,drop,2003-07-31,,
+WAVX.US,"adjusted price jumps, traded price does not",price,,2006-07-25,0.33333333
+WAVX.US,"adjusted price jumps, traded price does not",price,,2013-06-28,0.25
+WAVX.US,"adjusted price jumps, traded price does not",price,,2015-12-30,0.1
+WCBO.US,volume not adjusted for a reverse split,volume,,2011-05-19,0.20000028
+WCRX.US,before the real start,drop,,2005-01-04,
+WE.US,volume not adjusted for a reverse split,volume,,2023-09-04,0.025
+WETH.US,cannot be repaired,drop,,,
+WETO.US,after the real end,drop,2026-07-27,,
+WGBS.US,"price capped at 1,000,000",drop,,2013-05-21,
+WGBS.US,"adjusted price jumps, traded price does not",price,,2013-08-27,0.010061374
+WGBS.US,split applied only in some periods,price,,2015-12-31,0.2
+WGBS.US,volume not adjusted for a reverse split,volume,,2016-11-28,0.2
+WIN.US,unusable first years,drop,,2005-02-21,
+WIN.US,"adjusted price jumps, traded price does not",price,,2015-04-24,0.1669007
+WISH_old.US,before the real start,drop,,2020-12-11,
+WMC.US,volume not adjusted for a reverse split,volume,,2022-07-10,0.10000049
+WNTR_old.US,cannot be repaired,drop,,,
+WNW.US,"price capped at 1,000,000",drop,,2021-02-22,
+WNW.US,after the real end,drop,2026-03-18,,
+WOLF.US,false prices,drop,2025-06-23,2025-06-30,
+WPG.US,volume not adjusted for a reverse split,volume,,2020-12-21,0.11111111
+WTRH.US,same trading under two tickers,drop,,,
+WWY.US,after the real end,drop,2010-10-26,,
+WYN.US,same trading under two tickers,drop,,,
+X.US,split applied only in some periods,price,,2002-12-19,2.0
+XBKS.US,unusable first years,drop,,2012-04-19,
+XBKS.US,false prices,drop,2012-06-14,2012-06-19,
+XBKS.US,false prices,drop,2012-08-02,2012-08-02,
+XBKS.US,false prices,drop,2012-08-10,2012-08-10,
+XBKS.US,false prices,drop,2012-10-11,2012-10-11,
+XBKS.US,false prices,drop,2013-03-20,2013-03-21,
+XBKS.US,false prices,drop,2013-04-02,2013-04-02,
+XBKS.US,false prices,drop,2013-04-09,2013-04-09,
+XBKS.US,false prices,drop,2013-04-25,2013-04-25,
+XBKS.US,false prices,drop,2013-08-16,2013-08-16,
+XBKS.US,false prices,drop,2013-08-28,2013-08-28,
+XBKS.US,false prices,drop,2013-09-24,2013-09-24,
+XBKS.US,false prices,drop,2013-11-26,2013-12-02,
+XBKS.US,false prices,drop,2013-12-06,2013-12-06,
+XBKS.US,false prices,drop,2013-12-27,2013-12-27,
+XBKS.US,false prices,drop,2014-01-15,2014-01-15,
+XBKS.US,false prices,drop,2014-01-30,2014-01-30,
+XBKS.US,false prices,drop,2014-02-25,2014-02-25,
+XBKS.US,false prices,drop,2014-03-28,2014-03-28,
+XBKS.US,false prices,drop,2014-04-22,2014-04-29,
+XBKS.US,false prices,drop,2014-05-21,2014-05-21,
+XBKS.US,false prices,drop,2014-05-30,2014-05-30,
+XBKS.US,false prices,drop,2014-06-03,2014-06-03,
+XBKS.US,false prices,drop,2014-06-06,2014-06-06,
+XBKS.US,false prices,drop,2014-07-11,2014-07-11,
+XBKS.US,false prices,drop,2014-08-05,2014-08-05,
+XBKS.US,false prices,drop,2014-09-24,2014-09-24,
+XBKS.US,false prices,drop,2014-10-09,2014-10-09,
+XBKS.US,false prices,drop,2014-10-13,2014-10-13,
+XBKS.US,false prices,drop,2014-10-23,2014-10-23,
+XBKS.US,false prices,drop,2014-12-24,2014-12-26,
+XBKS.US,false prices,drop,2015-01-20,2015-01-20,
+XBKS.US,false prices,drop,2015-01-28,2015-01-28,
+XBKS.US,false prices,drop,2015-02-25,2015-02-25,
+XBKS.US,false prices,drop,2015-04-02,2015-04-02,
+XBKS.US,false prices,drop,2015-06-22,2015-06-22,
+XBKS.US,false prices,drop,2015-07-09,2015-07-09,
+XBKS.US,false prices,drop,2015-07-17,2015-07-17,
+XBKS.US,false prices,drop,2015-10-16,2015-10-16,
+XBKS.US,false prices,drop,2015-11-06,2015-11-06,
+XBKS.US,false prices,drop,2015-11-11,2015-11-11,
+XBKS.US,false prices,drop,2016-01-12,2016-01-12,
+XBKS.US,false prices,drop,2016-02-10,2016-02-10,
+XBKS.US,volume not adjusted for a reverse split,volume,,2016-12-12,0.1
+XCH.US,volume not adjusted for a reverse split,volume,,2026-08-20,0.05
+XCO.US,volume not adjusted for a reverse split,volume,,2017-06-12,0.066666667
+XCRA.US,"adjusted price jumps, traded price does not",price,,2010-09-30,0.33333333
+XGPU.US,before the real start,drop,,2020-01-24,
+XGPU.US,false prices,drop,2018-04-09,2018-07-30,
+XGPU.US,false prices,drop,2020-02-18,2020-02-18,
+XGPU.US,false prices,drop,2021-02-05,2021-02-05,
+XGTI.US,after the real end,drop,2019-06-28,,
+XGTI.US,volume not adjusted for a reverse split,volume,,2016-06-20,0.083333333
+XHLD.US,split applied only in some periods,price,,2026-09-25,0.066666667
+XM.US,before the real start,drop,,2017-09-14,
+XRM.US,volume not adjusted for a reverse split,volume,,2010-05-25,0.05
+XTIA.US,"price capped at 1,000,000",drop,,2022-01-06,
+XTIA.US,volume not adjusted for a reverse split,volume,,2011-02-02,0.23333333
+XTIA.US,volume not adjusted for a reverse split,volume,,2011-03-27,0.2275
+XTIA.US,volume not adjusted for a reverse split,volume,,2011-05-03,0.16666667
+XTIA.US,volume not adjusted for a reverse split,volume,,2012-07-02,0.12244898
+XTIA.US,volume not adjusted for a reverse split,volume,,2020-01-06,0.022313895
+YUMA.US,split applied only in some periods,price,,2014-09-10,0.05
+YUMA.US,volume on the scale of the wrong price,volume,,2014-09-10,20.0
+YUMA.US,volume not adjusted for a reverse split,volume,,2019-07-02,0.066666667
+YVR.US,before the real start,drop,,2013-12-13,
+YVR.US,after the real end,drop,2023-08-25,,
+YVR.US,volume not adjusted for a reverse split,volume,,2018-10-14,0.2
+ZANE.US,volume not adjusted for a reverse split,volume,,2008-06-29,0.25
+ZOMX.US,"adjusted price jumps, traded price does not",price,,2000-05-08,2.0
+ZSAN.US,"price capped at 1,000,000",drop,,2015-12-16,
+ZSAN.US,volume not adjusted for a reverse split,volume,,2022-04-11,0.028571429
+ZSANQ.US,split applied only in some periods,price,,2021-12-13,35.0
+ZSANQ.US,"adjusted price jumps, traded price does not",price,,2022-04-11,0.028571429
+ZSANQ.US,split applied only in some periods,price,,2022-10-20,0.0014285714
+ZSANQ.US,split applied only in some periods,price,,2022-10-31,35.0

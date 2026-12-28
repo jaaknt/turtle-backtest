@@ -60,4 +60,45 @@ def test_every_correction_has_a_reason_and_an_effect() -> None:
     rescaled = set(fixes.RESCALED["symbol"])
     assert set(fixes.CORRECTIONS) == {*fixes.REAL_BARS, *fixes.FALSE_BARS, *fixes.NEW_SHARES, *rescaled}
     assert set(fixes.UNADJUSTED_VOLUME) <= {*rescaled, "KEG.US"}
-    assert len(fixes.dropped() | fixes.CORRECTIONS.keys()) == 98
+    assert len(fixes.dropped() | fixes.CORRECTIONS.keys()) == 101
+
+
+def test_checked_rows_drop_and_multiply_only_the_days_they_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    checked = pl.DataFrame(
+        [
+            ("AAA.US", "", "drop", date.min, date(2020, 1, 2), None),
+            ("AAA.US", "", "price", date.min, date(2020, 1, 3), 0.5),
+            ("AAA.US", "", "price", date(2020, 1, 3), date(2020, 1, 3), 0.1),
+            ("AAA.US", "", "volume", date.min, date(2020, 1, 3), 0.01),
+        ],
+        schema=fixes.CHECKED.schema,
+        orient="row",
+    )
+    monkeypatch.setattr(fixes, "CHECKED", checked)
+    days = [date(2020, 1, 2), date(2020, 1, 3), date(2020, 1, 6)]
+    df = pl.DataFrame([_priced(symbol, day, 10.0, 20.0) for symbol in ("AAA.US", "BBB.US") for day in days])
+    out = fixes.correct_prices(df)
+    assert out.schema == df.schema
+    corrected = out.filter(pl.col("symbol") == "AAA.US")
+    assert corrected["date"].to_list() == days[1:]
+    assert corrected["adj_close"].to_list() == pytest.approx([1.0, 20.0])
+    assert corrected["adj_open"].to_list() == pytest.approx([1.0, 20.0])
+    assert corrected["raw_close"].to_list() == [10.0, 10.0]
+    assert corrected["volume"].to_list() == [10, 1000]
+    assert out.filter(pl.col("symbol") == "BBB.US").equals(df.filter(pl.col("symbol") == "BBB.US"))
+
+
+def test_checked_rows_apply_to_the_old_and_the_new_shares() -> None:
+    rows = [_priced("SI_old1.US", date(2014, 5, 15), 132.7, 132.7), _priced("SI_old1.US", date(2014, 5, 16), 19.33, 19.33)]
+    assert fixes.correct_prices(pl.DataFrame(rows))["symbol"].to_list() == ["SI_old1.US", "SI_old1_1.US"]
+
+
+def test_the_file_of_checked_rows_is_well_formed() -> None:
+    checked = fixes.CHECKED
+    assert checked.height > 2000
+    assert set(checked["action"]) == {"drop", "price", "volume"}
+    assert checked.filter(pl.col("factor").is_null() != (pl.col("action") == "drop")).is_empty()
+    assert checked.filter((pl.col("factor") <= 0) | (pl.col("first") > pl.col("last"))).is_empty()
+    assert checked.filter(pl.col("symbol").is_null() | pl.col("problem").is_null() | ~pl.col("symbol").str.ends_with(".US")).is_empty()
+    assert not checked.is_duplicated().any()
+    assert not set(checked["symbol"]) & fixes.dropped()
