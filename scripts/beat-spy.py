@@ -544,7 +544,9 @@ def measure(market: Market, curves: Curves, cost: float) -> Outcome:
     def leads(keep: int | None = None) -> np.ndarray:
         """Lead of each run, without one year if that is given."""
         chosen = [np.ones(len(y), dtype=bool) if keep is None else y != keep for y in since]
-        return np.array([compute_daily_cagr(o[c]) - compute_daily_cagr(s[c]) for o, s, c in zip(own, spy, chosen, strict=True)]) * 100
+        lead = [compute_daily_cagr(o[c]) - compute_daily_cagr(s[c]) for o, s, c in zip(own, spy, chosen, strict=True)]
+        in_percent: np.ndarray = np.array(lead) * 100
+        return in_percent
 
     def grown(returns: list[np.ndarray], y: int) -> np.ndarray:
         return np.array([np.prod(1 + r[at == y]) for r, at in zip(returns, since, strict=True)])
