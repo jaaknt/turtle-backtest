@@ -1,7 +1,7 @@
 """Tests for turtlex/repository/ingest/lightyear.py LightyearRepository."""
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -10,7 +10,7 @@ from sqlalchemy.sql.dml import Insert
 
 from turtlex.model import LightyearTransaction
 from turtlex.repository.ingest import LightyearRepository
-from turtlex.repository.ingest.lightyear import SIGNAL_LOOKBACK_DAYS
+from turtlex.repository.ingest.lightyear import SIGNAL_LOOKBACK_DAYS, transaction_key
 
 
 def _make_engine_mock(returned: int) -> tuple[MagicMock, MagicMock]:
@@ -114,3 +114,28 @@ def test_link_signals_updates_only_unlinked_buys_within_the_lookback() -> None:
     assert "ORDER BY t.reference, s.signal_date DESC, s.ranking DESC, s.id" in sql
     assert params == {"lookback_days": SIGNAL_LOOKBACK_DAYS}
     assert SIGNAL_LOOKBACK_DAYS == 30
+
+
+def test_get_stored_references_keys_rows_by_trade() -> None:
+    row = MagicMock(
+        transacted_at=datetime(2026, 1, 16, 14, 30),
+        ticker_code="DUOL.US",
+        transaction_type="buy",
+        quantity=Decimal("8.000000000"),
+        reference="OR-AAA",
+    )
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value.execute.return_value.fetchall.return_value = [row, row]
+    assert LightyearRepository(engine).get_stored_references() == {transaction_key(_transaction()): ["OR-AAA", "OR-AAA"]}
+
+
+def test_get_signal_date_uses_the_window_of_link_signals() -> None:
+    engine = MagicMock()
+    conn = engine.connect.return_value.__enter__.return_value
+    conn.execute.return_value.scalar.return_value = date(2026, 1, 15)
+
+    assert LightyearRepository(engine).get_signal_date("DUOL.US", datetime(2026, 1, 16, 14, 30)) == date(2026, 1, 15)
+
+    stmt, params = conn.execute.call_args.args
+    assert "s.signal_date < :bought_on AND s.signal_date >= :bought_on - :lookback_days" in " ".join(str(stmt).split())
+    assert params == {"symbol": "DUOL.US", "bought_on": date(2026, 1, 16), "lookback_days": SIGNAL_LOOKBACK_DAYS}

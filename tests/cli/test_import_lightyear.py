@@ -1,6 +1,8 @@
 """Tests for the lightyear-import CLI: argument parsing and main() wiring."""
 
 import logging
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -9,7 +11,20 @@ from pytest_mock import MockerFixture
 
 from turtlex.cli.import_lightyear import create_argument_parser, main
 from turtlex.config.model import JobRunsConfig
+from turtlex.model import LightyearTransaction
+from turtlex.service.lightyear_activity_service import ActivityImportResult, ActivityTrade
 from turtlex.service.lightyear_service import FileImportSummary, ImportSummary, TickerGroupNotSeededError
+
+
+def _patch_bootstrap(mocker: MockerFixture) -> None:
+    """Replace the settings, logging and repositories both import modes need."""
+    settings_cls = mocker.patch("turtlex.cli.import_lightyear.Settings")
+    # Without this settings.job_runs.enabled is a truthy MagicMock, so every test
+    # would take the enabled branch and shell out to git via resolve_version()
+    settings_cls.from_toml.return_value.job_runs = JobRunsConfig(enabled=False)
+    mocker.patch("turtlex.cli.import_lightyear.setup_logging")
+    mocker.patch("turtlex.cli.import_lightyear.LightyearRepository")
+    mocker.patch("turtlex.cli.import_lightyear.TickerQueryRepository")
 
 
 class TestArgumentParser:
@@ -28,13 +43,7 @@ class TestArgumentParser:
 
 class TestMain:
     def _patch_wiring(self, mocker: MockerFixture, summary: ImportSummary | Exception) -> MagicMock:
-        settings_cls = mocker.patch("turtlex.cli.import_lightyear.Settings")
-        # Without this settings.job_runs.enabled is a truthy MagicMock, so every test
-        # would take the enabled branch and shell out to git via resolve_version()
-        settings_cls.from_toml.return_value.job_runs = JobRunsConfig(enabled=False)
-        mocker.patch("turtlex.cli.import_lightyear.setup_logging")
-        mocker.patch("turtlex.cli.import_lightyear.LightyearRepository")
-        mocker.patch("turtlex.cli.import_lightyear.TickerQueryRepository")
+        _patch_bootstrap(mocker)
         service_cls = mocker.patch("turtlex.cli.import_lightyear.LightyearService")
         if isinstance(summary, Exception):
             service_cls.return_value.import_folder.side_effect = summary
@@ -141,3 +150,62 @@ class TestMain:
 
         assert "does not match format" in caplog.text
         assert "seed turtle.ticker_group" not in caplog.text
+
+
+class TestActivity:
+    def _patch_service(self, mocker: MockerFixture) -> MagicMock:
+        _patch_bootstrap(mocker)
+        mocker.patch("turtlex.cli.import_lightyear.TickerGroupRepository")
+        service: MagicMock = mocker.patch("turtlex.cli.import_lightyear.LightyearActivityService").return_value
+        return service
+
+    def test_lists_trades_without_storing(self, mocker: MockerFixture, caplog: pytest.LogCaptureFixture) -> None:
+        service = self._patch_service(mocker)
+        transaction = LightyearTransaction(
+            reference="MCP-ABC",
+            transacted_at=datetime(2026, 1, 16, 14, 30),
+            ticker_code="INTC.US",
+            isin="US4581401001",
+            transaction_type="buy",
+            quantity=Decimal(10),
+            currency="USD",
+            price=Decimal("40.00"),
+            gross_amount=Decimal("401.00"),
+            fee=Decimal(1),
+            tax=Decimal(0),
+            net_amount=Decimal("400.00"),
+            source_file="a.json",
+        )
+        service.preview.return_value = [ActivityTrade(transaction, True, "asked for by symbol and date", None)]
+        mocker.patch("sys.argv", ["lightyear-import", "--activity", "a.json", "--symbol", "intc", "--date", "2026-01-16"])
+
+        with caplog.at_level(logging.INFO):
+            assert main() == 0
+
+        service.preview.assert_called_once_with(Path("a.json"), "INTC.US", date(2026, 1, 16))
+        service.import_confirmed.assert_not_called()
+        assert "MCP-ABC" in caplog.text
+        assert "PROPOSED (asked for by symbol and date)" in caplog.text
+
+    def test_confirm_stores_the_named_trades(self, mocker: MockerFixture) -> None:
+        service = self._patch_service(mocker)
+        service.import_confirmed.return_value = ActivityImportResult(inserted=2, already_stored=0, linked=1, tickers={"INTC.US"})
+        mocker.patch("sys.argv", ["lightyear-import", "--activity", "a.json", "--confirm", "MCP-A", "MCP-B"])
+
+        assert main() == 0
+
+        service.import_confirmed.assert_called_once_with(Path("a.json"), {"MCP-A", "MCP-B"}, "lightyear")
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["--confirm", "MCP-A"],
+            ["--activity", "a.json", "--symbol", "INTC"],
+            ["--activity", "a.json", "--symbol", "", "--date", "2026-01-16"],
+            ["--activity", "a.json", "--symbol", "INTC", "--date", "2026-01-16", "--confirm", "MCP-A"],
+        ],
+    )
+    def test_incomplete_flag_combinations_are_refused(self, mocker: MockerFixture, argv: list[str]) -> None:
+        mocker.patch("sys.argv", ["lightyear-import", *argv])
+        with pytest.raises(SystemExit):
+            main()

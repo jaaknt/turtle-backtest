@@ -54,6 +54,7 @@ def _make_service(group: set[str], inserted: int | None = None) -> tuple[Lightye
     repository = Mock()
     repository.insert_transactions.side_effect = (lambda txs: len(txs)) if inserted is None else (lambda txs: inserted)
     repository.link_signals.return_value = 0
+    repository.get_stored_references.return_value = {}
     ticker_repo = Mock()
     ticker_repo.get_group_ticker_codes.return_value = group
     return LightyearService(repository=repository, ticker_repo=ticker_repo), repository, ticker_repo
@@ -320,6 +321,41 @@ class TestFolderScan:
 
         assert summary.matched == 2
         assert summary.inserted == 0
+
+    def test_trade_stored_over_mcp_is_not_stored_again(self, tmp_path: Path) -> None:
+        service, repository, _ = _make_service({"DUOL.US", "PRGS.US"})
+        repository.get_stored_references.return_value = {
+            (datetime(2026, 1, 16, 14, 30), "DUOL.US", "buy", Decimal(8)): ["MCP-0123456789"],
+            # Another order of the same size in the same second is a trade of its own
+            (datetime(2026, 1, 16, 14, 0), "PRGS.US", "buy", Decimal(25)): ["OR-OTHER"],
+        }
+        _write_csv(tmp_path, "statement.csv", BUY_DUOL, BUY_PRGS)
+
+        summary = service.import_folder(tmp_path, "lightyear")
+
+        assert [tx.ticker_code for tx in _inserted_transactions(repository)] == ["PRGS.US"]
+        assert (summary.matched, summary.inserted, summary.already_stored) == (2, 1, 1)
+
+    @pytest.mark.parametrize(("stored", "inserted"), [(["MCP-0123456789"], ["OR-B"]), (["MCP-0123456789", "OR-B"], ["OR-B"])])
+    def test_mcp_row_stands_for_one_of_two_equal_trades(self, tmp_path: Path, stored: list[str], inserted: list[str]) -> None:
+        # The second case is a re-import: OR-B reaches the database again, which ignores it
+        service, repository, _ = _make_service({"DUOL.US"})
+        repository.get_stored_references.return_value = {(datetime(2026, 1, 16, 14, 30), "DUOL.US", "buy", Decimal(8)): stored}
+        rows = [BUY_DUOL.replace("OR-EXAMPLE003", reference) for reference in ("OR-A", "OR-B")]
+        _write_csv(tmp_path, "statement.csv", *rows)
+
+        service.import_folder(tmp_path, "lightyear")
+
+        assert [tx.reference for tx in _inserted_transactions(repository)] == inserted
+
+    def test_reference_repeated_in_the_file_does_not_slip_past_the_mcp_row(self, tmp_path: Path) -> None:
+        service, repository, _ = _make_service({"DUOL.US"})
+        repository.get_stored_references.return_value = {(datetime(2026, 1, 16, 14, 30), "DUOL.US", "buy", Decimal(8)): ["MCP-0123456789"]}
+        _write_csv(tmp_path, "statement.csv", BUY_DUOL, BUY_DUOL)
+
+        service.import_folder(tmp_path, "lightyear")
+
+        assert _inserted_transactions(repository) == []
 
 
 class TestSignalLinking:

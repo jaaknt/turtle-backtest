@@ -311,7 +311,8 @@ class LightyearTransaction:
     drift on summed amounts would be a real defect.
 
     Attributes:
-        reference: Lightyear order reference, the unique key used for idempotent re-import
+        reference: Lightyear order reference, the unique key used for idempotent re-import;
+            generated, with an "MCP-" prefix, for a trade read over MCP
         transacted_at: Execution timestamp exactly as printed in the statement (no time zone)
         ticker_code: Ticker symbol in "TICKER.US" format
         isin: ISIN as reported by the statement

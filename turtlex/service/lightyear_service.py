@@ -14,7 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from turtlex.model import LightyearTransaction
-from turtlex.repository.ingest.lightyear import LightyearRepository
+from turtlex.repository.ingest.lightyear import MCP_REFERENCE_PREFIX, LightyearRepository, transaction_key
 from turtlex.repository.query.ticker import TickerQueryRepository
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ class FileImportSummary:
 
     @property
     def already_stored(self) -> int:
-        """Matched rows the database did not accept because the reference was known.
+        """Matched rows not inserted because the reference, or the trade itself (over MCP), was known.
 
         Derived as matched minus inserted, so a reference repeated within one file — the
         case ``_warn_on_duplicate_references`` reports — also lands here.
@@ -132,6 +132,22 @@ class ImportSummary:
         return [f.file_name for f in self.files if f.failed]
 
 
+def get_seeded_group(ticker_repo: TickerQueryRepository, group_code: str) -> set[str]:
+    """Return the ticker codes of a group that must have some.
+
+    Args:
+        ticker_repo: Repository used to read the group
+        group_code: turtle.ticker_group code
+
+    Raises:
+        TickerGroupNotSeededError: If the group is empty or does not exist
+    """
+    group_tickers = ticker_repo.get_group_ticker_codes(group_code)
+    if not group_tickers:
+        raise TickerGroupNotSeededError(f"Ticker group '{group_code}' is empty or does not exist")
+    return group_tickers
+
+
 def _decimal(value: str) -> Decimal:
     """Parse a statement money cell; an empty cell means zero."""
     return Decimal(value) if value else Decimal("0")
@@ -191,9 +207,7 @@ class LightyearService:
                 hand-maintained, so an empty set means it was never seeded or the code is
                 misspelled, and every row would be silently dropped
         """
-        group_tickers = self.ticker_repo.get_group_ticker_codes(group_code)
-        if not group_tickers:
-            raise TickerGroupNotSeededError(f"Ticker group '{group_code}' is empty or does not exist")
+        group_tickers = get_seeded_group(self.ticker_repo, group_code)
         logger.debug("Ticker group '%s' holds %d symbols", group_code, len(group_tickers))
 
         summary = ImportSummary()
@@ -220,8 +234,28 @@ class LightyearService:
             raise StatementParseError(f"unreadable CSV: {e}") from e
 
         self._warn_on_duplicate_references(path.name, candidates)
-        result.inserted = self.repository.insert_transactions(candidates)
+        result.inserted = self.repository.insert_transactions(self._without_mcp_trades(candidates))
         return result
+
+    def _without_mcp_trades(self, candidates: list[LightyearTransaction]) -> list[LightyearTransaction]:
+        """Drop the trades stored over MCP, whose generated reference the unique key does not recognise.
+
+        Each such row stands for one trade only: an equal order filled in the same second is kept.
+        """
+        stored = self.repository.get_stored_references()
+        known = {reference for references in stored.values() for reference in references}
+        dropped: set[str] = set()
+        new: list[LightyearTransaction] = []
+        for t in candidates:
+            if t.reference in dropped:
+                continue
+            mcp_reference = next((r for r in stored.get(transaction_key(t), []) if r.startswith(MCP_REFERENCE_PREFIX)), None)
+            if t.reference not in known and mcp_reference is not None:
+                stored[transaction_key(t)].remove(mcp_reference)
+                dropped.add(t.reference)
+                continue
+            new.append(t)
+        return new
 
     def _read_transactions(self, path: Path, group_tickers: set[str], result: FileImportSummary) -> list[LightyearTransaction]:
         candidates: list[LightyearTransaction] = []

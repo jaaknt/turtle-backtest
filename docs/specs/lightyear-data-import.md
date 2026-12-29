@@ -23,7 +23,7 @@ transaction will appear in many downloaded files. Re-running must never double-c
 | --- | --- |
 | Rows imported | CSV `Type` of `Buy` and `Sell` only. `Dividend`, `Conversion`, `Deposit` parsed and skipped. |
 | Stored `transaction_type` | Lowercased on insert — the only valid DB values are `buy` and `sell`. |
-| Symbol filter | Membership in `turtle.ticker_group` under group code `lightyear` — a hand-maintained watchlist, populated and amended by running SQL directly. Nothing in this codebase writes it. |
+| Symbol filter | Membership in `turtle.ticker_group` under group code `lightyear` — a hand-maintained watchlist, populated and amended by running SQL directly. Nothing in this codebase writes it. *(Since 2026-12-29 the MCP import adds confirmed tickers, see [scripts.md](../scripts.md#importing-over-mcp).)* |
 | Symbol matching | CSV `Ticker` + `.US`, **and** `CCY = 'USD'` |
 | Re-import | `reference` is the unique key; `ON CONFLICT DO NOTHING` |
 | Scope | Raw transaction ledger only — no derived positions table |

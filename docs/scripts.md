@@ -516,7 +516,7 @@ The `reference` column is the unique key and inserts use `ON CONFLICT DO NOTHING
 
 After inserting, every run links each stored buy whose `signal_id` is still NULL to the `turtle.signal` row it was most plausibly bought off: same symbol, `signal_date` within the 30 calendar days strictly before the buy, newest first, then highest ranking. No ranking gate is applied, so a buy off a low-ranked signal still links. Because it covers all unlinked buys, not just this run's inserts, a buy imported before `signal-runner --persist` stored its signal is linked by the next import. Sells are never linked. The summary line reports the count as `buys linked to a signal`.
 
-The ticker group is a hand-maintained watchlist; nothing in this codebase writes it. Seed it with SQL before the first run, or every row is silently dropped:
+The ticker group is a watchlist. A trade imported with `--activity … --confirm` (below) adds its ticker; the CSV import never writes the group. Seed it with SQL before the first run, or every row is silently dropped:
 
 ```sql
 INSERT INTO turtle.ticker_group (code, ticker_code)
@@ -543,7 +543,19 @@ uv run lightyear-import --folder /path/to/statements --ticker-group lightyear
 
 - `--folder PATH` — Folder to scan for `*.csv` statements (default: `data/lightyear`)
 - `--ticker-group CODE` — `turtle.ticker_group` code listing held symbols (default: `lightyear`)
+- `--activity FILE` — List the trades of a saved `listActivity` response instead of importing CSVs; stores nothing
+- `--symbol SYMBOL` and `--date YYYY-MM-DD` — With `--activity`: list only that trade (UTC date), signal or not
+- `--confirm REF [REF…]` — With `--activity`: store the trades with these references
 - `--verbose` — Enable detailed logging
+
+### Importing over MCP
+
+The `/lightyear-import` skill replaces the CSV download: it saves the response of the Lightyear MCP tool `listActivity`, previews it with `--activity`, asks which trades to import and stores those with `--confirm`.
+
+- **Which trades are proposed:** a buy with a `turtle.signal` row in the 30 days before it (the same window that links signals), and a sell of a symbol with an earlier imported buy. The rest are listed as `SKIPPED` and can still be confirmed. The ticker group is not used as a filter here; every confirmed ticker is added to it.
+- **Duplicates:** MCP returns no `OR-` reference, so rows get a generated `MCP-` one. A trade counts as stored if symbol, side, quantity and time to the second match a stored row, and the CSV import skips trades already stored over MCP. A trade the statement splits over several rows would not be recognised.
+- **Orders from a draft or plan** are unpacked, since Lightyear does not list them on their own. An order that is partly filled but not complete, or with amounts in another currency than its price, is skipped with a warning.
+- **Checks:** an order whose quantity, price, value, fees and total contradict each other fails the whole file, as does a response with more pages. `fee` is the sum of all fees, `tax` is 0.
 
 `data/lightyear/` is gitignored: statements are personal financial records. `docs/specs/lightyear-example.csv` is an anonymised fixture of the format.
 
