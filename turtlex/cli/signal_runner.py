@@ -32,11 +32,13 @@ import time
 from collections.abc import Mapping
 
 from turtlex.cli.common import build_common_analysis_parser, log_parameters, resolve_trading_strategy, run_job
+from turtlex.common.report import CHECKS_HEADER, format_checks
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.model import Signal
 from turtlex.repository.ingest import SignalRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.service.company_report_service import CompanyReportService
 from turtlex.service.job_run_service import JobRunRecorder
 from turtlex.service.signal_service import SignalService
 
@@ -68,7 +70,7 @@ def _cell(value: float | None, width: int, scale: float, spec: str, suffix: str)
 def format_signal_table(signals: list[Signal], sectors: Mapping[str, str]) -> str:
     """Render signals as a fixed-width table, one row per signal.
 
-    Identity, then the signal-date indicators, then ranking and the two prices. The indicator
+    Identity, then the signal-date indicators, the company checks, ranking and the two prices. The indicator
     columns share their layout with the signal table of scripts/qullamaggie-signals-v4.py.
 
     Signal $ is the signal date's raw close -- the bar every filter was evaluated on, which is
@@ -87,20 +89,26 @@ def format_signal_table(signals: list[Signal], sectors: Mapping[str, str]) -> st
     hdr = f"{'Date':<11}│ {'Symbol':<7}│ {'Sector':<23}│ " + " │ ".join(
         f"{name:>{width}}" for name, _, width, _, _, _ in _INDICATOR_COLUMNS
     )
-    hdr += f" │ {'Ranking':>7} │ {'Signal $':>9} │ {'Next Open $':>11}"
+    hdr += f" │ {CHECKS_HEADER} │ {'Ranking':>7} │ {'Signal $':>9} │ {'Next Open $':>11}"
     lines = [hdr, "─" * len(hdr)]
     for s in signals:
         cells = " │ ".join(
             _cell(s.indicators.get(key), width, scale, spec, suffix) for _, key, width, scale, spec, suffix in _INDICATOR_COLUMNS
         )
         lines.append(
-            f"{str(s.date):<11}│ {s.ticker:<7}│ {sectors.get(s.ticker) or '--':<23}│ {cells} │ {s.ranking:>7} │ "
+            f"{str(s.date):<11}│ {s.ticker:<7}│ {sectors.get(s.ticker) or '--':<23}│ {cells} │ "
+            f"{format_checks(s.checks)} │ {s.ranking:>7} │ "
             f"{_cell(s.signal_close, 9, 1.0, '>9.2f', '')} │ {_cell(s.next_open, 11, 1.0, '>11.2f', '')}"
         )
     return "\n".join(lines)
 
 
-def run_list(service: SignalService, args: argparse.Namespace, signal_repo: SignalRepository | None = None) -> int:
+def run_list(
+    service: SignalService,
+    args: argparse.Namespace,
+    signal_repo: SignalRepository | None = None,
+    reports: CompanyReportService | None = None,
+) -> int:
     """List all signals in the strategy's universe, sorted by date and ticker.
 
     Args:
@@ -109,6 +117,7 @@ def run_list(service: SignalService, args: argparse.Namespace, signal_repo: Sign
         args: Parsed CLI arguments -- start/end date, max_tickers, min_signal_ranking,
             persist_label and ranking_strategy
         signal_repo: Repository to persist to, or None when --persist was not given
+        reports: Source of the company checks, or None to leave them unknown
 
     Returns:
         int: Process exit code, always 0 -- a failed scan or a failed persist raises rather
@@ -118,6 +127,9 @@ def run_list(service: SignalService, args: argparse.Namespace, signal_repo: Sign
     # `signals` to the gated list would leave the ungated one unreachable below that point, which is
     # what forces any persist call placed after the gate to write gated rows.
     signals = service.scan(args.start_date, args.end_date, max_tickers=args.max_tickers)
+    if reports is not None:
+        for s in signals:
+            s.checks = reports.checks(s.ticker, s.date)
     if signal_repo is not None:
         if not signals:
             # An explicit --persist that wrote nothing is worth a warning: a quiet window looks
@@ -201,7 +213,7 @@ def main() -> int:
             ticker_repo=TickerQueryRepository(settings.engine),
         )
 
-        result: int = run_list(service, args, SignalRepository(settings.engine) if args.persist else None)
+        result: int = run_list(service, args, SignalRepository(settings.engine) if args.persist else None, CompanyReportService())
 
         logger.info(f"Strategy analysis completed successfully in {time.perf_counter() - run_start:.1f}s")
         return result

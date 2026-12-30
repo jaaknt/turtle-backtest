@@ -5,6 +5,41 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+MAX_SHARE_GROWTH = 0.05
+
+
+@dataclass(frozen=True)
+class CompanyChecks:
+    """What the newest SEC report before a signal says about the company. Recorded, never a filter.
+
+    Attributes:
+        report_filed: Filing date of that 10-Q or 10-K
+        cash_flow: Operating cash flow of the last 12 months in dollars, None if the report doesn't give it
+        share_growth: Growth of the average share count over a year as a fraction, None if not given. A
+            merger paid in shares or a recent IPO raises it too
+    """
+
+    report_filed: date
+    cash_flow: float | None
+    share_growth: float | None
+
+    @property
+    def cash_flow_ok(self) -> bool | None:
+        """Whether the business brought in cash; None if unknown."""
+        return None if self.cash_flow is None else self.cash_flow > 0
+
+    @property
+    def no_dilution_ok(self) -> bool | None:
+        """Whether the share count grew by at most MAX_SHARE_GROWTH; None if unknown."""
+        return None if self.share_growth is None else self.share_growth <= MAX_SHARE_GROWTH
+
+    @property
+    def passed(self) -> int | None:
+        """How many of the two checks hold; None unless both are known."""
+        if self.cash_flow_ok is None or self.no_dilution_ok is None:
+            return None
+        return int(self.cash_flow_ok) + int(self.no_dilution_ok)
+
 
 @dataclass
 class Signal:
@@ -26,6 +61,7 @@ class Signal:
             turtlex/backtest/processor.py
         indicators (dict[str, float]): Strategy-specific indicator values on the signal
             date, keyed by the strategy's own column names
+        checks (CompanyChecks | None): Checks on the company, None when it has no recent SEC report
     """
 
     ticker: str
@@ -34,6 +70,7 @@ class Signal:
     signal_close: float | None = None
     next_open: float | None = None
     indicators: dict[str, float] = field(default_factory=dict)
+    checks: CompanyChecks | None = None
 
 
 @dataclass

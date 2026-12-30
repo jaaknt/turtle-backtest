@@ -1,5 +1,5 @@
 # User-level service — install to ~/.config/systemd/user/
-# Weekly full refresh (Sun): US ticker list, company fundamentals, price history.
+# Weekly full refresh (Sun): US ticker list, company fundamentals, price history, SEC company reports.
 # See deploy/eodhd-download-weekly.timer for the schedule.
 [Unit]
 Description=Turtle EODHD Weekly Full Download
@@ -12,5 +12,7 @@ EnvironmentFile=%h/.config/turtle-backtest/secrets.env
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data us_ticker
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data company
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data history
+# The leading "-": these reports are only informative, so a failure doesn't fail the download
+ExecStart=-%h/.local/bin/uv run download-sec-reports
 StandardOutput=journal
 StandardError=journal

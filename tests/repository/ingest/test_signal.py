@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy.sql.compiler import SQLCompiler
 
-from turtlex.model import Signal
+from turtlex.model import CompanyChecks, Signal
 from turtlex.repository.ingest import SignalRepository
 from turtlex.repository.ingest.signal import _parameters
 
@@ -99,10 +99,10 @@ def test_upsert_signals_stores_each_signals_own_values(compile_statement: Callab
     assert params["parameters_m1"] == {"adr_pct": 0.09}
 
 
-def test_upsert_signals_carries_next_open_over_but_nothing_else(compile_statement: Callable[[MagicMock], SQLCompiler]) -> None:
+def test_upsert_signals_carries_only_next_open_and_the_checks_over(compile_statement: Callable[[MagicMock], SQLCompiler]) -> None:
     """A narrower --end-date drops next_open from the payload; a plain assignment would then delete
     a value an earlier wider run had backfilled. A blanket `existing || incoming` would fix that but
-    also strand every indicator the current run stopped reporting, so only next_open is carried."""
+    also strand every indicator the current run stopped reporting, so only next_open and the checks are."""
     engine, conn = _make_engine_mock()
     SignalRepository(engine).upsert_signals([_signal()], trading_strategy="bk50d_s12_v2.0", ranking_strategy="qullamaggie")
 
@@ -112,6 +112,8 @@ def test_upsert_signals_carries_next_open_over_but_nothing_else(compile_statemen
     # ... except next_open, which falls back to the stored value
     assert "coalesce(excluded.parameters[" in update_clause
     assert "turtle.signal.parameters[" in update_clause
+    # ... and the company checks, taken from one side as a whole
+    assert update_clause.count("ELSE turtle.signal.parameters[") == 5
     # a blanket merge would put the stored payload on the left; that is the shape being ruled out
     assert "jsonb_strip_nulls(turtle.signal.parameters ||" not in update_clause
 
@@ -171,3 +173,10 @@ def test_parameters_is_empty_for_a_strategy_that_reports_nothing() -> None:
     bare = Signal(ticker="AA.US", date=SIGNAL_DATE, ranking=50, signal_close=12.0)
 
     assert _parameters(bare) == {}
+
+
+def test_parameters_carries_the_known_checks_only() -> None:
+    signal = _signal(next_open=None)
+    signal.checks = CompanyChecks(date(2026, 5, 4), cash_flow=-5e6, share_growth=None)
+
+    assert _parameters(signal) == {**INDICATORS, "cash_flow_12m": -5e6, "cash_flow_ok": False, "report_filed": "2026-05-04"}

@@ -124,6 +124,33 @@ covers the whole history and stocks of any size, but leaves stocks still in the 
 SELECT ticker_code, created_at FROM turtle.ticker_group WHERE code = 'renamed' ORDER BY created_at DESC;
 ```
 
+## download-sec-reports
+
+Downloads the SEC company reports (10-Q and 10-K) behind the two company checks that `signal-runner` and
+`scripts/qullamaggie-signals-v4.py` show next to each signal:
+
+- **Cash 12m** — operating cash flow of the last 12 months; passes above zero
+- **Shares 1y** — growth of the average share count over a year; passes up to 5%. A merger paid in shares or a
+  recent IPO raises it too
+- **Checks** — how many of the two pass; `--` if either is unknown
+
+They come from the newest report filed **before** the signal date. They are recorded, never used as a filter: the
+pair was picked by looking at past results, so only new signals can show whether it helps.
+
+```bash
+uv run download-sec-reports
+```
+
+The result is about 5 MB in `.cache/sec-reports/`, on each machine separately. The 620 MB source is downloaded only
+if it has changed; the weekly download job runs this on the VPS.
+
+**Unknown (`--`)** means the company files no 10-Q or 10-K, as is usual for foreign ones, or its newest stored report
+is more than 135 days old, so that a newer one must be missing from the data.
+
+**The data can fall behind.** sec.gov refuses requests without a contact address, so the reports come from a
+[public copy](https://huggingface.co/datasets/japan-opendata/us-sec-edgar-company-facts-xbrl) without a fixed update
+schedule (first published 2026-12-26). The command logs the newest filing date, and the signal report prints it.
+
 ## repair-daily-bars
 
 `scripts/repair-daily-bars.py` rebuilds the history of tickers for which EODHD serves the wrong prices,
@@ -183,7 +210,8 @@ strategy from overwriting each other, since they share a `--trading-strategy` na
 
 Re-running the same window upserts the same rows rather than duplicating them, deliberately
 rewriting `ranking`, `ranking_strategy` and `signal_close`. `parameters` is rewritten by the latest run
-except for `next_open`, which is carried over when the new run does not have one.
+except for `next_open` and the company checks (`cash_flow_12m`, `share_growth_1y`, `cash_flow_ok`, `no_dilution_ok`,
+`report_filed`), which are carried over when the new run does not have them.
 
 That matters for `next_open`, which is absent for a signal on the window's last bar because no
 later bar has been loaded. A run whose `--end-date` is later fills it in — provided its
@@ -197,11 +225,11 @@ carries, so use `created_at` for first-seen.
 **Output:**
 
 One fixed-width row per signal, sorted by date then ticker: identity, the signal-date
-indicators, then ranking and the two prices.
+indicators, the [company checks](#download-sec-reports), then ranking and the two prices.
 
 ```text
-Date       │ Symbol │ Sector                 │ %abv SMA50 │   ADR% │ ADR_CHG │ VOL_DRY │  RSI14 │    TR% │  ROC252% │ Ranking │  Signal $ │ Next Open $
-2026-06-01 │ FA.US  │ Industrials            │     +30.8% │   5.4% │    0.83 │    0.62 │   50.5 │   7.4% │    +0.2% │      75 │     17.07 │       17.15
+Date       │ Symbol │ Sector                 │ %abv SMA50 │   ADR% │ ADR_CHG │ VOL_DRY │  RSI14 │    TR% │  ROC252% │  Cash 12m │ Shares 1y │ Checks │ Ranking │  Signal $ │ Next Open $
+2026-06-01 │ FA.US  │ Industrials            │     +30.8% │   5.4% │    0.83 │    0.62 │   50.5 │   7.4% │    +0.2% │    +$225M │     +0.7% │    2/2 │      75 │     17.07 │       17.15
 ```
 
 The seven indicator columns carry the value each column holds on the signal-date row (most are

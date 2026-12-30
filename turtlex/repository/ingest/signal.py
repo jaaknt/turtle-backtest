@@ -6,7 +6,7 @@ package submodule, so `import signal` elsewhere still reaches the standard libra
 
 import logging
 
-from sqlalchemy import Engine, func
+from sqlalchemy import Engine, case, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from turtlex.model import Signal
@@ -15,8 +15,12 @@ from turtlex.repository.tables import signal_table
 logger = logging.getLogger(__name__)
 
 
-def _parameters(signal: Signal) -> dict[str, float]:
-    """Per-signal jsonb payload: the reported indicators plus next_open.
+# What _parameters stores of Signal.checks
+_CHECK_KEYS = ("cash_flow_12m", "share_growth_1y", "cash_flow_ok", "no_dilution_ok", "report_filed")
+
+
+def _parameters(signal: Signal) -> dict[str, float | bool | str]:
+    """Per-signal jsonb payload: the reported indicators, next_open and the company checks.
 
     None is omitted rather than stored as JSON null, matching Signal.indicators, which already
     drops an indicator whose signal-date value is missing. An absent key therefore means "not
@@ -30,13 +34,17 @@ def _parameters(signal: Signal) -> dict[str, float]:
         signal: Signal whose reporting fields form the payload
 
     Returns:
-        dict[str, float]: JSONB takes this dict directly, with no json.dumps. Values must be
+        dict[str, float | bool | str]: JSONB takes this dict directly, with no json.dumps. Values must be
             finite: NaN and Inf are floats but not JSON, and Postgres rejects the whole
             statement if one reaches it.
     """
-    params = dict(signal.indicators)
+    params: dict[str, float | bool | str] = dict(signal.indicators)
     if signal.next_open is not None:
         params["next_open"] = signal.next_open
+    if signal.checks is not None:
+        c = signal.checks
+        values = (c.cash_flow, c.share_growth, c.cash_flow_ok, c.no_dilution_ok, c.report_filed.isoformat())
+        params.update({key: value for key, value in zip(_CHECK_KEYS, values, strict=True) if value is not None})
     return params
 
 
@@ -86,6 +94,7 @@ class SignalRepository:
             for s in signals
         ]
         stmt = pg_insert(signal_table).values(values)
+        new, stored = stmt.excluded.parameters, signal_table.c.parameters
         # DO UPDATE, not DO NOTHING: next_open arrives once a bar after the signal date is loaded,
         # and ranking itself can move because pct_vs_sma50 derives from adjusted_close, which EODHD
         # rewrites retroactively on every dividend. ranking_strategy is rewritten alongside ranking
@@ -97,8 +106,9 @@ class SignalRepository:
                 "ranking_strategy": stmt.excluded.ranking_strategy,
                 "ranking": stmt.excluded.ranking,
                 "signal_close": stmt.excluded.signal_close,
-                # The incoming payload is authoritative for every key EXCEPT next_open, which is
-                # carried over when the incoming run lacks it. A narrower --end-date makes the signal
+                # The incoming payload is authoritative for every key EXCEPT next_open and the company
+                # checks, which are carried over when the incoming run lacks them. The checks go missing
+                # when the SEC file does, and a rescan then must not delete what was recorded. A narrower --end-date makes the signal
                 # the last loaded bar again, so _parameters omits next_open -- and a plain assignment
                 # would then DELETE one an earlier, wider run had backfilled, the exact inverse of why
                 # this is DO UPDATE rather than DO NOTHING.
@@ -108,10 +118,16 @@ class SignalRepository:
                 # overwritten ranking. jsonb_strip_nulls drops the next_open key when neither side has
                 # one, keeping "absent, never null" true.
                 "parameters": func.jsonb_strip_nulls(
-                    stmt.excluded.parameters.op("||")(
+                    new.op("||")(
                         func.jsonb_build_object(
                             "next_open",
-                            func.coalesce(stmt.excluded.parameters["next_open"], signal_table.c.parameters["next_open"]),
+                            func.coalesce(new["next_open"], stored["next_open"]),
+                            # The checks of one report belong together, so all come from the same side
+                            *(
+                                part
+                                for key in _CHECK_KEYS
+                                for part in (key, case((new.has_key("report_filed"), new[key]), else_=stored[key]))
+                            ),
                         )
                     )
                 ),

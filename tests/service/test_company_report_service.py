@@ -1,0 +1,133 @@
+"""Tests for CompanyReportService: the figures per report, and what was known on a signal date."""
+
+from datetime import date
+from pathlib import Path
+from unittest.mock import Mock
+
+import polars as pl
+import pytest
+
+from turtlex.model import CompanyChecks
+from turtlex.service.company_report_service import CompanyReportService, extract_reports
+
+CASH = "NetCashProvidedByUsedInOperatingActivities"
+SHARES = "WeightedAverageNumberOfSharesOutstandingBasic"
+Fact = tuple[str, float, str, str, str, str]
+
+
+def _facts(rows: list[Fact], cik: str = "0000000001") -> pl.DataFrame:
+    """Facts from (tag, value, start, end, filed, form); every filing date is one report."""
+    columns = ["tag", "val", "start_date", "end_date", "filed_date", "form"]
+    unit = pl.when(pl.col("tag") == SHARES).then(pl.lit("shares")).otherwise(pl.lit("USD")).alias("unit")
+    return pl.DataFrame(rows, schema=columns, orient="row").with_columns(pl.lit(cik).alias("cik"), pl.col("filed_date").alias("accn"), unit)
+
+
+ANNUAL: list[Fact] = [
+    (CASH, 30.0, "2024-01-01", "2024-03-31", "2024-05-01", "10-Q"),
+    (CASH, 100.0, "2024-01-01", "2024-12-31", "2025-02-20", "10-K"),
+    (SHARES, 1000.0, "2023-01-01", "2023-12-31", "2025-02-20", "10-K"),
+    (SHARES, 1040.0, "2024-01-01", "2024-12-31", "2025-02-20", "10-K"),
+]
+QUARTER: list[Fact] = [
+    (CASH, 30.0, "2024-01-01", "2024-03-31", "2025-05-02", "10-Q"),
+    (CASH, -90.0, "2025-01-01", "2025-03-31", "2025-05-02", "10-Q"),
+    # after a 2-for-1 split, last year's count is restated in the same report
+    (SHARES, 2000.0, "2024-01-01", "2024-03-31", "2025-05-02", "10-Q"),
+    (SHARES, 2200.0, "2025-01-01", "2025-03-31", "2025-05-02", "10-Q"),
+]
+
+
+def _write(directory: Path, facts: pl.DataFrame) -> CompanyReportService:
+    extract_reports(facts).write_parquet(directory / "reports.parquet")
+    pl.DataFrame({"ticker": ["aaa"], "cik": ["0000000001"]}).write_parquet(directory / "tickers.parquet")
+    return CompanyReportService(directory)
+
+
+def test_twelve_months_and_share_growth() -> None:
+    reports = extract_reports(_facts([*QUARTER, *ANNUAL]))
+
+    # one quarter alone doesn't give 12 months; the year does; then 100 - 90 - 30
+    assert reports["cash_flow"].to_list() == [None, 100.0, -20.0]
+    # 2200 / 2000, not 2200 / 1040: both counts come from the same report
+    assert reports["share_growth"].to_list() == [None, pytest.approx(0.04), pytest.approx(0.10)]
+
+
+def test_a_correction_is_not_a_new_report() -> None:
+    corrected: Fact = (CASH, 5.0, "2024-01-01", "2024-12-31", "2025-03-30", "10-K/A")
+
+    assert extract_reports(_facts([*ANNUAL, corrected]))["filed"].to_list() == [date(2024, 5, 1), date(2025, 2, 20)]
+
+
+def test_other_forms_do_not_count() -> None:
+    assert extract_reports(_facts([(CASH, 1.0, "2024-01-01", "2024-12-31", "2025-02-01", "8-K")])).is_empty()
+
+
+def test_only_reports_filed_before_the_signal_count(tmp_path: Path) -> None:
+    service = _write(tmp_path, _facts([*ANNUAL, *QUARTER]))
+
+    same_day = service.checks("AAA.US", date(2025, 5, 2))
+    next_day = service.checks("AAA.US", date(2025, 5, 3))
+
+    assert same_day is not None
+    assert (same_day.report_filed, same_day.passed) == (date(2025, 2, 20), 2)
+    assert next_day is not None
+    assert (next_day.cash_flow_ok, next_day.no_dilution_ok, next_day.passed) == (False, False, 0)
+
+
+def test_unknown_without_a_recent_report(tmp_path: Path) -> None:
+    service = _write(tmp_path, _facts([*ANNUAL, *QUARTER]))
+
+    assert service.checks("AAA.US", date(2024, 5, 1)) is None  # nothing filed yet
+    assert service.checks("AAA.US", date(2025, 9, 14)) is not None  # 135 days after the last one
+    assert service.checks("AAA.US", date(2025, 9, 15)) is None  # a newer one must be missing
+    assert service.checks("ZZZ.US", date(2025, 5, 3)) is None
+
+
+def test_nothing_downloaded_yet(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    service = CompanyReportService(tmp_path)
+
+    assert service.checks("AAA.US", date(2025, 5, 3)) is None
+    assert service.newest_report is None
+    assert "download-sec-reports" in caplog.text
+
+
+@pytest.mark.parametrize(("growth", "ok"), [(0.05, True), (0.051, False), (None, None)])
+def test_share_growth_limit(growth: float | None, ok: bool | None) -> None:
+    checks = CompanyChecks(date(2025, 1, 1), 1.0, growth)
+
+    assert checks.no_dilution_ok is ok
+    assert checks.passed == (None if ok is None else 1 + ok)
+
+
+def _client(facts: pl.DataFrame, revision: str = "one") -> Mock:
+    client = Mock()
+    client.get_revision.return_value = revision
+    client.list_fact_files.return_value = ["data/facts_part_000.parquet"]
+    client.download_facts.side_effect = lambda _revision, _name, target: facts.write_parquet(target)
+    client.download_tickers.side_effect = lambda target: pl.DataFrame({"ticker": ["AAA"], "cik": ["0000000001"]}).write_parquet(target)
+    return client
+
+
+def test_refresh_downloads_the_facts_only_when_they_changed(tmp_path: Path) -> None:
+    client = _client(_facts(ANNUAL))
+
+    assert CompanyReportService(tmp_path).refresh(client) is True
+    assert CompanyReportService(tmp_path).refresh(client) is False
+    client.download_facts.assert_called_once()
+    assert client.download_tickers.call_count == 2
+
+    assert CompanyReportService(tmp_path).refresh(_client(_facts([*ANNUAL, *QUARTER]), "two")) is True
+    assert CompanyReportService(tmp_path).newest_report == date(2025, 5, 2)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["reports.parquet", "revision", "tickers.parquet"]
+
+
+def test_a_failed_refresh_keeps_the_stored_reports(tmp_path: Path) -> None:
+    CompanyReportService(tmp_path).refresh(_client(_facts(ANNUAL)))
+    broken = _client(_facts(QUARTER), "two")
+    broken.download_facts.side_effect = OSError("connection lost")
+
+    with pytest.raises(OSError, match="connection lost"):
+        CompanyReportService(tmp_path).refresh(broken)
+
+    assert CompanyReportService(tmp_path).newest_report == date(2025, 2, 20)
+    assert (tmp_path / "revision").read_text() == "one"

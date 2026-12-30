@@ -8,7 +8,7 @@ from pytest_mock import MockerFixture
 
 from turtlex.cli.signal_runner import _INDICATOR_COLUMNS, create_argument_parser, format_signal_table, main, run_list
 from turtlex.config.model import JobRunsConfig
-from turtlex.model import Signal
+from turtlex.model import CompanyChecks, Signal
 from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 START, END = date(2024, 6, 3), date(2024, 6, 7)
@@ -144,6 +144,23 @@ class TestHandlers:
 
         assert capsys.readouterr().out == ""
 
+    def test_checks_reach_the_stored_and_printed_signals_and_drop_none(self, capsys: pytest.CaptureFixture[str]) -> None:
+        service = Mock()
+        service.scan.return_value = [_signal("BAD.US", START, 75), _signal("NONE.US", START, 75)]
+        service.ticker_repo.get_sectors.return_value = {}
+        signal_repo = Mock()
+        signal_repo.upsert_signals.return_value = 2
+        failed = CompanyChecks(date(2024, 5, 3), -5e6, 0.4)
+        reports = Mock()
+        reports.checks.side_effect = lambda symbol, day: failed if (symbol, day) == ("BAD.US", START) else None
+        args = create_argument_parser().parse_args([*DATE_ARGS, "--persist"])
+
+        assert run_list(service, args, signal_repo, reports) == 0
+
+        assert [s.checks for s in signal_repo.upsert_signals.call_args.args[0]] == [failed, None]
+        rows = capsys.readouterr().out.strip().splitlines()[2:]
+        assert ["0/2" in row for row in rows] == [True, False]
+
     def test_no_repository_means_no_write(self) -> None:
         service = Mock()
         service.scan.return_value = [_signal("FA.US", START, 75)]
@@ -186,6 +203,7 @@ class TestFormatSignalTable:
             signal_close=199.93,
             next_open=201.50,
         )
+        signal.checks = CompanyChecks(date(2024, 5, 3), 276e6, 0.033)
         table = format_signal_table([signal], {"AAPL.US": "Information Technology"}).splitlines()
         cells = [c.strip() for c in table[2].split("│")]
 
@@ -201,6 +219,9 @@ class TestFormatSignalTable:
             "50.5",  # rsi14, unscaled
             "7.4%",  # tight_range_ratio, scaled
             "+0.2%",  # roc_252d, scaled
+            "+$276M",  # the company checks
+            "+3.3%",
+            "2/2",
             "80",
             "199.93",
             "201.50",
@@ -213,7 +234,8 @@ class TestFormatSignalTable:
         cells = [c.strip() for c in row.split("│")]
         assert cells[2] == "--"  # sector
         assert cells[3:10] == ["--"] * 7  # every indicator column
-        assert cells[10] == "80"  # Ranking is the one column every strategy fills
+        assert cells[10:13] == ["--"] * 3  # the company checks
+        assert cells[13] == "80"  # Ranking is the one column every strategy fills
         assert cells[-2:] == ["--", "--"]  # Signal $ and Next Open $
 
 
@@ -226,6 +248,7 @@ class TestMain:
         settings_cls.from_toml.return_value.job_runs = JobRunsConfig(enabled=False)
         mocker.patch("turtlex.cli.signal_runner.setup_logging")
         mocker.patch("turtlex.cli.signal_runner.TickerQueryRepository")
+        mocker.patch("turtlex.cli.signal_runner.CompanyReportService")
         return settings_cls
 
     def test_main_returns_zero_on_success(self, mocker: MockerFixture) -> None:

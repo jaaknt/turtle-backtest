@@ -29,6 +29,7 @@ lint = [
 [project.scripts]
 signal-runner = "turtlex.cli.signal_runner:main"
 download-eodhd-data = "turtlex.cli.download_eodhd_data:main"
+download-sec-reports = "turtlex.cli.download_sec_reports:main"
 snapshot-company = "turtlex.cli.snapshot_company:main"
 check-data = "turtlex.cli.check_data:main"
 portfolio-runner = "turtlex.cli.portfolio_runner:main"
