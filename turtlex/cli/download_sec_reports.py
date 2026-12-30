@@ -8,6 +8,7 @@ from turtlex.cli.common import add_logging_args, run_job
 from turtlex.client.sec_reports import SecReportsClient
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
+from turtlex.repository.ingest import TickerCikRepository
 from turtlex.service.company_report_service import CompanyReportService
 from turtlex.service.job_run_service import JobRunRecorder
 
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 def create_argument_parser() -> argparse.ArgumentParser:
     """Create and configure the argument parser."""
-    parser = argparse.ArgumentParser(description="Download SEC company reports (about 620 MB, only when the public copy has changed)")
+    parser = argparse.ArgumentParser(description="Download SEC company reports (about 1.4 GB)")
     add_logging_args(parser)
     return parser
 
@@ -30,8 +31,9 @@ def main() -> int:
 
     def body(recorder: JobRunRecorder) -> int:
         service = CompanyReportService()
-        changed = service.refresh(SecReportsClient())
-        recorder.add_parameters("result", {"changed": changed, "newest_report": str(service.newest_report)})
+        service.refresh(SecReportsClient(settings.sec_user_agent))
+        ciks_changed = TickerCikRepository(settings.engine).set_ciks(service.ciks(), "active")
+        recorder.add_parameters("result", {"ciks_changed": ciks_changed, "newest_report": str(service.newest_report)})
         logger.info(f"SEC reports go up to {service.newest_report}")
         return 0
 

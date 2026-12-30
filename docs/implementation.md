@@ -249,6 +249,7 @@ tee ~/.config/turtle-backtest/secrets.env <<EOF
 DB_APP_PASSWORD=<app_password>
 DB_ALEMBIC_PASSWORD=<alembic_password>
 EODHD_API_KEY=<api_key>
+SEC_USER_AGENT="<name> <email>"
 ACTIVE_PROFILE=hetzner
 EOF
 chmod 600 ~/.config/turtle-backtest/secrets.env

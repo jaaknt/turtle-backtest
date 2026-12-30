@@ -30,7 +30,7 @@ Tailscale address exists, so connections time out until `systemctl restart postg
 
 Every database parameter comes from `config/settings.toml` and its profile overlay — there is no
 environment variable that changes hosts. `ACTIVE_PROFILE` selects which overlay applies; the only
-env vars read are the two secrets. A profile with no matching file raises `ValueError` rather than
+env vars read are the two secrets and `SEC_USER_AGENT`. A profile with no matching file raises `ValueError` rather than
 silently falling back — a typo must not point a run at the wrong database. The check is in
 `load_config_data()`, not `Settings.from_toml`, so Alembic inherits it.
 

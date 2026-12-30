@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from sqlalchemy.dialects import postgresql
 
 from turtlex.repository.ingest import TickerRepository
 from turtlex.repository.ingest.ticker import is_share
@@ -45,6 +46,15 @@ async def test_ticker_upsert_appends_us_suffix(session: AsyncMock) -> None:
     sql = str(compiled)
     assert "AAPL.US" in sql
     assert "AAPL" in sql
+
+
+@pytest.mark.anyio
+async def test_ticker_upsert_clears_the_company_number_of_a_code_that_changed_hands(session: AsyncMock) -> None:
+    await TickerRepository(session).upsert([_ticker("AAPL")])
+
+    sql = " ".join(str(session.execute.call_args.args[0].compile(dialect=postgresql.dialect())).split())  # type: ignore[no-untyped-call]
+    assert "cik = CASE WHEN (excluded.status = " in sql
+    assert "turtle.ticker.name != excluded.name)) THEN NULL ELSE turtle.ticker.cik END" in sql
 
 
 @pytest.mark.anyio

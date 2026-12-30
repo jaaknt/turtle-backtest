@@ -1,5 +1,7 @@
 """Tests for CompanyReportService: the figures per report, and what was known on a signal date."""
 
+import json
+import zipfile
 from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
@@ -17,9 +19,9 @@ Fact = tuple[str, float, str, str, str, str]
 
 def _facts(rows: list[Fact], cik: str = "0000000001") -> pl.DataFrame:
     """Facts from (tag, value, start, end, filed, form); every filing date is one report."""
-    columns = ["tag", "val", "start_date", "end_date", "filed_date", "form"]
+    columns = ["tag", "val", "start", "end", "filed", "form"]
     unit = pl.when(pl.col("tag") == SHARES).then(pl.lit("shares")).otherwise(pl.lit("USD")).alias("unit")
-    return pl.DataFrame(rows, schema=columns, orient="row").with_columns(pl.lit(cik).alias("cik"), pl.col("filed_date").alias("accn"), unit)
+    return pl.DataFrame(rows, schema=columns, orient="row").with_columns(pl.lit(cik).alias("cik"), pl.col("filed").alias("accn"), unit)
 
 
 ANNUAL: list[Fact] = [
@@ -99,35 +101,50 @@ def test_share_growth_limit(growth: float | None, ok: bool | None) -> None:
     assert checks.passed == (None if ok is None else 1 + ok)
 
 
-def _client(facts: pl.DataFrame, revision: str = "one") -> Mock:
+def _client(rows: list[Fact]) -> Mock:
+    """A client that serves the SEC's two files: the facts of one company, and an empty file of another."""
+    tags: dict[str, dict[str, dict[str, list[dict[str, object]]]]] = {}
+    for tag, val, start, end, filed, form in rows:
+        units = tags.setdefault(tag, {"units": {}})["units"]
+        fact = {"start": start, "end": end, "val": val, "accn": filed, "fy": 2024, "fp": "FY", "form": form, "filed": filed}
+        units.setdefault("shares" if tag == SHARES else "USD", []).append(fact)
+
+    def facts(target: Path) -> None:
+        with zipfile.ZipFile(target, "w") as archive:
+            archive.writestr("CIK0000000001.json", json.dumps({"cik": 1, "entityName": "A", "facts": {"us-gaap": tags}}))
+            archive.writestr("CIK0000000002.json", "{}")
+
+    tickers = {"fields": ["cik", "name", "ticker", "exchange"], "data": [[1, "A", "AAA", "NYSE"], [2, "B", "BBB", None]]}
     client = Mock()
-    client.get_revision.return_value = revision
-    client.list_fact_files.return_value = ["data/facts_part_000.parquet"]
-    client.download_facts.side_effect = lambda _revision, _name, target: facts.write_parquet(target)
-    client.download_tickers.side_effect = lambda target: pl.DataFrame({"ticker": ["AAA"], "cik": ["0000000001"]}).write_parquet(target)
+    client.download_facts.side_effect = facts
+    client.download_tickers.side_effect = lambda target: target.write_text(json.dumps(tickers))
     return client
 
 
-def test_refresh_downloads_the_facts_only_when_they_changed(tmp_path: Path) -> None:
-    client = _client(_facts(ANNUAL))
+def test_refresh_replaces_the_stored_reports(tmp_path: Path) -> None:
+    CompanyReportService(tmp_path).refresh(_client(ANNUAL))
+    CompanyReportService(tmp_path).refresh(_client([*ANNUAL, *QUARTER]))
 
-    assert CompanyReportService(tmp_path).refresh(client) is True
-    assert CompanyReportService(tmp_path).refresh(client) is False
-    client.download_facts.assert_called_once()
-    assert client.download_tickers.call_count == 2
-
-    assert CompanyReportService(tmp_path).refresh(_client(_facts([*ANNUAL, *QUARTER]), "two")) is True
-    assert CompanyReportService(tmp_path).newest_report == date(2025, 5, 2)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["reports.parquet", "revision", "tickers.parquet"]
+    service = CompanyReportService(tmp_path)
+    assert service.newest_report == date(2025, 5, 2)
+    checks = service.checks("AAA.US", date(2025, 5, 3))
+    assert checks is not None
+    assert (checks.report_filed, checks.cash_flow) == (date(2025, 5, 2), -20.0)
+    assert checks.share_growth == pytest.approx(0.10)
+    assert service.last_reports() == {"0000000001": date(2025, 5, 2)}
+    assert service.ciks() == {"AAA.US": "0000000001", "BBB.US": "0000000002"}
+    assert service.checks("BBB.US", date(2025, 5, 3)) is None
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["reports.parquet", "tickers.parquet"]
 
 
 def test_a_failed_refresh_keeps_the_stored_reports(tmp_path: Path) -> None:
-    CompanyReportService(tmp_path).refresh(_client(_facts(ANNUAL)))
-    broken = _client(_facts(QUARTER), "two")
+    CompanyReportService(tmp_path).refresh(_client(ANNUAL))
+    broken = _client(QUARTER)
     broken.download_facts.side_effect = OSError("connection lost")
 
     with pytest.raises(OSError, match="connection lost"):
         CompanyReportService(tmp_path).refresh(broken)
+    with pytest.raises(ValueError, match="layout may have changed"):
+        CompanyReportService(tmp_path).refresh(_client([]))
 
     assert CompanyReportService(tmp_path).newest_report == date(2025, 2, 20)
-    assert (tmp_path / "revision").read_text() == "one"

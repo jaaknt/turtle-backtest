@@ -119,6 +119,14 @@ class TestSettingsFromToml:
         assert settings.database.password == "test_password"
         assert settings.app.eodhd["api_key"] == "test_eodhd_key"
 
+    @pytest.mark.parametrize("value", ["Test test@example.com", ""])
+    def test_sec_user_agent_is_optional(
+        self, value: str, required_env_vars: None, monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
+    ) -> None:
+        mocker.patch("turtlex.config.settings.create_engine", return_value=mocker.Mock())
+        monkeypatch.setenv("SEC_USER_AGENT", value)
+        assert Settings.from_toml().sec_user_agent == value
+
     def test_database_config_populated(self, required_env_vars: None, mocker: MockerFixture) -> None:
         mocker.patch("turtlex.config.settings.create_engine", return_value=mocker.Mock())
         settings = Settings.from_toml()

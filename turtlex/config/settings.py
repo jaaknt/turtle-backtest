@@ -89,6 +89,8 @@ class Settings:
     database: DatabaseConfig
     engine: Engine
     job_runs: JobRunsConfig = field(default_factory=JobRunsConfig)
+    # Only download-sec-reports needs it, so the client demands it rather than from_toml()
+    sec_user_agent: str | None = None
 
     @classmethod
     def from_toml(cls, file_path: str = DEFAULT_CONFIG_PATH) -> Settings:
@@ -146,4 +148,5 @@ class Settings:
             database=db_config,
             engine=engine,
             job_runs=job_runs_config,
+            sec_user_agent=os.getenv("SEC_USER_AGENT"),
         )

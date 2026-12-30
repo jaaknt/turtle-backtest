@@ -4,16 +4,18 @@ Cash flow: operating cash flow of the last 12 months above zero. No dilution: at
 than a year earlier. They are recorded to be judged on new signals and must not filter anything: the
 pair was picked by looking at past results, so those can't prove it.
 
-`refresh` turns the SEC company facts into one small file with a row per report, and `checks` reads it.
+`refresh` turns the SEC's company facts into one small file with a row per report, and `checks` reads it.
 """
 
+import json
 import logging
 import tempfile
+import zipfile
 from bisect import bisect_left
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Iterator
 from datetime import date
 from functools import cached_property
-from itertools import groupby
+from itertools import batched, groupby
 from operator import itemgetter
 from pathlib import Path
 
@@ -29,7 +31,8 @@ REPORTS_DIR = Path(__file__).resolve().parents[2] / ".cache" / "sec-reports"
 # Reports are at most about four months apart (a 10-Q in early November, the 10-K in early March).
 # After longer than this a newer one must exist that the data doesn't have, so the check is unknown.
 MAX_REPORT_AGE_DAYS = 135
-DOWNLOADS = 4
+COMPANIES_PER_BATCH = 500
+CIK_DIGITS = 10
 
 FORMS = ("10-Q", "10-K", "10-Q/A", "10-K/A", "10-KT", "10-QT")
 # Best first: a company reports under one of these names, and some have changed it over the years
@@ -40,6 +43,10 @@ SHARE_TAGS = (
     "WeightedAverageNumberOfDilutedSharesOutstanding",
 )
 REPORT_SCHEMA = {"cik": pl.String, "filed": pl.Date, "period_end": pl.Date, "cash_flow": pl.Float64, "share_growth": pl.Float64}
+
+# What the SEC stores with each number, and with it the company, tag and unit it is filed under
+FACT_FIELDS = {"val": pl.Float64, "start": pl.String, "end": pl.String, "filed": pl.String, "accn": pl.String, "form": pl.String}
+FACT_SCHEMA = {"cik": pl.String, "tag": pl.String, "unit": pl.String, **FACT_FIELDS}
 
 MONTH_DAYS = 30.44
 YEAR_DAYS = 365
@@ -90,21 +97,57 @@ def _share_growth(shares: dict[str, _Series], end: int) -> float | None:
     return None
 
 
+def read_tickers(path: Path) -> pl.DataFrame:
+    """Read the SEC's ticker list.
+
+    Args:
+        path: JSON file with the column names under "fields" and the rows under "data"
+
+    Returns:
+        One row per ticker, with ticker and cik.
+    """
+    content = json.loads(path.read_bytes())
+    tickers = pl.DataFrame(content["data"], schema=content["fields"], orient="row", infer_schema_length=None)
+    return tickers.select("ticker", pl.col("cik").cast(pl.String).str.zfill(CIK_DIGITS))
+
+
+def read_facts(path: Path) -> Iterator[pl.DataFrame]:
+    """Read the facts that the checks need from the SEC's bulk file, some companies at a time to save memory.
+
+    Args:
+        path: Zip file with one JSON file per company, named CIK<number>.json
+
+    Yields:
+        Frames for `extract_reports`; a company is never split over two of them.
+    """
+    with zipfile.ZipFile(path) as archive:
+        for names in batched(archive.namelist(), COMPANIES_PER_BATCH, strict=False):
+            rows: list[tuple[object, ...]] = []
+            for name in names:
+                cik = name.removeprefix("CIK").removesuffix(".json")
+                # Companies without any numbers have an empty file
+                tags = json.loads(archive.read(name)).get("facts", {}).get("us-gaap", {})
+                for tag in (*CASH_FLOW_TAGS, *SHARE_TAGS):
+                    for unit, facts in tags.get(tag, {}).get("units", {}).items():
+                        rows.extend((cik, tag, unit, *map(fact.get, FACT_FIELDS)) for fact in facts)
+            yield pl.DataFrame(rows, schema=FACT_SCHEMA, orient="row", strict=False)
+
+
 def extract_reports(facts: pl.DataFrame) -> pl.DataFrame:
     """Work out both figures as they were known on the day each report was filed.
 
     Args:
-        facts: Company facts with cik, tag, val, start_date, end_date, filed_date, accn, form and unit
+        facts: Company facts with the columns of FACT_SCHEMA
 
     Returns:
         One row per company and newly reported period, with REPORT_SCHEMA.
     """
-    day = {name: pl.col(f"{name}_date").str.to_date(strict=False).cast(pl.Int32).alias(name) for name in ("start", "end", "filed")}
+    days = pl.col("start", "end", "filed").str.to_date(strict=False).cast(pl.Int32)
     rows = (
         facts.filter(
             pl.col("tag").is_in([*CASH_FLOW_TAGS, *SHARE_TAGS]), pl.col("form").is_in(FORMS), pl.col("unit").is_in(["USD", "shares"])
         )
-        .select("cik", "tag", "val", "accn", *day.values())
+        .select("cik", "tag", "val", "accn", days)
         .drop_nulls()
         .filter(pl.col("end") <= pl.col("filed"))
         .sort("cik", "filed", "accn", "end")
@@ -129,8 +172,8 @@ def extract_reports(facts: pl.DataFrame) -> pl.DataFrame:
             newest = end
             flows = (cash[tag].last_12_months(end) for tag in CASH_FLOW_TAGS)
             found.append((cik, filed, end, next((f for f in flows if f is not None), None), _share_growth(shares, end)))
-    days = {**REPORT_SCHEMA, "filed": pl.Int32, "period_end": pl.Int32}
-    return pl.DataFrame(found, schema=days, orient="row").with_columns(pl.col("filed", "period_end").cast(pl.Date))
+    schema = {**REPORT_SCHEMA, "filed": pl.Int32, "period_end": pl.Int32}
+    return pl.DataFrame(found, schema=schema, orient="row").with_columns(pl.col("filed", "period_end").cast(pl.Date))
 
 
 class CompanyReportService:
@@ -143,48 +186,41 @@ class CompanyReportService:
         """
         self._reports_path = directory / "reports.parquet"
         self._tickers_path = directory / "tickers.parquet"
-        self._revision_path = directory / "revision"
         self._directory = directory
 
-    def refresh(self, client: SecReportsClient) -> bool:
-        """Download the ticker list, and the reports if the public copy has changed since the last time.
+    def refresh(self, client: SecReportsClient) -> None:
+        """Download the ticker list and the facts, and replace the stored reports.
 
         Args:
             client: Source of the files
 
-        Returns:
-            bool: Whether there were new reports. An interrupted download leaves the stored ones in place.
+        Raises:
+            ValueError: If the facts hold no reports, because the SEC has changed their layout. As after an
+                interrupted download, the stored reports stay in place.
         """
         self._directory.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self._directory) as name:
             temp = Path(name)
-            client.download_tickers(temp / "tickers.parquet")
-            pl.read_parquet(temp / "tickers.parquet", columns=["ticker", "cik"]).write_parquet(temp / "mapping.parquet")
-            (temp / "mapping.parquet").replace(self._tickers_path)
-
-            revision = client.get_revision()
-            if self._reports_path.exists() and self._revision_path.exists() and self._revision_path.read_text() == revision:
-                logger.info("No new SEC reports in the public copy")
-                return False
-
-            def load(file: str) -> pl.DataFrame:
-                target = temp / Path(file).name
-                client.download_facts(revision, file, target)
-                wanted = pl.scan_parquet(target).filter(pl.col("tag").is_in([*CASH_FLOW_TAGS, *SHARE_TAGS]))
-                facts = wanted.select("cik", "tag", "val", "start_date", "end_date", "filed_date", "accn", "form", "unit").collect(
-                    engine="streaming"
-                )
-                target.unlink()
-                logger.debug(f"{file}: {facts.height} facts")
-                return extract_reports(facts)
-
-            with ThreadPoolExecutor(DOWNLOADS) as pool:
-                reports = pl.concat(pool.map(load, client.list_fact_files(revision)))
+            client.download_tickers(temp / "tickers.json")
+            read_tickers(temp / "tickers.json").write_parquet(temp / "tickers.parquet")
+            client.download_facts(temp / "facts.zip")
+            reports = pl.concat([extract_reports(facts) for facts in read_facts(temp / "facts.zip")])
+            if reports.is_empty():
+                raise ValueError("The SEC file has no reports; its layout may have changed")
             reports.write_parquet(temp / "reports.parquet")
+            (temp / "tickers.parquet").replace(self._tickers_path)
             (temp / "reports.parquet").replace(self._reports_path)
-            self._revision_path.write_text(revision)
         logger.info(f"Stored {reports.height} SEC reports of {reports['cik'].n_unique()} companies")
-        return True
+
+    def ciks(self) -> dict[str, str]:
+        """The SEC company number of each current ticker, by ticker code in "TICKER.US" format."""
+        tickers = pl.read_parquet(self._tickers_path)
+        return {f"{ticker.upper()}.US": cik for ticker, cik in tickers.select("ticker", "cik").iter_rows()}
+
+    def last_reports(self) -> dict[str, date]:
+        """Filing date of the newest stored report of each company, by its SEC company number."""
+        reports = pl.read_parquet(self._reports_path, columns=["cik", "filed"])
+        return dict(reports.group_by("cik").agg(pl.col("filed").max()).iter_rows())
 
     @cached_property
     def _by_symbol(self) -> dict[str, list[CompanyChecks]]:
@@ -192,12 +228,12 @@ class CompanyReportService:
         if not (self._reports_path.exists() and self._tickers_path.exists()):
             logger.warning("No SEC reports stored, so the company checks are unknown; run download-sec-reports")
             return {}
-        tickers = pl.read_parquet(self._tickers_path).select((pl.col("ticker").str.to_uppercase() + ".US").alias("symbol"), "cik")
-        joined = pl.read_parquet(self._reports_path).join(tickers, on="cik").sort("symbol", "filed", "period_end")
-        found: dict[str, list[CompanyChecks]] = {}
-        for symbol, filed, cash_flow, share_growth in joined.select("symbol", "filed", "cash_flow", "share_growth").iter_rows():
-            found.setdefault(symbol, []).append(CompanyChecks(filed, cash_flow, share_growth))
-        return found
+        ciks = self.ciks()
+        reports = pl.read_parquet(self._reports_path).filter(pl.col("cik").is_in(set(ciks.values()))).sort("cik", "filed", "period_end")
+        by_cik: dict[str, list[CompanyChecks]] = {}
+        for cik, filed, cash_flow, share_growth in reports.select("cik", "filed", "cash_flow", "share_growth").iter_rows():
+            by_cik.setdefault(cik, []).append(CompanyChecks(filed, cash_flow, share_growth))
+        return {symbol: by_cik[cik] for symbol, cik in ciks.items() if cik in by_cik}
 
     @property
     def newest_report(self) -> date | None:

@@ -2,7 +2,7 @@ import logging
 import re
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, and_, exists, select, text
+from sqlalchemy import ColumnElement, and_, case, exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +26,13 @@ _NOT_A_SHARE_CODE = re.compile(
 _NOT_A_SHARE_NAME = re.compile(r"\b(?:warrants?|wt|test stock|listed test)\b", re.IGNORECASE)
 
 
-def _common_stocks(country: str, status: TickerStatus) -> ColumnElement[bool]:
-    """Condition for a country's common stocks on the major US exchanges."""
+def common_stocks(country: str, status: TickerStatus) -> ColumnElement[bool]:
+    """Condition for a country's common stocks on the major US exchanges.
+
+    Args:
+        country: Country of listing, such as "USA"
+        status: "active" for listed stocks, "inactive" for delisted ones
+    """
     t = ticker_table
     return and_(t.c.country == country, t.c.exchange.in_(US_EXCHANGES), t.c.type == COMMON_STOCK_TYPE, t.c.status == status)
 
@@ -76,6 +81,11 @@ class TickerRepository:
                 for t in batch
             ]
             stmt = pg_insert(ticker_table).values(values)
+            # The code may now belong to another company; download-sec-reports fills in its number again
+            taken_over = and_(
+                stmt.excluded.status == "active",
+                or_(ticker_table.c.status != "active", ticker_table.c.name != stmt.excluded.name),
+            )
             on_conflict_stmt = stmt.on_conflict_do_update(
                 index_elements=[ticker_table.c.code],
                 set_={
@@ -86,6 +96,7 @@ class TickerRepository:
                     "currency": stmt.excluded.currency,
                     "type": stmt.excluded.type,
                     "isin": stmt.excluded.isin,
+                    "cik": case((taken_over, None), else_=ticker_table.c.cik),
                     "source": stmt.excluded.source,
                     "status": stmt.excluded.status,
                 },
@@ -104,7 +115,7 @@ class TickerRepository:
         and type filters matter but active-group membership does not.
         Returns rows with code in "TICKER.US" format.
         """
-        stmt = select(ticker_table.c.code).where(_common_stocks(country, "active")).order_by(ticker_table.c.code)
+        stmt = select(ticker_table.c.code).where(common_stocks(country, "active")).order_by(ticker_table.c.code)
         result = await self._session.execute(stmt)
         rows = result.fetchall()
         if limit is not None:
@@ -146,7 +157,7 @@ class TickerRepository:
         t, b = ticker_table, daily_bars_table
         stmt = (
             select(t.c.code, t.c.exchange_code, t.c.name)
-            .where(_common_stocks("USA", "inactive"), ~exists().where(b.c.symbol == t.c.code))
+            .where(common_stocks("USA", "inactive"), ~exists().where(b.c.symbol == t.c.code))
             .order_by(t.c.code)
         )
         result = await self._session.execute(stmt)

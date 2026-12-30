@@ -48,6 +48,7 @@ ticker_table = Table(
     Column("currency", Text),
     Column("type", Text),
     Column("isin", Text),
+    Column("cik", Text),
     Column("status", ticker_status_type),
     Column("source", data_source_type),
     schema="turtle",

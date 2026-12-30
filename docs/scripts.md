@@ -141,15 +141,41 @@ pair was picked by looking at past results, so only new signals can show whether
 uv run download-sec-reports
 ```
 
-The result is about 5 MB in `.cache/sec-reports/`, on each machine separately. The 620 MB source is downloaded only
-if it has changed; the weekly download job runs this on the VPS.
+It needs `SEC_USER_AGENT="<name> <email>"` in the environment: the SEC refuses requests without a contact.
+
+The source is the SEC's own [bulk file](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+of about 1.4 GB, rebuilt every night. Every run downloads it in full and keeps about 5 MB in `.cache/sec-reports/`, on
+each machine separately. The weekly download job runs this on the VPS every Sunday, so a report can be up to a week
+late. The command logs the newest filing date, and the signal report prints it.
 
 **Unknown (`--`)** means the company files no 10-Q or 10-K, as is usual for foreign ones, or its newest stored report
 is more than 135 days old, so that a newer one must be missing from the data.
 
-**The data can fall behind.** sec.gov refuses requests without a contact address, so the reports come from a
-[public copy](https://huggingface.co/datasets/japan-opendata/us-sec-edgar-company-facts-xbrl) without a fixed update
-schedule (first published 2026-12-26). The command logs the newest filing date, and the signal report prints it.
+The command also stores the SEC's company number (CIK) of every current ticker in `turtle.ticker.cik`; the
+checks don't read it yet. A delisted
+stock drops off the SEC's ticker list but keeps the number it has. If its code goes to another company, the number is
+cleared; `match-delisted-cik.py` can then find it again for the old company's `_old` code.
+
+## match-delisted-cik
+
+`scripts/match-delisted-cik.py` fills `turtle.ticker.cik` for stocks delisted before the column existed. It looks their
+names up in the SEC's list of all current and former company names, and accepts the one company of that name whose last
+10-Q or 10-K was filed around the last trading day. If several companies fit, or the one that fits has another ticker
+today, the stock is listed as unclear and left empty. Run `download-sec-reports` first.
+
+Run it against production: the local mirror has only five years of bars, and `update-local-db.sh` replaces its tickers.
+
+```bash
+# Dry run: print the matches
+ACTIVE_PROFILE=hetzner-db uv run scripts/match-delisted-cik.py
+
+# Store them
+ACTIVE_PROFILE=hetzner-db uv run scripts/match-delisted-cik.py --apply
+```
+
+Tested on 2026-12-31: of 4,164 listed stocks it matched, whose number is known, 16 (0.4%) were wrong, mostly trusts and
+utilities with a subsidiary of the same name. It finds about half of the stocks delisted since mid-2010. The others are
+mostly foreign companies and funds without a 10-Q, or companies that went on reporting under a new name.
 
 ## repair-daily-bars
 

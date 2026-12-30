@@ -1,40 +1,42 @@
-"""Tests for the client of the public SEC copies."""
+"""Tests for the client of the SEC's files."""
 
 from pathlib import Path
 
 import httpx
 import pytest
+from pytest_mock import MockerFixture
 
-from turtlex.client.sec_reports import FACTS, HOST, SecReportsClient
+from turtlex.client.sec_reports import FACTS, HOST, TICKERS, SecReportsClient
 
-
-def _client(answers: dict[str, httpx.Response]) -> SecReportsClient:
-    transport = httpx.MockTransport(lambda request: answers[request.url.path])
-    return SecReportsClient(httpx.Client(base_url=HOST, transport=transport))
+CONTACT = "Test test@example.com"
 
 
-def test_lists_only_the_fact_files() -> None:
-    names = ["data/sec_companies.parquet", "data/facts_part_001.parquet", "data/facts_part_000.parquet"]
-    client = _client(
-        {
-            f"/api/datasets/{FACTS}": httpx.Response(200, json={"sha": "abc"}),
-            f"/api/datasets/{FACTS}/tree/abc/data": httpx.Response(200, json=[{"path": n} for n in names]),
-        }
-    )
+def test_downloads_both_files_and_names_the_contact(tmp_path: Path) -> None:
+    requests: list[httpx.Request] = []
 
-    assert client.list_fact_files(client.get_revision()) == ["data/facts_part_000.parquet", "data/facts_part_001.parquet"]
+    def answer(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, content=request.url.path.encode())
 
+    client = SecReportsClient(CONTACT, httpx.MockTransport(answer))
+    client.download_facts(tmp_path / "facts")
+    client.download_tickers(tmp_path / "tickers")
 
-def test_a_changed_layout_is_an_error() -> None:
-    client = _client({f"/api/datasets/{FACTS}/tree/abc/data": httpx.Response(200, json=[])})
-
-    with pytest.raises(ValueError, match="no data/facts_part_"):
-        client.list_fact_files("abc")
+    assert (tmp_path / "facts").read_text() == FACTS
+    assert (tmp_path / "tickers").read_text() == TICKERS
+    assert [str(r.url) for r in requests] == [HOST + FACTS, HOST + TICKERS]
+    assert {r.headers["User-Agent"] for r in requests} == {CONTACT}
 
 
-def test_downloads_the_given_version(tmp_path: Path) -> None:
-    client = _client({f"/datasets/{FACTS}/resolve/abc/data/facts_part_000.parquet": httpx.Response(200, content=b"facts")})
+def test_a_refused_request_is_an_error(tmp_path: Path, mocker: MockerFixture) -> None:
+    mocker.patch("tenacity.nap.time.sleep")
+    client = SecReportsClient(CONTACT, httpx.MockTransport(lambda _: httpx.Response(403)))
 
-    client.download_facts("abc", "data/facts_part_000.parquet", tmp_path / "file")
+    with pytest.raises(httpx.HTTPStatusError, match="403"):
+        client.download_facts(tmp_path / "facts")
 
-    assert (tmp_path / "file").read_bytes() == b"facts"
+
+@pytest.mark.parametrize("user_agent", [None, ""])
+def test_needs_a_contact(user_agent: str | None) -> None:
+    with pytest.raises(ValueError, match="SEC_USER_AGENT"):
+        SecReportsClient(user_agent)

@@ -1,9 +1,4 @@
-"""Downloads of SEC company reports from public copies on Hugging Face.
-
-sec.gov refuses requests that don't name a contact, so the data comes from two public copies: every
-number of every 10-Q and 10-K since 2009, and SEC's list of tickers. Neither has a fixed update
-schedule, so callers have to show how recent the reports are.
-"""
+"""Downloads of company reports from the SEC: every number of every 10-Q and 10-K since 2009, and its ticker list."""
 
 import logging
 from pathlib import Path
@@ -13,10 +8,10 @@ from tenacity import before_sleep_log, retry, retry_if_exception_type, stop_afte
 
 logger = logging.getLogger(__name__)
 
-HOST = "https://huggingface.co"
-FACTS = "japan-opendata/us-sec-edgar-company-facts-xbrl"
-TICKERS = "DenyTranDFW/SEC_Company_Tickers_Exchange"
-TICKERS_FILE = "company_tickers_exchange.parquet"
+HOST = "https://www.sec.gov"
+FACTS = "/Archives/edgar/daily-index/xbrl/companyfacts.zip"
+TICKERS = "/files/company_tickers_exchange.json"
+NAMES = "/Archives/edgar/cik-lookup-data.txt"
 
 _retry = retry(
     retry=retry_if_exception_type(httpx.HTTPError),
@@ -28,57 +23,46 @@ _retry = retry(
 
 
 class SecReportsClient:
-    """Reads the public copies of SEC's company facts and ticker list."""
+    """Reads the SEC's bulk file of company facts, rebuilt every night, and its ticker list."""
 
-    def __init__(self, client: httpx.Client | None = None) -> None:
+    def __init__(self, user_agent: str | None, transport: httpx.BaseTransport | None = None) -> None:
         """
         Args:
-            client: HTTP client to use, a default one if None
-        """
-        self._client = client or httpx.Client(base_url=HOST, timeout=60.0, follow_redirects=True)
-
-    @_retry
-    def get_revision(self) -> str:
-        """The id of the newest version of the company facts; it changes when the copy is updated."""
-        response = self._client.get(f"/api/datasets/{FACTS}")
-        response.raise_for_status()
-        return str(response.json()["sha"])
-
-    @_retry
-    def list_fact_files(self, revision: str) -> list[str]:
-        """Paths of the files that hold the company facts.
-
-        Args:
-            revision: Version from `get_revision`
+            user_agent: Who is asking, as a name and an email address; the SEC refuses requests without it
+            transport: Replaces the network in tests
 
         Raises:
-            ValueError: If there are none, because the copy has changed its layout.
+            ValueError: If there is no user agent.
         """
-        response = self._client.get(f"/api/datasets/{FACTS}/tree/{revision}/data")
-        response.raise_for_status()
-        names = [str(f["path"]) for f in response.json()]
-        files = sorted(n for n in names if n.startswith("data/facts_part_") and n.endswith(".parquet"))
-        if not files:
-            raise ValueError(f"{FACTS} has no data/facts_part_*.parquet files any more")
-        return files
+        if not user_agent:
+            raise ValueError('The SEC refuses requests without a contact: set SEC_USER_AGENT="<name> <email>" in the environment')
+        self._client = httpx.Client(
+            base_url=HOST, headers={"User-Agent": user_agent}, timeout=60.0, follow_redirects=True, transport=transport
+        )
 
-    def download_facts(self, revision: str, name: str, target: Path) -> None:
-        """Download one file of company facts.
+    def download_facts(self, target: Path) -> None:
+        """Download the facts of all companies, a zip file with one JSON file per company.
 
         Args:
-            revision: Version from `get_revision`, so that all files belong together
-            name: Path from `list_fact_files`
             target: Where to store it
         """
-        self._download(f"/datasets/{FACTS}/resolve/{revision}/{name}", target)
+        self._download(FACTS, target)
 
     def download_tickers(self, target: Path) -> None:
-        """Download the list that says which company a ticker belongs to.
+        """Download the list that says which company a ticker belongs to, a JSON file.
 
         Args:
             target: Where to store it
         """
-        self._download(f"/datasets/{TICKERS}/resolve/main/{TICKERS_FILE}", target)
+        self._download(TICKERS, target)
+
+    def download_names(self, target: Path) -> None:
+        """Download the list of all current and former company names, a text file.
+
+        Args:
+            target: Where to store it
+        """
+        self._download(NAMES, target)
 
     @_retry
     def _download(self, url: str, target: Path) -> None:
