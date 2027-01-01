@@ -158,7 +158,7 @@ grouping the trades by its value (`scripts/qullamaggie-cohorts-v3.py`). The othe
 | Portfolio, with other sizes, paces and exits | [v3.4](result-qullamaggie-portfolio-delisted-v3.4.md) | [v3.3](result-qullamaggie-portfolio-delisted-v3.3.md) | [v3.2](result-qullamaggie-portfolio-delisted-v3.2.md) | [v3.1](result-qullamaggie-portfolio-delisted-v3.1.md) | [v3.0](result-qullamaggie-portfolio-delisted-v3.md) |
 | Every entry rule with other limits | [v3.4](result-qullamaggie-rules-delisted-v3.4.md) | [v3.3](result-qullamaggie-rules-delisted-v3.3.md) | [v3.2](result-qullamaggie-rules-delisted-v3.2.md) | [v3.1](result-qullamaggie-rules-delisted-v3.1.md) | [v3.0](result-qullamaggie-rules-delisted-v3.md) |
 
-The signals of each month and their mean return, v3.0 next to v2.0: [signals by month](signals-by-month.md).
+The signals of each month and their mean return, v3.4 next to v2.0: [signals by month](signals-by-month.md).
 
 ## Limits of this result
 

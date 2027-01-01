@@ -1,4 +1,4 @@
-# Signals by month, 2015 to 2026: `bk50d_s20_v3.0` and `bk50d_s20_v2.0`
+# Signals by month, 2015 to 2026: `bk50d_s20_v3.4` and `bk50d_s20_v2.0`
 
 How many signals each month gave, and what they returned on average. Calculated on 2027-01-01 with prices up to
 2026-12-31. One-off calculation; no script in `scripts/` repeats it.
@@ -16,23 +16,23 @@ How many signals each month gave, and what they returned on average. Calculated 
 - Both versions are run on listed and delisted stocks. v2.0 is the one of the cohort documents: the traded value at the
   time replaces its market cap of $1.5B today, and no sector is left out. The live v2.0 gave other signals.
 
-## `bk50d_s20_v3.0`
+## `bk50d_s20_v3.4`
 
 | Year | Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec | Year total | SPY |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2015 | 2 / −31% | 7 / −12% | 2 / −65% | 4 / −10% | 1 / −39% | 1 / −18% | – | – | – | – | 6 / +20% | 2 / −11% | **25 / −11%** | +1% |
-| 2016 | – | – | 26 / +34% | 31 / +24% | 5 / −21% | 8 / −11% | 10 / +38% | 5 / +90% | 6 / +62% | 3 / +17% | 1 / −20% | 6 / +3% | **101 / +27%** | +17% |
-| 2017 | 6 / −4% | 1 / −29% | 2 / +76% | – | – | 3 / +39% | 3 / +21% | 1 / +8% | 1 / +65% | – | 3 / +15% | 3 / −14% | **23 / +16%** | +14% |
-| 2018 | 3 / −4% | – | 2 / +5% | 1 / +38% | 2 / −35% | 3 / +4% | 4 / −6% | 1 / +43% | – | – | – | 1 / +1% | **17 / 0%** | +6% |
-| 2019 | – | 15 / −6% | 8 / −49% | 2 / −81% | – | 2 / +31% | 1 / +126% | 1 / −21% | 1 / −57% | 4 / +58% | 2 / +5% | 4 / +19% | **40 / −6%** | +10% |
-| 2020 | 2 / +39% | 2 / +105% | – | – | 197 / +90% | 130 / +72% | 27 / +66% | 33 / +82% | 8 / +78% | 6 / +86% | 40 / +54% | 70 / +29% | **515 / +72%** | +36% |
-| 2021 | 34 / +60% | 15 / +38% | 3 / −20% | 1 / −17% | – | 8 / +70% | – | – | 1 / +88% | – | – | – | **62 / +51%** | +17% |
-| 2022 | – | 1 / +33% | 6 / −18% | 4 / −17% | – | – | – | – | – | – | 19 / +8% | 4 / +8% | **34 / +1%** | +7% |
-| 2023 | – | 10 / −2% | 4 / +51% | 1 / −29% | 2 / +38% | 4 / −12% | 23 / +13% | 4 / +12% | 4 / −31% | – | 3 / +66% | 18 / +21% | **73 / +13%** | +27% |
-| 2024 | 8 / −10% | – | 5 / +12% | – | 4 / +41% | 1 / −33% | 2 / −1% | 10 / 0% | 5 / +34% | 3 / −14% | 8 / −7% | 9 / +6% | **55 / +4%** | +16% |
-| 2025 | 3 / +43% | 1 / −10% | 1 / −18% | – | 7 / +36% | 44 / +153% | 13 / +76% | 9 / +46% | 17 / +5% | 8 / +40% | – | 8 / +3% | **111 / +80%** | +21% |
-| 2026* | 14 / −11% | – | – | 6 / −12% | 11 / +27% | 16 / +10% | 34 / +9% | 48 / +6% | 9 / −3% | 5 / −22% | 3 / −10% | 6 / +1% | **152 / +4%** | −2% |
-| **All** | 72 / +27% | 52 / +11% | 59 / +10% | 50 / +8% | 229 / +80% | 220 / +76% | 117 / +33% | 112 / +35% | 52 / +23% | 29 / +33% | 85 / +30% | 131 / +19% | **1,208 / +44%** | +22% |
+| 2015 | 4 / −21% | 5 / −12% | 1 / +19% | 3 / −1% | 1 / −39% | – | – | – | – | – | 3 / +28% | 2 / −11% | **19 / −5%** | 0% |
+| 2016 | – | – | 20 / +33% | 24 / +11% | 4 / −24% | 7 / 0% | 8 / +10% | 3 / +7% | 6 / +25% | 3 / 0% | 1 / −20% | 3 / −4% | **79 / +13%** | +17% |
+| 2017 | 6 / −21% | 1 / −29% | 1 / +106% | – | – | 3 / +39% | 3 / +21% | 1 / +8% | 1 / +65% | 1 / +53% | 1 / +18% | 3 / −14% | **21 / +11%** | +15% |
+| 2018 | 5 / +6% | – | 4 / +14% | 2 / +53% | 2 / −35% | 2 / −28% | 2 / −26% | 3 / +48% | 1 / −1% | – | – | 1 / +1% | **22 / +7%** | +4% |
+| 2019 | – | 10 / −2% | 6 / −43% | 1 / −10% | – | 1 / +45% | 2 / +88% | – | – | 2 / +68% | 3 / +220% | 2 / −38% | **27 / +24%** | +8% |
+| 2020 | 2 / +40% | 3 / +94% | – | – | 139 / +87% | 106 / +79% | 33 / +74% | 30 / +64% | 8 / +85% | 7 / +10% | 32 / +89% | 48 / +29% | **408 / +74%** | +36% |
+| 2021 | 32 / +39% | 18 / +19% | 15 / +16% | 8 / +10% | 5 / −3% | 12 / +73% | 1 / +19% | 3 / +17% | 3 / +36% | 3 / +29% | 3 / +40% | – | **103 / +30%** | +10% |
+| 2022 | 1 / −15% | – | 12 / −10% | 4 / −17% | – | – | – | – | – | – | 13 / +20% | 5 / +9% | **35 / +3%** | +2% |
+| 2023 | – | 5 / +3% | 6 / +235% | 1 / −29% | 3 / +39% | 6 / −20% | 22 / +34% | 3 / +25% | 4 / −31% | – | 3 / +66% | 12 / +33% | **65 / +41%** | +27% |
+| 2024 | 10 / +2% | 1 / −31% | 8 / +37% | 1 / +86% | 6 / +49% | – | 2 / +8% | 7 / +6% | 8 / +76% | 9 / +18% | 9 / +14% | 10 / +8% | **71 / +24%** | +16% |
+| 2025 | 2 / +67% | 2 / −15% | 1 / −18% | – | 7 / +66% | 41 / +148% | 12 / +103% | 7 / +63% | 18 / +19% | 11 / +37% | 1 / +61% | 14 / +30% | **116 / +82%** | +19% |
+| 2026* | 14 / −8% | 3 / −2% | 5 / −29% | 28 / −24% | 27 / +1% | 22 / −10% | 19 / +7% | 53 / +3% | 13 / −21% | 7 / −33% | 4 / −9% | 13 / +1% | **208 / −7%** | −2% |
+| **All** | 76 / +15% | 48 / +9% | 79 / +28% | 72 / −3% | 194 / +66% | 200 / +75% | 104 / +47% | 110 / +26% | 62 / +25% | 43 / +16% | 73 / +59% | 113 / +19% | **1,174 / +41%** | +19% |
 
 ## `bk50d_s20_v2.0`
 
@@ -54,24 +54,27 @@ How many signals each month gave, and what they returned on average. Calculated 
 
 ## Comparison
 
-| | v3.0 | v2.0 |
+| | v3.4 | v2.0 |
 | --- | --- | --- |
-| Finished trades, 2015–2025 | 1,056 | 2,049 |
-| Mean return | +50% | +39% |
-| SPY, same holding periods | +26% | +23% |
-| Mean return without May–June 2020 and June 2025 | +28% | +22% |
-| SPY for those | +20% | +18% |
-| Years ahead of SPY, 2015–2025 | 5 of 11 | 6 of 11 |
-| Signals of 2026 | 152 | 249 |
-| Mean return until 2026-12-31 | +4.2% | +1.7% |
-| Median | −0.6% | −4.2% |
-| Winners | 49% | 46% |
-| SPY, same days | −2.5% | −1.9% |
-| Mean without the five best trades | +1.1% | −1.2% |
+| Finished trades, 2015–2025 | 966 | 2,049 |
+| Mean return | +51% | +39% |
+| SPY, same holding periods | +24% | +23% |
+| Mean return without May–June 2020 and June 2025 | +33% | +22% |
+| SPY for those | +18% | +18% |
+| Years ahead of SPY, 2015–2025 | 8 of 11 | 6 of 11 |
+| Signals of 2026 | 208 | 249 |
+| Mean return until 2026-12-31 | −6.6% | +1.7% |
+| Median | −8.7% | −4.2% |
+| Winners | 38% | 46% |
+| SPY, same days | −1.5% | −1.9% |
+| Mean without the five best trades | −9.2% | −1.2% |
 
-- **A few months make most of the result.** May and June 2020 and June 2025 hold 371 of the 1,056 finished v3.0 trades and
-  565 of the 2,049 of v2.0. Without them the lead over SPY falls from 24 to 8 points for v3.0, and from 16 to 3 for v2.0.
-- **v3.0 had the higher mean in nine of the twelve years**, all but 2017, 2019 and 2024. Its company checks were picked on
+- **A few months make much of the result.** May and June 2020 and June 2025 hold 286 of the 966 finished v3.4 trades and
+  565 of the 2,049 of v2.0. Without them the lead over SPY falls from 27 to 15 points for v3.4, and from 16 to 3 for v2.0.
+- **v3.4 had the higher mean in nine of the twelve years**, all but 2016, 2017 and 2026. Its rules were picked on
   these years, so the difference is probably overstated.
+- **The v3.4 signals of 2026 are behind so far**, by 5 points to SPY, while those of v2.0 are 4 points ahead of it. Most of
+  these trades still have months to run.
+- **November 2020 rests on one trade:** GME returned +1,304%. Without it the month's mean is about +50% instead of +89%.
 - **No calendar month stands out by itself.** May and June lead because of 2020 and 2025.
 - **Empty months** often come when SPY is below its 200-day average, when neither version gives signals.
