@@ -6,7 +6,9 @@ The earlier studies chose stocks by their market cap **today** and had no prices
 companies that failed or shrank were missing. This page sums up what is left of the results without that error, and
 gives a verdict on every rule. The figures come from four studies:
 
-- [Baseline with and without delisted stocks](result-qullamaggie-delisted.md)
+- [Baseline with and without delisted stocks](result-qullamaggie-delisted-v3.md). It was rerun on 2027-01-01 for v3.0, with
+  prices to the end of 2026, so its figures for `bk50d_s12_v2.0` differ a little from those below. The original is in the git
+  history, at commit `c047477`
 - [Entry rules](result-qullamaggie-rules-delisted.md)
 - [Ranking](result-qullamaggie-ranking-delisted.md)
 - [Portfolio](result-qullamaggie-portfolio-delisted.md)

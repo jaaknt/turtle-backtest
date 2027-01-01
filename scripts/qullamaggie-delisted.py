@@ -23,7 +23,7 @@ a local copy of the bars. --build-cache makes that copy first, from the full his
       uv run scripts/qullamaggie-delisted.py --build-cache
 
 The company checks of v3.0 read the reports of download-sec-reports. Until 2027-01-01 this compared the v2.0
-versions at 20, 16 and 12%; that result is docs/research/result-qullamaggie-delisted.md.
+versions at 20, 16 and 12%; that result is in the git history, at commit c047477.
 
 Entries, filters, hold and exit are each version's own, from turtlex.research. A stock
 that stopped trading is sold at its last close, which flatters a collapse: SIVB ends at $106.04,
