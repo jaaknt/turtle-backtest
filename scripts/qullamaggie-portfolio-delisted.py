@@ -146,6 +146,8 @@ For each period, medians of the runs: *CAGR* is the yearly growth, *-SPY* that m
 - **Diff:** the difference in yearly growth to the first row, averaged over the three periods, in points.
 - **Range:** the 90% range of that difference. If it includes 0, the difference may be luck.
 
+In the year-by-year table, each median is taken on its own, so the values don't exactly follow from the returns beside them.
+
 """
 
 
@@ -491,10 +493,15 @@ def whole_table(prices: Prices, versions: list[tuple[str, Outcome]]) -> list[str
     ends = [int(np.searchsorted(prices.dints, to_dint(date(y, 12, 31)), side="right")) - 1 for y in years]
     opens = [0, *ends[:-1]]
     spy = np.array([prices.spy[e] / prices.spy[b] - 1 for b, e in zip(opens, ends, strict=True)]) * 100
+    spy_value = INIT_EQUITY * np.cumprod(1 + spy / 100)
+    values = [np.median(INIT_EQUITY * np.cumprod(1 + o.by_year / 100, axis=1), axis=0) for _, o in versions]
     header = f"{'Year':<14} {'SPY':>8}" + "".join(f" {label:>16}" for label, _ in versions)
-    lines = [f"### One portfolio from {WHOLE[0].year} to {WHOLE[1].year}: median return of each year", "", header, "─" * len(header)]
+    header += f" │ {'SPY $':>10}" + "".join(f" {f'{label} $':>17}" for label, _ in versions)
+    title = f"### One portfolio from {WHOLE[0].year} to {WHOLE[1].year}: median return of each year, and median value at its end"
+    lines = [f"{title} from ${INIT_EQUITY:,.0f}", "", header, "─" * len(header)]
     for i, year in enumerate(years):
-        lines.append(f"{year:<14} {spy[i]:>+8.1f}" + "".join(f" {np.median(o.by_year[:, i]):>+16.1f}" for _, o in versions))
+        returns = f"{year:<14} {spy[i]:>+8.1f}" + "".join(f" {np.median(o.by_year[:, i]):>+16.1f}" for _, o in versions)
+        lines.append(f"{returns} │ {spy_value[i]:>10,.0f}" + "".join(f" {v[i]:>17,.0f}" for v in values))
     lines.append("─" * len(header))
 
     def per_year(returns: np.ndarray, keep: np.ndarray) -> np.ndarray:
