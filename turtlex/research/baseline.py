@@ -6,7 +6,7 @@ the traded value of `traded_universe`, and both company checks.
 `tests/research/test_qullamaggie_parity.py` keeps it identical to `QullamaggieStrategy`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
@@ -15,6 +15,7 @@ import polars as pl
 from turtlex.model import CompanyChecks
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 
@@ -29,6 +30,7 @@ def get_signals(
     start_date: date,
     company_checks: Checks,
     sma_thresh: float = qm.SMA_THRESH,
+    drop: Collection[str] = (),
 ) -> pl.DataFrame:
     """Apply the rules of the baseline.
 
@@ -38,12 +40,13 @@ def get_signals(
         start_date: Earliest date a signal may be emitted for
         company_checks: Returns the checks of a ticker as known on a date, None when unknown
         sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
+        drop: Names from `qm.entry_filters` to leave out, for a study that measures one of them
 
     Returns:
         The signals sorted by (date, symbol), as from `qm.get_signals`.
     """
-    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop=("avg_vol",), extra=[tu.traded_enough()], cooldown=0)
-    checks = [company_checks(symbol, day) for symbol, day in breakouts.select("symbol", "date").iter_rows()]
+    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop={"avg_vol", *drop}, extra=[tu.traded_enough()], cooldown=0)
+    checks = [company_checks(fixes.company_ticker(symbol), day) for symbol, day in breakouts.select("symbol", "date").iter_rows()]
     passed = pl.Series([c is not None and c.passed == 2 for c in checks], dtype=pl.Boolean)
     # The cooldown comes last: a breakout of a company that fails the checks is no signal, so it starts none
     return qm.apply_cooldown(breakouts.filter(passed), start_date)

@@ -210,6 +210,15 @@ def old_shares(symbol: str) -> str:
     return symbol.replace(".US", "_1.US")
 
 
+def company_ticker(symbol: str) -> str:
+    """The ticker the database knows a stock by: `WLL.US` for the old shares `WLL_1.US`, else the symbol itself.
+
+    Args:
+        symbol: Ticker code, or a symbol from `old_shares`
+    """
+    return next((name for name in NEW_SHARES if old_shares(name) == symbol), symbol)
+
+
 def _apply_checked(df: pl.DataFrame) -> pl.DataFrame:
     """Apply the rows of `CHECKED`.
 

@@ -73,6 +73,11 @@ winners), against 26.7% for SPY over the same days.
 A daily range of at least 4% instead of 3% was tried and rejected: 13.3% a year, with 816 signals. The minimum of 100,000
 shares a day made no difference.
 
+Five limits were checked on their own, by removing one and grouping the trades by its value
+(`scripts/qullamaggie-cohorts-v3.py`): [price](result-qullamaggie-price-v3.md),
+[daily range (ADR%)](result-qullamaggie-adr-v3.md), [ADR compression](result-qullamaggie-adr-compression-v3.md),
+[RSI](result-qullamaggie-rsi-v3.md) and [12-month return](result-qullamaggie-roc-v3.md).
+
 ## Limits of this result
 
 - **It is no proof.** Both company checks were chosen after seeing the results of these years. Only new signals can confirm

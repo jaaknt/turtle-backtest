@@ -53,3 +53,17 @@ def test_scan_reads_all_stocks_in_parts(monkeypatch: pytest.MonkeyPatch) -> None
     assert bars["symbol"].unique().sort().to_list() == ["AAA.US", "ZZZ.US"]  # a stock without a signal is left out
     assert bars.height == 2 * N
     assert repo.get_symbols_bars_pl.call_args.args[1:] == (start - timedelta(days=qm.WARMUP_DAYS), END)
+
+
+def test_old_shares_are_checked_under_the_ticker_of_the_company() -> None:
+    df = qm.add_indicators(tu.add_traded_value(qm.prepare_bars(_bars("WLL_1.US", breakout=True).rename({"close": "raw_close"}))))
+    asked: set[str] = set()
+
+    def checks(symbol: str, _day: date) -> CompanyChecks:
+        asked.add(symbol)
+        return CompanyChecks(FIRST, 1.0, 0.0)
+
+    signals = baseline.get_signals(df, set(df["date"]), date.min, checks)
+
+    assert asked == {"WLL.US"}
+    assert set(signals["symbol"]) == {"WLL_1.US"}

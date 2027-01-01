@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""
+Results of bk50d_s20_v3.0 by the value one entry rule limits, with that rule removed: one document per rule.
+
+The same tables as the `-delisted` cohort documents in docs/research/archive-v4/, which have them for the v2.0
+algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because v3.0 has none, and because false prices
+of 713 stocks were corrected after those runs.
+
+Every signal is raised without the rule, so a signal the rule would reject also starts the 30-day cooldown. The `(kept)`
+row therefore holds fewer trades than the version itself, which is the `all rules` row: up to a fifth fewer for RSI.
+
+The stocks come from the local copy of turtlex.research.traded_universe, the company checks from
+download-sec-reports. A company whose figures are unknown is no v3.0 signal; each document says how many trades that leaves out.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import polars as pl
+
+from turtlex.cli.common import load_company_reports
+from turtlex.common.report import config_table
+from turtlex.config.logging import setup_logging
+from turtlex.config.settings import Settings
+from turtlex.research import baseline, cohorts
+from turtlex.research import price_corrections as fixes
+from turtlex.research import qullamaggie as qm
+from turtlex.research import traded_universe as tu
+
+V2 = cohorts.STANDARD_ARMS[0]  # s20
+NO_DROP = "none"  # every rule applied
+RESULT_DIR = Path(__file__).parent.parent / "docs" / "research"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One entry rule and the cohorts of the value it limits.
+
+    Attributes:
+        name: Its name in `qm.entry_filters`
+        file: Part of the result document's name
+        title: What the cohorts go by, for the document's title
+        column: Indicator column with the value
+        variable: Description of the value
+        edges: Limits between the cohorts, ascending; the first and last cohort are open
+        kept_label: The values the rule lets through, as text
+        edge_format: Format of an edge in the cohort labels
+    """
+
+    name: str
+    file: str
+    title: str
+    column: str
+    variable: str
+    edges: tuple[float, ...]
+    kept_label: str
+    edge_format: str = "g"
+
+    def groups(self) -> list[tuple[str, pl.Expr]]:
+        """Label and condition of each cohort; together they hold every value once."""
+        value = pl.col(self.column)
+        text = [format(edge, self.edge_format) for edge in self.edges]
+        return [
+            (f"< {text[0]}", value < self.edges[0]),
+            *(
+                (f"{text[i]} to {text[i + 1]}", value.is_between(self.edges[i], self.edges[i + 1], closed="left"))
+                for i in range(len(self.edges) - 1)
+            ),
+            (f">= {text[-1]}", value >= self.edges[-1]),
+        ]
+
+
+RULES = (
+    Rule(
+        name="price",
+        file="price",
+        title="Entry Price",
+        column="raw_close",
+        variable="raw close on the signal date, in dollars",
+        edges=(5, 10, 20, 50, 100, 250, 700, 2000),
+        kept_label=f"${qm.MIN_PRICE:g}-${qm.MAX_PRICE:g}",
+    ),
+    Rule(
+        name="adr_min",
+        file="adr",
+        title="ADR%",
+        column="adr_pct",
+        variable="adr_pct = mean((high - low) / low) over the previous 20 days (shift-1)",
+        edges=(0.01, 0.02, 0.025, 0.03, 0.035, 0.04, 0.045, 0.05, 0.07, 0.08),
+        kept_label=f">={qm.ADR_MIN:.0%}",
+        edge_format=".1%",
+    ),
+    Rule(
+        name="adr_change",
+        file="adr-compression",
+        title="ADR Compression",
+        column="adr_pct_change",
+        variable="compression = ADR%(10) / ADR%(50), over the days before the signal date (shift-1)",
+        edges=(0.5, 0.7, 0.8, 0.9, 1.0, 1.3),
+        kept_label=f"<{qm.ADR_CHANGE_CAP:g}",
+    ),
+    Rule(
+        name="rsi",
+        file="rsi",
+        title="RSI(14)",
+        column="rsi14",
+        variable="RSI(14) of the day before the signal (shift-1)",
+        edges=(40, 50, 60, 70, 75, 80, 90),
+        kept_label=f"<{qm.RSI_CAP:g}",
+    ),
+    Rule(
+        name="roc",
+        file="roc",
+        title="12-Month Return",
+        column="roc_252d",
+        variable="roc_252d = close / close[-252] - 1, on the signal date",
+        edges=(-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6),
+        kept_label=f"<{qm.ROC_CAP:.0%}",
+        edge_format=".0%",
+    ),
+)
+
+
+def intro(stocks: tu.TradedUniverse, trades: pl.DataFrame, company_checks: baseline.Checks) -> str:
+    """The notes above the tables, with how often the company figures are unknown.
+
+    Args:
+        stocks: The cached universe
+        trades: The trades of v2.0 with every rule, from `raise_trades`
+        company_checks: Returns the checks of a ticker as known on a date, None when unknown
+    """
+    known = [company_checks(fixes.company_ticker(symbol), day) is not None for symbol, day in trades.select("symbol", "date").iter_rows()]
+    trades = trades.with_columns(pl.Series("known", known, dtype=pl.Boolean))
+
+    def unknown(group: pl.DataFrame) -> str:
+        return f"{group.filter(~pl.col('known')).height / group.height:.0%} of {group.height:,}"
+
+    listed = pl.col("symbol").is_in(list(stocks.listed))
+    first = pl.col("date") <= tu.PERIODS[0][1]
+    missing = cohorts.returns(trades, ~listed & ~pl.col("known")).mean()
+    present = cohorts.returns(trades, ~listed & pl.col("known")).mean()
+    return f"""Only completed trades count. The prices end on {tu.DATA_END}, so those bought after June 2025 are missing.
+
+The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
+can suppress a later one that passes. `all rules` is the version with the rule in place.
+
+v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is {unknown(trades.filter(listed))} in stocks
+still listed, {unknown(trades.filter(~listed))} in stocks delisted since, and {unknown(trades.filter(first))} in the first period.
+The delisted ones without figures returned {missing:+.0%} on average, those with figures {present:+.0%}, so part of the lead of
+v3.0 over v2.0 can come from figures that are missing rather than bad.
+
+"""
+
+
+def config(rule: Rule) -> str:
+    """The configuration table of one rule's document.
+
+    Args:
+        rule: The rule under study
+    """
+    fixed = {
+        "rsi": f"RSI<{qm.RSI_CAP:g}",
+        "adr_min": f"ADR>={qm.ADR_MIN:.1%}",
+        "adr_change": f"ADR_change<{qm.ADR_CHANGE_CAP:.0%}",
+        "roc": f"roc_12m<{qm.ROC_CAP:.0%}",
+        "vol_surge": f"vol_surge<{qm.VOL_SURGE_MAX}x",
+    }
+    rows: dict[str, str | None] = {
+        "Cohorts": f"{baseline.LABEL}, {V2.label} ({qm.HOLD_CAL}d)",
+        "Cohort variable": rule.variable,
+        "Filter under study": f"**{rule.kept_label} — removed; returns as the `{rule.kept_label} (kept)` row**",
+        "Company checks": "v3.0 only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
+        "Fixed filters": ", ".join(text for name, text in fixed.items() if name != rule.name) + " (no tight_range)",
+        "Ranking gate": "not applied",
+        "Min avg vol (20d)": f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K",
+    }
+    if rule.name == "price":
+        rows["Price range"] = "**removed — this is the cohort variable**"
+    return config_table(cohorts.traded_config_rows(cohorts.config_rows(rows)))
+
+
+def raise_trades(stocks: tu.TradedUniverse, company_checks: baseline.Checks) -> dict[tuple[str, str], pl.DataFrame]:
+    """Raise the completed trades of both versions, once with every rule and once without each of `RULES`.
+
+    Args:
+        stocks: The cached universe
+        company_checks: Returns the checks of a ticker as known on a date, None when unknown
+
+    Returns:
+        (name of the dropped rule or `NO_DROP`, version label) -> trades with symbol, date, entry_date, ret and
+        the columns of the rules.
+    """
+    start, end = tu.PERIODS[0][0], tu.PERIODS[-1][1]
+    data_end = stocks.days[-1]
+    names = [NO_DROP, *(rule.name for rule in RULES)]
+    found: dict[tuple[str, str], list[pl.DataFrame]] = {(name, label): [] for name in names for label in (baseline.LABEL, V2.label)}
+    for part in stocks.parts():
+        df = qm.add_indicators(part)
+        for name in names:
+            drop = () if name == NO_DROP else (name,)
+            signals = baseline.get_signals(df, stocks.bull_dates, start, company_checks, drop=drop).filter(pl.col("date") <= end)
+            v3 = cohorts.forward_returns(qm.resolve_entries(signals, df), df, data_end)
+            v2 = cohorts.traded_part_trades(df, stocks.bull_dates, V2.sma_thresh, data_end, drop=drop, gated=False)
+            for label, trades in ((baseline.LABEL, v3), (V2.label, v2)):
+                found[name, label].append(trades.select("symbol", "date", "entry_date", "ret", *(rule.column for rule in RULES)))
+    return {key: pl.concat(trades) for key, trades in found.items()}
+
+
+def tables(rule: Rule, label: str, trades: pl.DataFrame, all_rules: pl.DataFrame) -> list[str]:
+    """Render one version's tables for a rule, one per period.
+
+    Args:
+        rule: The rule under study
+        label: The version's label
+        trades: Its trades without the rule, from `raise_trades`
+        all_rules: Its trades with every rule
+    """
+    kept = qm.entry_filters(set(), qm.SMA_THRESH)[rule.name]
+    lines: list[str] = []
+    for period in tu.PERIODS:
+        inside = trades.filter(pl.col("date").is_between(*period))
+        groups = [(name, cohorts.returns(inside, condition)) for name, condition in rule.groups()]
+        footer = [
+            ("ALL", cohorts.returns(inside)),
+            (f"{rule.kept_label} (kept)", cohorts.returns(inside, kept)),
+            ("all rules", cohorts.returns(all_rules, pl.col("date").is_between(*period))),
+        ]
+        lines += cohorts.render_table(f"{label}, {tu.period_label(period)}", groups, footer)
+    return lines
+
+
+def main() -> None:
+    setup_logging()
+    reports = load_company_reports(Settings.from_toml(), tu.PERIODS[-1][1])
+    stocks = tu.load_cache()
+    trades = raise_trades(stocks, reports.checks)
+    notes = intro(stocks, trades[NO_DROP, V2.label], reports.checks)
+    for rule in RULES:
+        lines = [
+            line for label in (baseline.LABEL, V2.label) for line in tables(rule, label, trades[rule.name, label], trades[NO_DROP, label])
+        ]
+        path = RESULT_DIR / f"result-qullamaggie-{rule.file}-v3.md"
+        cohorts.write_result(path, f"{rule.title} of {baseline.LABEL}, With Delisted Stocks", config(rule), lines, results_intro=notes)
+
+
+if __name__ == "__main__":
+    main()

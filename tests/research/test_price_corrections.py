@@ -50,6 +50,10 @@ def test_old_shares_of_a_bankrupt_company_become_their_own_stock() -> None:
     assert fixes.correct_prices(pl.DataFrame(rows))["symbol"].to_list() == ["WLL.US", "WLL_1.US"]
 
 
+def test_old_shares_lead_back_to_the_ticker_of_the_company() -> None:
+    assert [fixes.company_ticker(symbol) for symbol in ("WLL_1.US", "DYN_old_1.US", "AAPL.US")] == ["WLL.US", "DYN_old.US", "AAPL.US"]
+
+
 def test_foreign_stocks_are_dropped_unless_part_of_the_bars_is_american() -> None:
     rows = [_priced("UCG.US", date(2015, 1, 5), 20.0, 20.0), _priced("SKS.US", date(2013, 11, 4), 15.99, 15.99)]
     rows.append(_priced("SKS.US", date(2014, 9, 3), 5.8, 5.8))
