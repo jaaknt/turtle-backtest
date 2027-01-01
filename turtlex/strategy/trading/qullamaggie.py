@@ -38,12 +38,12 @@ def split_factor(adjusted_close: pl.Expr, close: pl.Expr) -> pl.Expr:
 
 
 class QullamaggieStrategy(TradingStrategy):
-    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.1).
+    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.2).
 
     The rules are in docs/research/baseline-v3.md:
     adjusted close breaks above the max of the prior 50 closes while sitting
     more than `sma_thresh` (20% by default) above the 50-day SMA, with a
-    volume-surge cap, a 12-month ROC cap, RSI/ADR filters, a $5-$250
+    volume-surge cap, RSI/ADR filters, a $5-$250
     raw-close band, and a SPY > 200d SMA market-regime gate. The stock must
     have traded enough at the time (`TRADED_VALUE_LIMITS` and `MIN_SHARES`), and its company
     must pass both checks of `CompanyChecks`; unknown counts as failed. Signals
@@ -78,7 +78,6 @@ class QullamaggieStrategy(TradingStrategy):
     MAX_PRICE = 250.0
     COOLDOWN_DAYS = 30
     VOL_SURGE_MAX = 2.0
-    ROC_CAP = 1.00
     RSI_CAP = 70.0
     ADR_MIN = 0.03
     ADR_CHANGE_CAP = 0.90
@@ -87,8 +86,8 @@ class QullamaggieStrategy(TradingStrategy):
     # earliest ticker bar (200 trading days ~ 290 calendar days).
     MARKET_SMA_WARMUP_DAYS = 300
     # Carried on each Signal for signal-runner to print, at their signal-date row value.
-    # All are entry filters except vol_dry_up_ratio (retired 2026-08-01) and tight_range_ratio,
-    # which are reported for inspection only. Order is the table's column order.
+    # All are entry filters except vol_dry_up_ratio (retired 2026-08-01), roc_252d (2027-01-01) and
+    # tight_range_ratio, which are reported for inspection only. Order is the table's column order.
     REPORTED_INDICATORS = (
         "pct_vs_sma50",
         "adr_pct",
@@ -147,7 +146,6 @@ class QullamaggieStrategy(TradingStrategy):
             "max_price": self.MAX_PRICE,
             "cooldown_days": self.COOLDOWN_DAYS,
             "vol_surge_max": self.VOL_SURGE_MAX,
-            "roc_cap": self.ROC_CAP,
             "rsi_cap": self.RSI_CAP,
             "adr_min": self.ADR_MIN,
             "adr_change_cap": self.ADR_CHANGE_CAP,
@@ -319,7 +317,7 @@ class QullamaggieStrategy(TradingStrategy):
             pl.col("sma50").is_not_null()
             & pl.col("max_c_50d").is_not_null()
             & pl.col("rsi14").is_not_null()
-            & pl.col("roc_252d").is_not_null()
+            & pl.col("roc_252d").is_not_null()  # a year of prices; its limit of 100% was dropped on 2027-01-01 (v3.2)
             & pl.col("adr_pct_change").is_not_null()
             & (pl.col("rsi14") < self.RSI_CAP)
             & (pl.col("close") > self.MIN_PRICE)
@@ -331,7 +329,6 @@ class QullamaggieStrategy(TradingStrategy):
             & (pl.col("adj_close") > pl.col("max_c_50d"))
             & (pl.col("pct_vs_sma50") >= self.sma_thresh)
             & (pl.col("volume").cast(pl.Float64) < self.VOL_SURGE_MAX * pl.col("avg_vol_50"))
-            & (pl.col("roc_252d") < self.ROC_CAP)
             & pl.col("date").is_in(sorted(self._regime_dates))
         ).sort("date")
         if candidates.is_empty():

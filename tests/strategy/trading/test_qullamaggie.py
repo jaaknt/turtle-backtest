@@ -133,12 +133,12 @@ def test_volume_surge_blocks_signal() -> None:
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
 
 
-def test_roc_cap_blocks_signal() -> None:
-    # close 252 bars ago is scaled down so the 12-month ROC exceeds 100%
+def test_stock_that_more_than_doubled_gives_a_signal() -> None:
+    # close 252 bars ago is scaled down so the 12-month ROC exceeds 100%, the limit until v3.2
     ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, early_close_scale=0.45)
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
-    assert strategy.get_signals("TEST.US", last_date, last_date) == []
+    assert [s.date for s in strategy.get_signals("TEST.US", last_date, last_date)] == [last_date]
 
 
 # 14 diffs: 12 gains of +0.5 and 2 losses of 1.0 → avg_gain/avg_loss = 3 → RSI = 75 (>= 70, blocked)

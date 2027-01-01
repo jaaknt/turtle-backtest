@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Results of the baseline (bk50d_s20_v3.1) by the value one entry rule limits, with that rule removed: one document per rule.
+Results of the baseline (bk50d_s20_v3.2) by the value one entry rule limits, with that rule removed: one document per rule.
 
 The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
 algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because the baseline has none, and because false prices
@@ -46,6 +46,7 @@ class Rule:
         edges: Limits between the cohorts, ascending; the first and last cohort are open
         kept_label: The values the rule lets through, as text
         edge_format: Format of an edge in the cohort labels
+        note: Text to add to the notes above the tables
     """
 
     name: str
@@ -56,6 +57,7 @@ class Rule:
     edges: tuple[float, ...]
     kept_label: str
     edge_format: str = "g"
+    note: str = ""
 
     def groups(self) -> list[tuple[str, pl.Expr]]:
         """Label and condition of each cohort; together they hold every value once."""
@@ -118,6 +120,8 @@ RULES = (
         edges=(-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6),
         kept_label=f"<{qm.ROC_CAP:.0%}",
         edge_format=".0%",
+        note=f"{baseline.VERSION} itself has no limit on the 12-month return, so its `all rules` row equals `ALL`. "
+        "Only v2.0 has the limit.\n\n",
     ),
     Rule(
         name="vol_surge",
@@ -184,7 +188,7 @@ def config(rule: Rule) -> str:
         "rsi": f"RSI<{qm.RSI_CAP:g}",
         "adr_min": f"ADR>={qm.ADR_MIN:.1%}",
         "adr_change": f"ADR_change<{qm.ADR_CHANGE_CAP:.0%}",
-        "roc": f"roc_12m<{qm.ROC_CAP:.0%}",
+        "roc": f"roc_12m<{qm.ROC_CAP:.0%} (v2.0 only)",
         "vol_surge": f"vol_surge<{qm.VOL_SURGE_MAX}x",
     }
     rows: dict[str, str | None] = {
@@ -264,7 +268,13 @@ def main() -> None:
             line for label in (baseline.LABEL, V2.label) for line in tables(rule, label, trades[rule.name, label], trades[NO_DROP, label])
         ]
         path = RESULT_DIR / f"qullamaggie-cohort-{rule.file}-{baseline.VERSION}.md"
-        cohorts.write_result(path, f"{rule.title} of {baseline.LABEL}, With Delisted Stocks", config(rule), lines, results_intro=notes)
+        cohorts.write_result(
+            path,
+            f"{rule.title} of {baseline.LABEL}, With Delisted Stocks",
+            config(rule),
+            lines,
+            results_intro=notes + rule.note,
+        )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ Every exit rule depends only on the trade's own prices and on SPY, not on the po
 exit day is worked out once and all runs of a version go through one simulation. With a single run in the
 usual order it repeats turtlex.research.portfolio_sim to the dollar (tests/scripts/test_portfolio_delisted.py).
 
-It compares the baseline bk50d_s20_v3.1 with the former baseline bk50d_s12_v2.0. Until 2027-01-01 it compared the v2.0 rules at 12 and 20%;
+It compares the baseline bk50d_s20_v3.2 with the former baseline bk50d_s12_v2.0. Until 2027-01-01 it compared the v2.0 rules at 12 and 20%;
 that result is docs/research/result-qullamaggie-portfolio-delisted.md. The company checks of the baseline read the reports of
 download-sec-reports.
 
@@ -141,8 +141,8 @@ differ in these rules; all others are the same:
 | Which signals of a day are bought first | random order | best ranking first |
 
 Both buy from the same stocks: listed and delisted ones that traded enough at the time. A company with an unknown figure
-gives no {baseline.VERSION} signal, which is more common among delisted stocks, and both checks and the share limit were chosen after
-seeing the results from 2016 on. So the lead of {baseline.VERSION} is no proof.
+gives no {baseline.VERSION} signal, which is more common among delisted stocks, and both checks and the share limit were chosen, and
+the limit on the 12-month return dropped, after seeing the results from 2016 on. So the lead of {baseline.VERSION} is no proof.
 
 For each period, medians of the runs: *CAGR* is the yearly growth, *-SPY* that minus SPY's over the same days,
 *MaxDD* the deepest fall.

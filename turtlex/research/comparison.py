@@ -47,6 +47,7 @@ def version_rules(v2_market_cap: str) -> str:
 | Share count over a year | up less than 5% | not checked |
 | Market cap and sector | no limit | {v2_market_cap} |
 | Shares traded a day | at least {baseline.MIN_SHARES:,}, as traded at the time | at least {qm.MIN_AVG_VOL:,}, adjusted for later splits |
+| 12-month return | no limit | below {qm.ROC_CAP:.0%} |
 """
 
 

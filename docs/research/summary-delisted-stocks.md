@@ -143,4 +143,5 @@ without a ranking limit (`bk50d_s20_v2.0`). It is the better of the two, not a s
 page and in the studies means the rules until then.
 
 On 2027-01-01 the baseline moved on to `bk50d_s20_v3.0`, which adds two checks of the company and chooses
-stocks by their traded value at the time, and then to [`bk50d_s20_v3.1`](baseline-v3.md), which also needs 1M shares a day.
+stocks by their traded value at the time, and then to `bk50d_s20_v3.1`, which also needs 1M shares a day, and
+[`bk50d_s20_v3.2`](baseline-v3.md), which drops the limit on the 12-month return.

@@ -139,7 +139,7 @@ Identifies weekly momentum breakouts with EMA trend confirmation.
 
 **File**: `turtlex/strategy/trading/qullamaggie.py`
 
-Qullamaggie-style 50-day-high breakout (`bk50d_s20_v3.1`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
+Qullamaggie-style 50-day-high breakout (`bk50d_s20_v3.2`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
 
 Bars with a non-positive close or adjusted close, or zero volume, are dropped before the minimum-history check — keeping them would skew the rolling volume averages.
 
@@ -161,7 +161,7 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 | Shares traded | Mean of the prior 20 days ≥ 1,000,000, as really traded at the time |
 | Volume | Surge capped at 2.0× |
 | Company | Operating cash flow of 12 months > 0; share count up < 5% over a year; unknown fails |
-| Momentum caps | 12-month ROC < 100%; RSI(14) < 70 |
+| Momentum cap | RSI(14) < 70 |
 | Volatility | ADR(20) ≥ 3%; ADR change < 0.90 |
 | Price band | Raw close between $5 and $250 |
 | Market regime | SPY above its 200-day SMA |

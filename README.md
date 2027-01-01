@@ -101,11 +101,11 @@ See [docs/scripts.md](docs/scripts.md) for complete documentation, usage example
 
 ## Research
 
-The reference strategy is `bk50d_s20_v3.1`: a 50-day-high breakout at least 20% above the 50-day
+The reference strategy is `bk50d_s20_v3.2`: a 50-day-high breakout at least 20% above the 50-day
 SMA, of a stock that trades 1M shares a day and a company with positive cash flow and no dilution, entered at the next day's adjusted open and held for 366
 calendar days. See the [rules and results](docs/research/baseline-v3.md).
 
-**It isn't proven to beat SPY:** the two company checks and the share limit were chosen after seeing past results. The
+**It isn't proven to beat SPY:** the two company checks and the share limit were chosen, and a limit on the 12-month return was dropped, after seeing past results. The
 [earlier results](docs/research/archive-v2/result-qullamaggie-backtest-v4.md) of v2.0 are far too optimistic, because they
 leave out delisted companies; see the [summary](docs/research/summary-delisted-stocks.md).
 

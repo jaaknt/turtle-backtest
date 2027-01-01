@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.1 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.2 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -101,7 +101,7 @@ VERSIONS = (
     *limits(
         "ADR(10) / ADR(50) (now: below 90%)", "adr_change", "adr_pct_change", {"< 70%": 0.7, "< 80%": 0.8, "< 100%": 1.0}, minimum=False
     ),
-    *limits("12-month return (now: below 100%)", "roc", "roc_252d", {"< 50%": 0.5, "< 75%": 0.75, "< 150%": 1.5}, minimum=False),
+    *(Version("12-month return (now: no limit)", f"< {n}%", extra=(pl.col("roc_252d") < n / 100,)) for n in (50, 75, 100, 150)),
     *limits("Volume / 50-day average (now: below 2)", "vol_surge", "_surge", {"< 1": 1.0, "< 1.5": 1.5, "< 3": 3.0}, minimum=False),
     Version("Price (now: $5 to $250)", "no limit", ("price",)),
     Version("Price (now: $5 to $250)", "> $5", ("price",), (PRICE > qm.MIN_PRICE,)),
@@ -124,8 +124,7 @@ CONFIG_ROWS = cohorts.traded_config_rows(
     cohorts.config_rows(
         {
             "Cohorts": f"{baseline.LABEL} ({qm.HOLD_CAL}d), one rule changed at a time",
-            "Fixed filters": "all other rules of the baseline: distance>=20%, RSI<70, ADR>=3.0%, ADR_change<90%, "
-            "roc_12m<100%, vol_surge<2.0x",
+            "Fixed filters": "all other rules of the baseline: distance>=20%, RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x",
             "Period": "",
             "Ranking gate": "not applied",
             "Min avg vol (20d)": f">= {baseline.MIN_SHARES // 1000}K, as traded at the time",
@@ -141,7 +140,7 @@ A Sortino needs at least 5 losing trades; below that it shows n/a and counts as 
 a period that some draws have none gets no range.
 
 The first period has few trades, so its figures depend much on luck, and both company checks and the share limit were
-chosen after seeing the results from 2016 on.
+chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
 
 """
 

@@ -165,7 +165,6 @@ class TestSignalParity:
         assert research.MAX_PRICE == QullamaggieStrategy.MAX_PRICE
         assert research.COOLDOWN_DAYS == QullamaggieStrategy.COOLDOWN_DAYS
         assert research.VOL_SURGE_MAX == QullamaggieStrategy.VOL_SURGE_MAX
-        assert research.ROC_CAP == QullamaggieStrategy.ROC_CAP
         assert research.RSI_CAP == QullamaggieStrategy.RSI_CAP
         assert research.ADR_MIN == QullamaggieStrategy.ADR_MIN
         assert research.ADR_CHANGE_CAP == QullamaggieStrategy.ADR_CHANGE_CAP
@@ -268,11 +267,14 @@ class TestSignalParity:
         unpaid = 1 / 1.15 ** (N - 1 - pl.int_range(pl.len())).clip(upper_bound=3)
         dividends = clean.with_columns(pl.col("open", "high", "low", "close") / unpaid, pl.col("volume") * 0.5)
         universe |= {"MERGED.US": merged, "LATERSPLIT.US": later_split, "LATERDIVID.US": dividends}
+        # Up 140% over the year before the signal: v3.2 has no limit on that
+        early = pl.when(pl.int_range(pl.len()) < N - 200).then(0.5).otherwise(1.0)
+        universe["DOUBLED.US"] = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * early)
         spy, start_date = _spy_bull(last_date), last_date - timedelta(days=10)
 
         library = _library_entries(universe, spy, start_date)
 
-        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US", "MERGED.US", "LATERDIVID.US"}
+        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US", "MERGED.US", "LATERDIVID.US", "DOUBLED.US"}
         assert _research_entries(universe, spy, start_date, QullamaggieStrategy.SMA_THRESH) == library
 
     def test_zero_volume_bar_is_dropped_by_both_paths(self, universe: dict[str, pl.DataFrame]) -> None:

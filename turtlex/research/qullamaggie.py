@@ -6,7 +6,7 @@ ticker by ticker; the studies here load every ticker in one query so a parameter
 re-filter an in-memory frame instead of re-querying.
 
 The entry filters are those of the v2.0 algorithms, which the studies compare. The baseline is
-v3.1 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
+v3.2 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
 ``tests/research/test_qullamaggie_parity.py`` asserts that it gives the strategy's signals.
 
 Every indicator is computed on shift-1 (prior-day) values so a filter only ever uses
@@ -26,7 +26,7 @@ from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 from turtlex.strategy.trading.qullamaggie import split_factor
 
-# Filter thresholds of v2.0. All but MIN_AVG_VOL, which baseline.py drops, must stay in lockstep with
+# Filter thresholds of v2.0. All but MIN_AVG_VOL and ROC_CAP, which baseline.py drops, must stay in lockstep with
 # QullamaggieStrategy's class attributes.
 SMA_THRESH = 0.20
 MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v2/result-qullamaggie-cohorts-avg-vol.md
@@ -50,7 +50,7 @@ MARKET_SMA_WARMUP_DAYS = 300
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
 ENTRY_SEARCH_DAYS = 7
 
-# Holding period — the baseline bk50d_s20_v3.1 holds every trade this many calendar days and
+# Holding period — the baseline bk50d_s20_v3.2 holds every trade this many calendar days and
 # exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
 # that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
 # a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they

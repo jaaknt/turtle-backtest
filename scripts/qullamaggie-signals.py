@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Current-period signal report for bk50d_s20_v3.1.
+Current-period signal report for bk50d_s20_v3.2.
 
 Every signal is listed: the baseline has had no ranking limit since 2026-12-29. The ranking is still
 shown, and all cohort tables cover the same signals. Their low ranking buckets stay empty, since a
@@ -33,7 +33,8 @@ Ranking bucket -- both mark-to-latest-price, not annualized (see cohort_stats())
 Current investments come from turtle.lightyear_transaction (real Buy/Sell executions imported
 by lightyear-import), netted per ticker and marked to the latest raw close. Their Signal date /
 Ranking are the newest signal at HOLDING_SMA_T in the SIGNAL_LOOKBACK_CAL calendar days strictly before the
-buy. That is the 12% of the baseline until 2026-12-29, without the company checks, so that
+buy. That is the 12% of the baseline until 2026-12-29, without the company checks, and both with and without the
+12-month return limit that ended with v3.2, so that
 positions bought off the signals of every baseline find theirs; a "--" means that no signal precedes the buy inside the window.
 
 The whole report — signal table, exclusions, the cohort tables, current investments and the
@@ -484,7 +485,11 @@ def report_holdings(
     # Whatever their size or sector, and also under the old ticker of a renamed company
     held_bars = bars_history.get_symbols_bars_pl(held, CANDIDATE_START - timedelta(days=qm.WARMUP_DAYS), DISPLAY_END)
     held_df = qm.add_indicators(qm.prepare_bars(held_bars.rename({"close": "raw_close"})))
-    holding_sig = qm.add_ranking(qm.get_signals(held_df, bull_dates, CANDIDATE_START, HOLDING_SMA_T, drop=("avg_vol",)))
+    # With and without the 12-month return limit, which the baseline had until v3.2: a breakout it rejected must not hide, by
+    # its cooldown, the signal an older version gave
+    drops = (("avg_vol",), ("avg_vol", "roc"))
+    found = pl.concat(qm.get_signals(held_df, bull_dates, CANDIDATE_START, HOLDING_SMA_T, drop=drop) for drop in drops)
+    holding_sig = qm.add_ranking(found.unique(["symbol", "date"]))
     for h in holdings:
         h["sector"] = sectors.get(h["symbol"])
         match = holding_signal(holding_sig, h["symbol"], h["entry_date"])
