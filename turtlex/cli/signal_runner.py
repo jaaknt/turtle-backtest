@@ -72,7 +72,7 @@ def format_signal_table(signals: list[Signal], sectors: Mapping[str, str]) -> st
     """Render signals as a fixed-width table, one row per signal.
 
     Identity, then the signal-date indicators, the company checks, ranking and the two prices. The indicator
-    columns share their layout with the signal table of scripts/qullamaggie-signals-v4.py.
+    columns share their layout with the signal table of scripts/qullamaggie-signals.py.
 
     Signal $ is the signal date's raw close -- the bar every filter was evaluated on, which is
     already closed when the signal appears. Next Open $ is the following bar's raw open, the

@@ -13,7 +13,7 @@ Two structural data gaps limit the research studies in `scripts/`:
    filters the universe on `turtle.company.market_cap >= 1.5B`, which is a *current* snapshot with
    no pre-2026 history (`turtle.company_history` only began monthly snapshots in June 2026). Every
    historical study therefore selects 2015–2025 trades using 2026 market caps, and
-   `docs/research/archive-v4/result-qullamaggie-cohorts-market-cap.md` had to be marked descriptive-only.
+   `docs/research/archive-v2/result-qullamaggie-cohorts-market-cap.md` had to be marked descriptive-only.
 2. **Survivorship bias.** Until step A1, every row in `turtle.ticker` was active, `EodhdApiClient`
    never requested `delisted=1`, and `TickerRepository.fetch_us_downloadable_tickers()` inner-joins
    `turtle.company` (populated via `us-quote-delayed`, which returns nothing for delisted tickers). Delisted stocks such as `TWTR`,

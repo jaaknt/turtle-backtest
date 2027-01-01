@@ -41,8 +41,8 @@ STUDIES=(
   "ranking-delisted|qullamaggie-ranking-delisted.py"
   "portfolio-delisted|qullamaggie-portfolio-delisted.py"
   # ── Live signal generation (screen reports, meaningful only on the day they run) ──
-  "signals-v4|qullamaggie-signals-v4.py"
-  "trades-v4|qullamaggie-trades-v4.py"
+  "signals|qullamaggie-signals.py"
+  "trades|qullamaggie-trades.py"
 )
 
 usage() {

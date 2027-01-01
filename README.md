@@ -106,7 +106,7 @@ SMA of a company with positive cash flow and no dilution, entered at the next da
 calendar days. See the [rules and results](docs/research/baseline-v3.md).
 
 **It isn't proven to beat SPY:** the two company checks were chosen after seeing past results. The
-[earlier results](docs/research/archive-v4/result-qullamaggie-backtest-v4.md) of v2.0 are far too optimistic, because they
+[earlier results](docs/research/archive-v2/result-qullamaggie-backtest-v4.md) of v2.0 are far too optimistic, because they
 leave out delisted companies; see the [summary](docs/research/summary-delisted-stocks.md).
 
 Studies live in `scripts/` and can load millions of rows, so run them with a memory cap:

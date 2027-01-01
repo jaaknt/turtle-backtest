@@ -28,7 +28,7 @@ from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 # Filter thresholds of v2.0. All but MIN_AVG_VOL, which baseline.py drops, must stay in lockstep with
 # QullamaggieStrategy's class attributes.
 SMA_THRESH = 0.20
-MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v4/result-qullamaggie-cohorts-avg-vol.md
+MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v2/result-qullamaggie-cohorts-avg-vol.md
 MIN_PRICE = 5.0
 MAX_PRICE = 250.0
 COOLDOWN_DAYS = 30

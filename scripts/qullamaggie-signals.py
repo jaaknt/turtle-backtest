@@ -9,7 +9,7 @@ Sector is turtle.company.sector, for information only: the baseline has no secto
 
 Two columns are informational only, not filtered on: TR% (tight_range) and VOL_DRY
 (`mean(volume[-11:-1]) / mean(volume[-51:-1])`, both shift-1). VOL_DRY was the `vol_dry_up < 0.90`
-filter until it was retired on 2026-08-01 — see docs/research/archive-v4/result-qullamaggie-cohorts-vol-dry-up.md
+filter until it was retired on 2026-08-01 — see docs/research/archive-v2/result-qullamaggie-cohorts-vol-dry-up.md
 — so values at or above 0.90 now appear where they previously could not.
 Cash 12m, Shares 1y and Checks come from the newest SEC report filed before the signal, stored by
 download-sec-reports: operating cash flow of 12 months (passes above 0) and the growth of the share count

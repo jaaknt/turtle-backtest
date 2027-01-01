@@ -127,7 +127,7 @@ SELECT ticker_code, created_at FROM turtle.ticker_group WHERE code = 'renamed' O
 ## download-sec-reports
 
 Downloads the SEC company reports (10-Q and 10-K) behind the two company checks that `signal-runner` and
-`scripts/qullamaggie-signals-v4.py` show next to each signal:
+`scripts/qullamaggie-signals.py` show next to each signal:
 
 - **Cash 12m** — operating cash flow of the last 12 months; passes above zero
 - **Shares 1y** — growth of the average share count over a year; passes below 5%. A merger paid in shares or a
@@ -266,7 +266,7 @@ Date       │ Symbol │ Sector                 │ %abv SMA50 │   ADR% │ A
 
 The seven indicator columns carry the value each column holds on the signal-date row (most are
 computed from prior-day data — see `QullamaggieStrategy.calculate_indicators_pl`) and share their
-layout with the signal table of `scripts/qullamaggie-signals-v4.py`. `Sector` comes from `turtle.company`. Every
+layout with the signal table of `scripts/qullamaggie-signals.py`. `Sector` comes from `turtle.company`. Every
 signal is listed unless `--min-signal-ranking` is passed.
 
 `Signal $` is the signal date's **raw** close — the bar every filter was evaluated on, already

@@ -1,7 +1,7 @@
 # Research Prompts
 
-Prompts for the live scan and maintenance. Those behind the v4 studies are in the
-[archive](archive-v4/prompts.md), and what is left of their results is in the
+Prompts for the live scan and maintenance. Those behind the studies of the v2.0 rules are in the
+[archive](archive-v2/prompts.md), and what is left of their results is in the
 [summary with delisted stocks](summary-delisted-stocks.md).
 
 ## Live signal generation
@@ -21,7 +21,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   - `%abv SMA50`, `ADR%`, `ADR_CHG`, `VOL_DRY`, `RSI14`, `TR%`, `ROC252%` must be calculated on the **signal** date, since that is the bar every filter is evaluated on.
   - `Sector` = `turtle.company.sector`, for information only.
   - `VOL_DRY` = `mean(volume[-11:-1]) / mean(volume[-51:-1])`, both shift-1 — the old `vol_dry_up < 0.90`
-    filter, **retired 2026-08-01** (see [Vol dry-up cohorts](archive-v4/prompts.md#vol-dry-up-cohorts)). Shown for information
+    filter, **retired 2026-08-01** (see [Vol dry-up cohorts](archive-v2/prompts.md#vol-dry-up-cohorts)). Shown for information
     only, like `TR%`; values at or above 0.90 now appear where they previously could not.
   - `Last date` = latest date when stock data is available in the `turtle.daily_bars` table.
   - `Ranking` - ranking calculated according to @turtlex/strategy/ranking/qullamaggie.py
@@ -72,7 +72,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   ```
 
 - Compare also mean(Mean%) with SPY.US and QQQ.US return for the whole period. Exclude LC.US and other suspicious data points.
-- **Script:** `scripts/qullamaggie-signals-v4.py`
+- **Script:** `scripts/qullamaggie-signals.py`
 - **Output:** screen
 - **References:** `docs/research/baseline-v3.md`
 - **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
@@ -97,8 +97,8 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
     non-positive-close bars are dropped before indicators, so they cannot appear here).
 
 - Provide mean trade performance and trade count if all trades are closed at the latest available adjusted close.
-- **Script:** `scripts/qullamaggie-trades-v4.py`
-- **Results:** `docs/research/result-qullamaggie-trades-v4.md`
+- **Script:** `scripts/qullamaggie-trades.py`
+- **Results:** `docs/research/result-qullamaggie-trades.md`
 - **References:** `turtlex/research/baseline.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/baseline-v3.md`
 - **Note:** the signal layer is imported from `turtlex/research/baseline.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and

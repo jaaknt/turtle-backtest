@@ -69,7 +69,7 @@ older documents still mean by "rules now". The 2.0 versions don't beat SPY
   `turtlex/research/qullamaggie.py` (`qm`), which holds the v2.0 filters that the studies compare.
   Studies run on `turtlex/research/traded_universe.py` (delisted stocks included) and
   `turtlex/research/cohorts.py`, and drop filters by name (`qm.get_signals(drop=…)`). The older
-  studies are under the git tag `research-v4`, their results in `docs/research/archive-v4/`.
+  studies are under the git tag `research-v4`, their results in `docs/research/archive-v2/`.
 - **`turtlex/backtest/metrics.py`** is the single source of trade/daily metrics
   (`compute_trade_metrics`, `compute_daily_sortino`). Don't recompute Sortino, CVaR or profit factor
   in a study; `tests/scripts/test_metric_conventions.py` enforces it. The two Sortino regimes:

@@ -37,7 +37,7 @@ DISPLAY_END = date.today()
 
 STRATEGY_LABEL = baseline.LABEL
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-trades-v4.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-trades.md"
 
 
 def main() -> None:

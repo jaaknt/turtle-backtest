@@ -124,9 +124,9 @@ Three windows are run, each written to its own result file:
 
 | Window | Result file |
 |---|---|
-| 2021-01-01 – 2025-12-31 (baseline) | `docs/research/archive-v4/result-qullamaggie-backtest-v4.md` |
-| 2010-01-01 – 2015-12-31 | `docs/research/archive-v4/result-qullamaggie-backtest-v4-2010-2015.md` |
-| 2016-01-01 – 2020-12-31 | `docs/research/archive-v4/result-qullamaggie-backtest-v4-2016-2020.md` |
+| 2021-01-01 – 2025-12-31 (baseline) | `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` |
+| 2010-01-01 – 2015-12-31 | `docs/research/archive-v2/result-qullamaggie-backtest-v4-2010-2015.md` |
+| 2016-01-01 – 2020-12-31 | `docs/research/archive-v2/result-qullamaggie-backtest-v4-2016-2020.md` |
 
 Trade return formula: `return = close[entry_date + holding_days] / open[entry_date] − 1` — bought at the
 entry bar's adjusted open, sold at the close of the first trading day at or after `entry_date + holding_days`.

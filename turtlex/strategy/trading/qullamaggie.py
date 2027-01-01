@@ -28,7 +28,7 @@ class QullamaggieStrategy(TradingStrategy):
     within 30 calendar days of the previous accepted trigger are suppressed.
 
     The `vol_dry_up` condition (`avg_vol_10 < 0.90 x avg_vol_50`) was dropped
-    on 2026-08-01: `docs/research/archive-v4/result-qullamaggie-cohorts-vol-dry-up.md`
+    on 2026-08-01: `docs/research/archive-v2/result-qullamaggie-cohorts-vol-dry-up.md`
     found it removed ~33% of signals while *lowering* both Mean% and Sortino
     at s20/s16/s12, and `result-qullamaggie-relax-sweep.md` reached the same
     conclusion independently via its `vdu1.0` variant.

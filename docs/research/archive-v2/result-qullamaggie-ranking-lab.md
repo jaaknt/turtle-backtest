@@ -264,5 +264,5 @@ rather than kept, because they recorded measurements the harness could not actua
 verdicts are unchanged; the numbers are not.
 
 The intake-cap test is reproducible: `scripts/qullamaggie-pacing.py`, results in
-`docs/research/archive-v4/result-qullamaggie-pacing.md`. It reads the same ranking-lab cache, so its signal
+`docs/research/archive-v2/result-qullamaggie-pacing.md`. It reads the same ranking-lab cache, so its signal
 set is identical to the one every candidate above was judged on.

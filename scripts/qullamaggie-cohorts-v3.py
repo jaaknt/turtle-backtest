@@ -2,7 +2,7 @@
 """
 Results of bk50d_s20_v3.0 by the value one entry rule limits, with that rule removed: one document per rule.
 
-The same tables as the `-delisted` cohort documents in docs/research/archive-v4/, which have them for the v2.0
+The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
 algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because v3.0 has none, and because false prices
 of 713 stocks were corrected after those runs.
 

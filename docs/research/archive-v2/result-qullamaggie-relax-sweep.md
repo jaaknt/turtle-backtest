@@ -52,6 +52,6 @@ combo(p2+cd15+adr2.5)                  1797   13.1   75.3   +62.07   +40.05    3
 
 ## Caveats
 
-- Same survivorship/static-market-cap caveats as the v4 backtest (see docs/research/archive-v4/result-qullamaggie-backtest-v4.md Findings). The `mcap1.0B` and `p3` variants lean harder on the static market-cap snapshot: smaller/cheaper names that later grew into the snapshot are over-represented, so treat their gains as a ceiling.
+- Same survivorship/static-market-cap caveats as the v4 backtest (see docs/research/archive-v2/result-qullamaggie-backtest-v4.md Findings). The `mcap1.0B` and `p3` variants lean harder on the static market-cap snapshot: smaller/cheaper names that later grew into the snapshot are over-represented, so treat their gains as a ceiling.
 - The 2015-2026 window differs from the headline 2021-2026 eval; absolute Sortino/Mean% levels are not directly comparable across the two docs — compare variants against the baseline row of THIS table.
 - Single 366d hold only; relaxations may rank differently at 91d/184d.

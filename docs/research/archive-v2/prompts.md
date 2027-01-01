@@ -2,7 +2,7 @@
 
 Reusable prompts that drove the Qullamaggie v4 backtest research. Each prompt maps to a script in `scripts/` and (usually) a result doc in `docs/research/`. Grouped in pipeline order: validate the backtest first, study individual filters, then relax filters, rank, simulate the portfolio, and finally generate live signals.
 
-Common references for most prompts: `docs/research/qullamaggie-backtest-v4.md` (methodology) and `docs/research/archive-v4/result-qullamaggie-backtest-v4.md` (baseline results).
+Common references for most prompts: `docs/research/qullamaggie-backtest-v4.md` (methodology) and `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` (baseline results).
 
 **Results that use today's stocks are too optimistic.** What is left of them with delisted stocks included, and a verdict on each rule: [summary-delisted-stocks.md](../summary-delisted-stocks.md).
 
@@ -75,13 +75,13 @@ from an older run is not comparable with a `>= 44` one.
 
 - Validate that `docs/research/qullamaggie-backtest-v4.md` and `scripts/qullamaggie-backtest-v4.py` are consistent.
 - Run the backtest described in `docs/research/qullamaggie-backtest-v4.md`.
-- **Results:** `docs/research/archive-v4/result-qullamaggie-backtest-v4.md` (2021-2026 baseline) and
-  `docs/research/archive-v4/result-qullamaggie-backtest-v4-2010-2015.md` (2010-2015 period) and
-  `docs/research/archive-v4/result-qullamaggie-backtest-v4-2016-2020.md` (2016-2020 period).
+- **Results:** `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` (2021-2026 baseline) and
+  `docs/research/archive-v2/result-qullamaggie-backtest-v4-2010-2015.md` (2010-2015 period) and
+  `docs/research/archive-v2/result-qullamaggie-backtest-v4-2016-2020.md` (2016-2020 period).
 - **Scripts:**
-  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2010-01-01 --end-date 2015-12-31 --output docs/research/archive-v4/result-qullamaggie-backtest-v4-2010-2015.md`
-  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2016-01-01 --end-date 2020-12-31 --output docs/research/archive-v4/result-qullamaggie-backtest-v4-2016-2020.md`
-  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2021-01-01                       --output docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
+  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2010-01-01 --end-date 2015-12-31 --output docs/research/archive-v2/result-qullamaggie-backtest-v4-2010-2015.md`
+  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2016-01-01 --end-date 2020-12-31 --output docs/research/archive-v2/result-qullamaggie-backtest-v4-2016-2020.md`
+  `uv run scripts/qullamaggie-backtest-v4.py --start-date 2021-01-01                       --output docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 
 ### Long-term monthly analysis
 
@@ -109,7 +109,7 @@ from an older run is not comparable with a `>= 44` one.
   ```
 
 - **Script:** `scripts/qullamaggie-longterm-monthly.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-longterm-monthly.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-longterm-monthly.md`
 - **Note:** script must follow algorithm parameters in `docs/research/qullamaggie-backtest-v4.md`.
 - **Note:** the committed doc is the 2026-08-09 re-run — three `_v2.0` sections (s20/s16/s12), next-day
   adjusted-open entry and `QullamaggieRanking>=44` — so its monthly grids are on the current standard set.
@@ -219,8 +219,8 @@ earned, nor whether that shape changed across regimes. Report the return earned 
   study's near-zero count of early-ending series is not a measure of delisting risk. The shape across
   months is more trustworthy than the levels, and the early years are the most affected.
 - **Script:** `scripts/qullamaggie-horizon-monthly.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-horizon-monthly.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-longterm-monthly.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-horizon-monthly.md`
+- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-longterm-monthly.md`
 
 ## Filter cohort studies
 
@@ -244,7 +244,7 @@ All cohort studies below share the same setup unless stated otherwise:
   (2010-2015, 2016-2020, 2021-2025) and writes `result-qullamaggie-cohorts-<name>-delisted.md`. It reads the local
   copy of the bars, see [Delisted stocks](#delisted-stocks). Not available for the sector, market cap and
   limit-order studies: delisted stocks have neither a sector nor a market cap
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
+- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 
 ### ROC 12m cohorts
 
@@ -254,7 +254,7 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Filter under study is dropped:** the `roc_12m < 100%` cap is removed, otherwise every cohort from `[100-120)`
   up would be empty. It returns as the `<100% (cap)` reference row at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-roc.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-roc.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-roc.md`
 
 ### ADR% cohorts
 
@@ -264,7 +264,7 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Filter under study is dropped:** the `adr_pct >= 3.0%` floor is removed, otherwise the four sub-3% cohorts
   would be empty. It returns as the `>=3% (min)` reference row at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-adr.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-adr.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-adr.md`
 - **Note:** the script was recreated 2026-07-16 with the standardized v1.2 filters (vol_dry_up<90%, no tight_range); an earlier run with tr20 variants and vol_dry_up<80% had overwritten it with the ROC study, which now lives in `scripts/qullamaggie-cohorts-roc.py`.
 
 ### ADR compression cohorts
@@ -277,7 +277,7 @@ All cohort studies below share the same setup unless stated otherwise:
   removed, otherwise everything from `[0.9-1.0)` up would be empty. It returns as the `<0.9 (cap)` reference row
   at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-adr-compression.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-adr-compression.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-adr-compression.md`
 
 ### RSI(14) cohorts
 
@@ -287,7 +287,7 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Filter under study is dropped:** the `RSI(14) < 70` cap is removed, otherwise the `[70-75)` through
   `[90-100]` cohorts would be empty. It returns as the `<70` reference row at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-rsi.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-rsi.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-rsi.md`
 
 ### Entry price cohorts
 
@@ -297,7 +297,7 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Filter under study is dropped:** the `close > $5 & < $250` band is removed, otherwise `[0-5)` and everything
   from `[250-700)` up would be empty. It returns as the `$5-$250 (cap)` reference row at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-price.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-price.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-price.md`
 
 ### Volume surge cohorts
 
@@ -307,7 +307,7 @@ All cohort studies below share the same setup unless stated otherwise:
 - **Filter under study is dropped:** the `vol_surge < 2.0x` cap is removed, otherwise the `[2.0-3.0)` through
   `(>6.0)` cohorts would be empty. It returns as the `[1.00-2.00) cap` reference row at the foot of each table.
 - **Script:** `scripts/qullamaggie-cohorts-vol-surge.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-vol-surge.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-vol-surge.md`
 
 ### Vol dry-up cohorts
 
@@ -320,7 +320,7 @@ contraction the setup looks for ahead of a breakout; above 1.0 volume is already
   strategy on 2026-08-01**, so like SMA(200) the cohorts just slice the existing signal population. The
   `<0.90 (cap)` reference row is kept so the retired cap stays measurable.
 - **Script:** `scripts/qullamaggie-cohorts-vol-dry-up.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-vol-dry-up.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-vol-dry-up.md`
 - **Note:** added 2026-08-01 — `vol_dry_up` was the last filter in the production chain with no cohort study
   of its own. Its first run is what retired it: the `<0.90 (cap)` slice scored *worse* than the full
   population on Mean% and Sortino at all three thresholds while dropping ~33% of signals. The filter was then
@@ -344,7 +344,7 @@ contraction the setup looks for ahead of a breakout; above 1.0 volume is already
   it would be empty. It returns as a per-variant `<=0.10 (cap)` / `<=0.20 (cap)` / `<=0.15 (cap)` reference row
   at the foot of that variant's table.
 - **Script:** `scripts/qullamaggie-cohorts-tightrange.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-tightrange.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-tightrange.md`
 
 ### pct-above-sma50 cohorts
 
@@ -356,7 +356,7 @@ contraction the setup looks for ahead of a breakout; above 1.0 volume is already
   would be empty. Removing it also makes every X draw from one candidate pool, so there is a single table with
   one `>12% (s12)` / `>15% (s15)` / `>17% (s17)` / `>20% (s20)` reference row per threshold at its foot.
 - **Script:** `scripts/qullamaggie-cohorts-pct-above-sma50.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-pct-above-sma50.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-pct-above-sma50.md`
 
 ### SMA(200) cohorts
 
@@ -368,7 +368,7 @@ contraction the setup looks for ahead of a breakout; above 1.0 volume is already
   population. `>=SMA200` and `<SMA200` reference rows split that population at zero.
 - **Output:** setup is the same as for cohort analyze
 - **Script:** `scripts/qullamaggie-cohorts-sma200.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-sma200.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-sma200.md`
 
 ### SPY SMA regime cohorts
 
@@ -387,7 +387,7 @@ lookback N. The production setting is N = 200.
   different N also changes which triggers win the cooldown slot. Row counts are therefore not a clean subset
   relationship, and every variant regenerates signals rather than re-filtering a shared candidate set.
 - **Script:** `scripts/qullamaggie-cohorts-spy-sma.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-spy-sma.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-spy-sma.md`
 - **Note — period choice.** This study deliberately departs from the standard 2015-2026 cohort window: a regime
   filter can only pay for itself in a downturn, so both windows straddle one — 2006-2010 covers the 2008 crash,
   2018-2023 covers 2018 Q4, the 2020 Covid crash and 2022. Its numbers are therefore **not** comparable with the
@@ -403,7 +403,7 @@ lookback N. The production setting is N = 200.
   otherwise those two cohorts would be empty. It returns as the `excl Comm/RE (cap)` reference row at the foot
   of each table.
 - **Script:** `scripts/qullamaggie-cohorts-sector.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-sector.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-sector.md`
 
 ### Market cap cohorts
 
@@ -423,7 +423,7 @@ never sees.
   loads `[0, 1.5B)` and `[1.5B, inf)` separately. `max_market_cap` on
   `DailyBarsQueryRepository.get_qualified_universe_bars_pl` exists for this.
 - **Script:** `scripts/qullamaggie-cohorts-market-cap.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-market-cap.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-market-cap.md`
 
 ### Average volume cohorts
 
@@ -441,7 +441,7 @@ sub-floor band the production filter never lets through.
   but `(<100K)` is genuinely bad: median +6.8% against ~+40% everywhere else, worst win rate, and a -86.6%
   CVaR95, i.e. a right-skewed pile of near-total losses carried by a few large winners. The floor moved to
   100K on 2026-08-02, the one boundary that separates something.
-  `docs/research/archive-v4/result-qullamaggie-cohorts-avg-vol.md` was re-run on 2026-08-09 and now carries the
+  `docs/research/archive-v2/result-qullamaggie-cohorts-avg-vol.md` was re-run on 2026-08-09 and now carries the
   `>=100K (cap)` reference row; the cohort rows themselves never moved, since the study drops the floor
   either way.
 - **⚠ A sub-floor cohort scoring well is not automatically a relaxation.** Unlike ADR or RSI, this floor is
@@ -455,7 +455,7 @@ sub-floor band the production filter never lets through.
 - **Memory:** unchanged from the other cohort studies — the `market_cap >= 1.5B` universe floor still applies,
   so this is a standard single-load study, not a slabbed one.
 - **Script:** `scripts/qullamaggie-cohorts-avg-vol.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-avg-vol.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-avg-vol.md`
 
 ### Ranking cohorts
 
@@ -469,7 +469,7 @@ sub-floor band the production filter never lets through.
   applied — the gate is the cohort variable, so applying it would empty every cohort below 44. It returns as the
   `>=44 (gate)` reference row, against an `ALL (ungated)` row.
 - **Script:** `scripts/qullamaggie-cohorts-ranking.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-ranking.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-ranking.md`
 
 ## Entry-timing / limit-order studies
 
@@ -492,15 +492,15 @@ sub-floor band the production filter never lets through.
   ```
 
 - **Script:** `scripts/qullamaggie-cohorts-limit-order.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-cohorts-limit-order.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-limit-order.md`
+- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** no tight_range and no vol_dry_up — the latter was retired from the strategy on 2026-08-01, so
   neither appears in the fixed-filter list any more.
 - **Note:** the script takes its signals from `turtlex/research/qullamaggie.py`, so all three variants are on
   the `_v2.0` labels with an s16 middle variant and the `MIN_RANKING >= 44` gate applied. Because the entry
   convention *is* the dimension under study, it reports two reference columns side by side: `next-open` (the
   canonical v2.0 entry) and `EOD` (signal-day close, the pre-v2.0 convention kept for comparability with
-  earlier runs and used by the monthly grids). `docs/research/archive-v4/result-qullamaggie-cohorts-limit-order.md` is
+  earlier runs and used by the monthly grids). `docs/research/archive-v2/result-qullamaggie-cohorts-limit-order.md` is
   the 2026-08-09 re-run and carries all of that; the 2026-07-22 version it replaced (`_v1.3_roc100`, s15,
   ungated, EOD only) is not comparable with it.
 
@@ -523,8 +523,8 @@ sub-floor band the production filter never lets through.
   MedD/MeanD = median/mean trading days from signal to fill, filled orders only. Report also total signal count N and n_filled per cell.
 
 - **Script:** `scripts/qullamaggie-limit-fill-rate.py` (created new)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-limit-fill-rate.md`
-- **References:** `scripts/qullamaggie-signals-v4.py`, `scripts/qullamaggie-cohorts-limit-order.py`, `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-limit-fill-rate.md`
+- **References:** `scripts/qullamaggie-signals-v4.py`, `scripts/qullamaggie-cohorts-limit-order.py`, `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** the committed doc is the 2026-08-09 re-run, titled `bk50d_s12_v2.0` with
   `QullamaggieRanking >= 44` in its config table, so its fill rates are the gated ones. The 2026-07-23 version
   it replaced was titled `bk50d_s12_v1.3_roc100` and had no gate; fill rates from an ungated signal set are not
@@ -559,8 +559,8 @@ sub-floor band the production filter never lets through.
 - Important: Sortino and Mean% must stay on the same level as baseline; reject ideas that trade quality for count.
 - Share your findings: which single relaxation has the best F/mo gain per unit of Sortino given up.
 - **Script:** `scripts/qullamaggie-backtest-v4.py` (new: `scripts/qullamaggie-relax-sweep.py`)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-relax-sweep.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-cohorts-tightrange.md`, `docs/research/archive-v4/result-qullamaggie-cohorts-price.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-relax-sweep.md`
+- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-tightrange.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-price.md`
 
 ## Ranking
 
@@ -576,8 +576,8 @@ sub-floor band the production filter never lets through.
 - Built a genuine out-of-sample validation: a train/test split confirms the new scheme separates forward Sortino/Mean% better than the old 4-dimension bands, and a further 5-fold stability check across independent cutoffs (2019-2023) confirms the weight split is robust to being refit on shorter sub-periods (which is noisier and performs worse on average, not better).
 - **Script:** `scripts/qullamaggie-ranking-validation.py` (removed 2026-11-15: it validated the six-dimension weighting that
   `ranking-weights` replaced, and `ranking-lab` now carries the held-out checks; the result doc is kept as a record)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-ranking-validation.md`
-- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v4/result-qullamaggie-cohorts-*.md`, `docs/research/archive-v4/result-qullamaggie-cohorts-ranking.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-ranking-validation.md`
+- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v2/result-qullamaggie-cohorts-*.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-ranking.md`
 
 ### Three-feature ranking weights
 
@@ -588,8 +588,8 @@ sub-floor band the production filter never lets through.
 - Validation deliberately avoids three traps: comparing schemes at a fixed gate (which compares selectivity, not skill — a score of 40 keeps 59% of signals under the old weights and 40% under the new), reading a result without a same-size random-subset null, and cutting top-K inside tie groups by date.
 - Result: the new weights win at every selectivity at s12 and s16 and are mixed at s20. The gate remains reasonable, and becomes a live filter at s20 where the old weights never dropped a single signal. Re-picking it at matched selectivity is what moved it from 40 to 44 on 2026-08-09.
 - **Script:** `scripts/qullamaggie-ranking-weights.py` (new)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-ranking-weights.md`
-- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v4/result-qullamaggie-cohorts-*.md`, `docs/research/archive-v4/result-qullamaggie-ranking-validation.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-ranking-weights.md`
+- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v2/result-qullamaggie-cohorts-*.md`, `docs/research/archive-v2/result-qullamaggie-ranking-validation.md`
 
 ### Ranking improvement loop
 
@@ -606,11 +606,11 @@ non-decreasing Sortino decile steps at s12 but 6/9 at s16 and 5/9 at s20, and
 
 **Per-iteration procedure:**
 
-1. Read `docs/research/archive-v4/result-qullamaggie-ranking-lab.md` — the current baseline and every
+1. Read `docs/research/archive-v2/result-qullamaggie-ranking-lab.md` — the current baseline and every
    hypothesis already tried, accepted or rejected.
 2. Pick the highest-value untried item from the backlog below, or a follow-up to whatever was
    accepted last. Prefer a hypothesis that attacks a *named* cause over one that tunes numbers.
-3. Write `docs/research/archive-v4/ranking-lab/candidates/cNNN-<slug>.json` with a one-sentence falsifiable
+3. Write `docs/research/archive-v2/ranking-lab/candidates/cNNN-<slug>.json` with a one-sentence falsifiable
    hypothesis in its `hypothesis` field — what should improve, and why that follows from the
    cause it attacks. Say what would make it wrong.
 4. Stage B only: run `--screen <feature>` first. A feature that fails the screen may not enter
@@ -661,8 +661,8 @@ failed), `sma_stack`, `pct_vs_sma200` + `sma200_slope_20d`, `base_depth_50d` /
 
 - **Spec:** `docs/specs/qullamaggie-ranking-loop.md` (protocol, acceptance rule, promotion)
 - **Script:** `scripts/qullamaggie-ranking-lab.py` (`--build-cache` once, then `--eval` / `--screen`)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-ranking-lab.md`
-- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v4/result-qullamaggie-cohorts-ranking.md`, `docs/research/archive-v4/result-qullamaggie-ranking-validation.md`, `docs/research/archive-v4/result-qullamaggie-ranking-weights.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-ranking-lab.md`
+- **References:** `turtlex/strategy/ranking/qullamaggie.py`, `docs/research/archive-v2/result-qullamaggie-cohorts-ranking.md`, `docs/research/archive-v2/result-qullamaggie-ranking-validation.md`, `docs/research/archive-v2/result-qullamaggie-ranking-weights.md`
 
 ### Portfolio pacing
 
@@ -687,8 +687,8 @@ failed), `sma_stack`, `pct_vs_sma200` + `sma200_slope_20d`, `base_depth_50d` /
 - Quarterly starts drawn from one ten-year window overlap heavily, so the dispersion columns rule
   out a large effect rather than resolving a small one.
 - **Script:** `scripts/qullamaggie-pacing.py` (reads the ranking-lab cache; no database needed)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-pacing.md`
-- **References:** `turtlex/research/portfolio_replay.py`, `docs/research/archive-v4/result-qullamaggie-ranking-lab.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-pacing.md`
+- **References:** `turtlex/research/portfolio_replay.py`, `docs/research/archive-v2/result-qullamaggie-ranking-lab.md`
 
 ## Portfolio simulation
 
@@ -768,7 +768,7 @@ without any ranking gate.
   - Provide N CAGR%   MaxDD%  Calmar  Sortino for different ranking deciles grouped by algorithms
   -->
 - Add your findings on how to improve the portfolio performance (Mean%, Sortino, Calmar).
-- Run the same portfolio simulation for periods 2010 : 2015, 2016 : 2020 and results to @docs/research/archive-v4/result-qullamaggie-portfolio-v4-2010-2015.md and @docs/research/archive-v4/result-qullamaggie-portfolio-v4-2016-2020.md
+- Run the same portfolio simulation for periods 2010 : 2015, 2016 : 2020 and results to @docs/research/archive-v2/result-qullamaggie-portfolio-v4-2010-2015.md and @docs/research/archive-v2/result-qullamaggie-portfolio-v4-2016-2020.md
 - <!-- **Deferred/considered ideas** (commented out in the original prompt):
   - Prefer always bk50d_s20_tr10_v1.3_roc100 signals, but if there is liquidity use bk50d_s15_tr15_v1.3_roc100 signals to reduce uninvested amounts.
   - Implement rank-based funding to choose the trade if several trades are available on the same day.
@@ -776,13 +776,13 @@ without any ranking gate.
   - Provide existing algorithms comparison with additional filter - sell stock if stock price is 5 days < 200SMA
   - Provide existing algorithms comparison with additional filter - sell stock if stock price has raised <5% during 120 days
   -->
-- **Results:** `docs/research/archive-v4/result-qullamaggie-portfolio-v4.md` (2021-2026 baseline) and
-  `docs/research/archive-v4/result-qullamaggie-portfolio-v4-2010-2015.md` (2010-2015 period) and
-  `docs/research/archive-v4/result-qullamaggie-portfolio-v4-2016-2020.md` (2016-2020 period).
+- **Results:** `docs/research/archive-v2/result-qullamaggie-portfolio-v4.md` (2021-2026 baseline) and
+  `docs/research/archive-v2/result-qullamaggie-portfolio-v4-2010-2015.md` (2010-2015 period) and
+  `docs/research/archive-v2/result-qullamaggie-portfolio-v4-2016-2020.md` (2016-2020 period).
 - **Scripts:**
-  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2010-01-01 --end-date 2015-12-31 --output docs/research/archive-v4/result-qullamaggie-portfolio-v4-2010-2015.md`
-  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2016-01-01 --end-date 2020-12-31 --output docs/research/archive-v4/result-qullamaggie-portfolio-v4-2016-2020.md`
-  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2021-01-01 --end-date 2026-06-26 --output docs/research/archive-v4/result-qullamaggie-portfolio-v4.md`
+  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2010-01-01 --end-date 2015-12-31 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4-2010-2015.md`
+  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2016-01-01 --end-date 2020-12-31 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4-2016-2020.md`
+  `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2021-01-01 --end-date 2026-06-26 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4.md`
 - **References:** `docs/research/qullamaggie-backtest-v4.md`, `scripts/qullamaggie-backtest-v4.py`, `scripts/qullamaggie-exit-sweep.py`
 - **Note — entry is the next-day open, and only that.** The limit-order entry comparison the script
   used to print (`close`, `close -1%`, `close -3%`, `close -5%`) was removed 2026-07-30 along with its
@@ -822,8 +822,8 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
   ```
 
 - **Script:** `scripts/qullamaggie-exit-sweep.py` (new)
-- **Results:** `docs/research/archive-v4/result-qullamaggie-exit-sweep.md`
-- **References:** `turtlex/research/qullamaggie.py` (shared signal layer, parity-tested), `turtlex/backtest/metrics.py` (`compute_trade_metrics`), `docs/research/archive-v4/result-qullamaggie-portfolio-v4.md` (baseline), `docs/research/archive-v4/result-qullamaggie-portfolio-v4-2010-2015.md` and `-2016-2020.md` (cross-checks for the earlier matrix windows)
+- **Results:** `docs/research/archive-v2/result-qullamaggie-exit-sweep.md`
+- **References:** `turtlex/research/qullamaggie.py` (shared signal layer, parity-tested), `turtlex/backtest/metrics.py` (`compute_trade_metrics`), `docs/research/archive-v2/result-qullamaggie-portfolio-v4.md` (baseline), `docs/research/archive-v2/result-qullamaggie-portfolio-v4-2010-2015.md` and `-2016-2020.md` (cross-checks for the earlier matrix windows)
 - **Note — the headline result is negative; keep the 366d time cap.** On the committed 2026-08-09 re-run
   **no variant of any idea cleared the pass bar** — 0 of 8 `regime`, 0 of 12 `trail`, 0 of 24 `dead`, 0 of 9
   `trend`, 0 of 5 `atr`, against a baseline of +50.84% CAGR / 2.168 Sortino / -27.91% MaxDD. The best variant
@@ -1002,8 +1002,8 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 
 - Provide mean trade performance and trade count if all trades are closed at the latest available adjusted close.
 - **Script:** `scripts/qullamaggie-trades-v4.py`
-- **Results:** `docs/research/archive-v4/result-qullamaggie-trades-v4.md`
-- **References:** `turtlex/research/qullamaggie.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
+- **Results:** `docs/research/archive-v2/result-qullamaggie-trades-v4.md`
+- **References:** `turtlex/research/qullamaggie.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** the signal layer is imported from `turtlex/research/qullamaggie.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and
   the runner agree on `(symbol, signal_date, entry_date, entry_price)`. The variant follows the strategy's
@@ -1021,16 +1021,16 @@ Run Ruff + mypy + pyright + pytest.
 
 ### Validate and run cohorts
 
-- Verify that the cohort descriptions in `@docs/research/archive-v4/prompts.md` match the code in `@scripts/*.py`. If there are discrepancies, ask how to proceed.
+- Verify that the cohort descriptions in `@docs/research/archive-v2/prompts.md` match the code in `@scripts/*.py`. If there are discrepancies, ask how to proceed.
 - Verify that the cohort results are in sync with the cohort Python code in `@scripts/*.py`. If they are not, re-run the script.
-- Validate the results in `@docs/research/archive-v4/result-qullamaggie-cohorts-*.md` and answer the following questions:
+- Validate the results in `@docs/research/archive-v2/result-qullamaggie-cohorts-*.md` and answer the following questions:
   - Are all filters in `@scripts/qullamaggie-backtest-v4.py` justified — does each one improve Mean% and/or Sortino? If any do not, surface those findings to the screen.
   - Is there a way to loosen the filters to generate more signals without degrading performance (Mean% and/or Sortino)? Surface those findings to the screen.
 
 ## Gap: what is still unvalidated
 
 `cooldown 30d` is the last filter with no **cohort** study, but it is not unmeasured: the relaxation sweep runs a
-`cd15` variant (30 -> 15 days) and `docs/research/archive-v4/result-qullamaggie-relax-sweep.md` reports it as mildly
+`cd15` variant (30 -> 15 days) and `docs/research/archive-v2/result-qullamaggie-relax-sweep.md` reports it as mildly
 favourable — N 1541 -> 1658, F/mo 11.2 -> 12.1, Mean% +57.76 -> +58.08, Sortino 3.454 -> 3.471 — and it survives
 into two of the three combos. What is missing is a cohort study sweeping the window properly (15/30/45/60), so
 the shape of the tradeoff past 15 days is unknown.

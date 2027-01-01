@@ -429,7 +429,7 @@ By 2016-2020 it wins every cell but modestly, and its main contribution there is
 s12's from ~−45% to ~−28%. In 2021-2026 it dominates.
 
 Note this is *not* explained by which era the weights were fitted on: the 40/35/25 split was derived
-from 2010-2020 signals (see `docs/research/archive-v4/result-qullamaggie-ranking-weights.md`), and 2010-2015 is
+from 2010-2020 signals (see `docs/research/archive-v2/result-qullamaggie-ranking-weights.md`), and 2010-2015 is
 the window where the gate performs worst. The fit was on year-demeaned cross-sectional returns,
 which strips exactly the time effect the portfolio sim is exposed to — so the two are not in
 contradiction, but the gate should be treated as a bull-regime amplifier rather than a universally
@@ -438,7 +438,7 @@ positive filter.
 ### Exit variations, across all three windows
 
 Mean CAGR delta against the plain 366d time cap, 9 config/size cells per window. Carried over from
-`docs/research/archive-v4/result-qullamaggie-exit-sweep.md`; **these figures predate the re-weighting** and have
+`docs/research/archive-v2/result-qullamaggie-exit-sweep.md`; **these figures predate the re-weighting** and have
 not been regenerated.
 
 ```text
@@ -452,6 +452,6 @@ cap remains the rule to beat.
 
 **Entry variations are no longer measured here.** The limit-order comparison this doc used to carry
 was removed from the script on 2026-07-30; that dimension belongs to
-`docs/research/archive-v4/result-qullamaggie-cohorts-limit-order.md` and
-`docs/research/archive-v4/result-qullamaggie-limit-fill-rate.md`, both of which need a re-run on the current
+`docs/research/archive-v2/result-qullamaggie-cohorts-limit-order.md` and
+`docs/research/archive-v2/result-qullamaggie-limit-fill-rate.md`, both of which need a re-run on the current
 weights before their numbers can be quoted against this table.
