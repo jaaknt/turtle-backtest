@@ -27,7 +27,7 @@ CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "traded-universe"
 
 # First signal date and last bar date the cache covers; the bars start qm.WARMUP_DAYS earlier.
 DATA_START = date(2010, 1, 1)
-DATA_END = date(2026, 6, 30)
+DATA_END = date(2026, 12, 31)
 
 Period = tuple[date, date]
 

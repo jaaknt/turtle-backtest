@@ -1,6 +1,6 @@
 # ADR Compression of bk50d_s20_v3.0, With Delisted Stocks
 
-Run date: 2027-01-01 12:41:30 Tallinn time
+Run date: 2027-01-01 13:06:28 Tallinn time
 
 ## Configuration
 
@@ -24,13 +24,13 @@ Run date: 2027-01-01 12:41:30 Tallinn time
 
 ## Results
 
-Only completed trades count. The prices end on 2026-06-30, so those bought after June 2025 are missing.
+Only completed trades count. The prices end on 2026-12-31, so those bought after 2025-12-30 are missing.
 
 The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
 can suppress a later one that passes. `all rules` is the version with the rule in place.
 
-v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is 16% of 1,523 in stocks
-still listed, 25% of 655 in stocks delisted since, and 35% of 319 in the first period.
+v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is 16% of 1,649 in stocks
+still listed, 25% of 659 in stocks delisted since, and 35% of 319 in the first period.
 The delisted ones without figures returned +13% on average, those with figures +26%, so part of the lead of
 v3.0 over v2.0 can come from figures that are missing rather than bad.
 
@@ -72,16 +72,16 @@ all rules           684   +45.78   +57.57    85.2     4.416   15.85    -50.85
 Cohort                N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ─────────────────────────────────────────────────────────────────────────────
 < 0.5                 2        —        —       —         —       —         —
-0.5 to 0.7           51   +17.85   +75.17    66.7     3.453    8.30    -70.36
-0.7 to 0.8           73    +4.29   +21.34    53.4     0.771    2.31    -76.20
-0.8 to 0.9          104   +22.24   +44.39    64.4     2.444    6.07    -58.37
-0.9 to 1            104    +7.95   +17.36    53.8     0.873    2.65    -60.26
-1 to 1.3            195    +0.94   +11.85    50.8     0.466    1.81    -70.49
->= 1.3               49    +5.98    +5.43    57.1     0.222    1.40    -73.25
+0.5 to 0.7           53   +17.85   +71.43    66.0     3.007    7.30    -75.44
+0.7 to 0.8           81    +4.22   +18.41    53.1     0.647    2.11    -79.28
+0.8 to 0.9          136   +20.60   +45.47    61.8     2.448    5.95    -59.83
+0.9 to 1            144   +14.24   +23.70    60.4     1.286    3.59    -58.57
+1 to 1.3            260    +7.27   +21.52    56.2     0.894    2.64    -68.95
+>= 1.3               67   +15.91   +12.74    64.2     0.590    2.18    -67.23
 ─────────────────────────────────────────────────────────────────────────────
-ALL                 578    +7.89   +25.05    56.2     1.080    3.01    -67.61
-<0.9 (kept)         230   +14.81   +43.91    61.7     1.969    4.85    -67.67
-all rules           276   +15.72   +40.53    60.5     1.830    4.54    -67.32
+ALL                 743   +12.63   +28.82    59.2     1.286    3.48    -67.47
+<0.9 (kept)         272   +13.59   +42.47    60.3     1.856    4.62    -70.63
+all rules           332   +15.72   +39.58    59.9     1.752    4.42    -69.93
 
 ### bk50d_s20_v2.0, 2010-01-01 – 2015-12-31
 
@@ -119,16 +119,16 @@ all rules          1259   +38.86   +47.91    77.3     2.547    7.69    -67.25
 
 Cohort                N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ─────────────────────────────────────────────────────────────────────────────
-< 0.5                 2        —        —       —         —       —         —
-0.5 to 0.7           83   +11.63   +57.73    60.2     2.091    5.04    -84.26
-0.7 to 0.8          147    -0.03   +15.94    49.7     0.539    1.91    -81.02
-0.8 to 0.9          255   +10.64   +37.21    56.1     1.392    3.51    -77.51
-0.9 to 1            285    -1.21   +16.70    48.8     0.541    1.94    -83.58
-1 to 1.3            492    -8.73    +3.29    43.1     0.101    1.16    -85.37
->= 1.3               99    -5.58    +9.66    47.5     0.313    1.52    -82.09
+< 0.5                 3        —        —       —         —       —         —
+0.5 to 0.7           89   +11.63   +55.64    60.7     1.926    4.71    -84.39
+0.7 to 0.8          171    +0.77   +16.19    50.3     0.553    1.94    -81.96
+0.8 to 0.9          323    +6.89   +36.59    55.4     1.379    3.49    -75.88
+0.9 to 1            368    +2.25   +19.82    52.4     0.687    2.24    -80.56
+1 to 1.3            624    -2.83   +11.70    48.2     0.383    1.64    -83.26
+>= 1.3              132    +1.02   +15.31    52.3     0.522    1.92    -80.51
 ─────────────────────────────────────────────────────────────────────────────
-ALL                1363    -1.78   +17.64    48.9     0.580    1.98    -82.77
-<0.9 (kept)         487    +4.89   +34.32    55.0     1.238    3.22    -79.44
-all rules           600    +4.23   +29.55    53.5     1.014    2.81    -83.60
+ALL                1710    +2.26   +21.29    51.8     0.731    2.28    -81.22
+<0.9 (kept)         586    +5.28   +33.78    54.9     1.221    3.19    -79.22
+all rules           730    +4.64   +29.61    53.8     1.034    2.86    -82.42
 
 ```

@@ -1,6 +1,6 @@
 # RSI(14) of bk50d_s20_v3.0, With Delisted Stocks
 
-Run date: 2027-01-01 12:41:30 Tallinn time
+Run date: 2027-01-01 13:06:28 Tallinn time
 
 ## Configuration
 
@@ -24,13 +24,13 @@ Run date: 2027-01-01 12:41:30 Tallinn time
 
 ## Results
 
-Only completed trades count. The prices end on 2026-06-30, so those bought after June 2025 are missing.
+Only completed trades count. The prices end on 2026-12-31, so those bought after 2025-12-30 are missing.
 
 The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
 can suppress a later one that passes. `all rules` is the version with the rule in place.
 
-v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is 16% of 1,523 in stocks
-still listed, 25% of 655 in stocks delisted since, and 35% of 319 in the first period.
+v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is 16% of 1,649 in stocks
+still listed, 25% of 659 in stocks delisted since, and 35% of 319 in the first period.
 The delisted ones without figures returned +13% on average, those with figures +26%, so part of the lead of
 v3.0 over v2.0 can come from figures that are missing rather than bad.
 
@@ -74,17 +74,17 @@ all rules           684   +45.78   +57.57    85.2     4.416   15.85    -50.85
 Cohort                N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ─────────────────────────────────────────────────────────────────────────────
 < 40                  1        —        —       —         —       —         —
-40 to 50             14   +57.05   +76.48    71.4       n/a    8.85    -71.87
-50 to 60             59   +16.83   +27.87    59.3     1.200    3.21    -70.41
-60 to 70            151   +14.46   +48.84    60.9     2.310    5.61    -66.01
-70 to 75             70   +15.73   +22.24    62.9     1.138    3.36    -63.72
-75 to 80             90    +5.72   +21.41    53.3     0.900    2.62    -71.02
-80 to 90            117    +3.59   +29.29    55.6     1.321    3.48    -63.68
->= 90                45   +24.16   +83.02    64.4     4.877   11.13    -54.58
+40 to 50             16   +37.85   +70.60    75.0       n/a    9.28    -71.87
+50 to 60             74   +15.10   +27.81    55.4     1.135    3.08    -76.44
+60 to 70            179   +13.84   +47.32    60.3     2.209    5.40    -67.96
+70 to 75             88   +20.74   +31.11    64.8     1.724    4.70    -62.39
+75 to 80            112    +5.72   +23.25    54.5     1.029    2.93    -69.80
+80 to 90            142    +4.15   +28.20    57.0     1.258    3.39    -64.25
+>= 90                51   +17.78   +73.47    66.7     3.767    9.35    -76.14
 ─────────────────────────────────────────────────────────────────────────────
-ALL                 547   +12.91   +37.81    59.0     1.737    4.37    -66.01
-<70 (kept)          225   +19.23   +44.59    60.9     2.007    4.95    -67.52
-all rules           276   +15.72   +40.53    60.5     1.830    4.54    -67.32
+ALL                 663   +12.74   +37.24    59.4     1.709    4.37    -67.55
+<70 (kept)          270   +17.34   +42.96    59.6     1.899    4.73    -70.03
+all rules           332   +15.72   +39.58    59.9     1.752    4.42    -69.93
 
 ### bk50d_s20_v2.0, 2010-01-01 – 2015-12-31
 
@@ -125,16 +125,16 @@ all rules          1259   +38.86   +47.91    77.3     2.547    7.69    -67.25
 Cohort                N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ─────────────────────────────────────────────────────────────────────────────
 < 40                  2        —        —       —         —       —         —
-40 to 50             37   +25.33   +56.43    56.8     1.936    4.72    -88.41
-50 to 60            159    +3.63   +25.52    52.8     0.787    2.38    -90.75
-60 to 70            315    +4.20   +29.46    53.0     1.048    2.87    -78.65
-70 to 75            170    +5.98   +17.86    52.4     0.634    2.13    -79.54
-75 to 80            171    -0.78   +17.12    48.5     0.671    2.16    -73.44
-80 to 90            220    +4.62   +23.73    56.8     0.974    2.82    -69.41
->= 90                71   +18.71   +77.39    63.4     4.465   10.08    -57.11
+40 to 50             45   +27.95   +51.50    60.0     1.869    4.65    -83.55
+50 to 60            197    +0.77   +24.27    50.3     0.753    2.30    -89.23
+60 to 70            366    +4.42   +30.31    53.8     1.089    2.95    -76.78
+70 to 75            213    +7.15   +21.30    53.5     0.780    2.41    -77.13
+75 to 80            217    +3.16   +23.00    53.9     0.967    2.80    -71.40
+80 to 90            268    +4.62   +24.49    57.1     1.027    2.93    -68.97
+>= 90                81   +18.71   +79.82    66.7     4.317   10.45    -62.75
 ─────────────────────────────────────────────────────────────────────────────
-ALL                1145    +4.60   +28.25    53.7     1.037    2.88    -78.49
-<70 (kept)          513    +4.22   +30.53    53.2     1.030    2.84    -83.97
-all rules           600    +4.23   +29.55    53.5     1.014    2.81    -83.60
+ALL                1389    +5.21   +29.51    54.9     1.107    3.04    -77.50
+<70 (kept)          610    +4.23   +30.21    53.1     1.029    2.83    -82.81
+all rules           730    +4.64   +29.61    53.8     1.034    2.86    -82.42
 
 ```

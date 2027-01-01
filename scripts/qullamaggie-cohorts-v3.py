@@ -14,6 +14,7 @@ download-sec-reports. A company whose figures are unknown is no v3.0 signal; eac
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 import polars as pl
@@ -139,7 +140,8 @@ def intro(stocks: tu.TradedUniverse, trades: pl.DataFrame, company_checks: basel
     first = pl.col("date") <= tu.PERIODS[0][1]
     missing = cohorts.returns(trades, ~listed & ~pl.col("known")).mean()
     present = cohorts.returns(trades, ~listed & pl.col("known")).mean()
-    return f"""Only completed trades count. The prices end on {tu.DATA_END}, so those bought after June 2025 are missing.
+    last_entry = tu.DATA_END - timedelta(days=qm.HOLD_CAL)
+    return f"""Only completed trades count. The prices end on {tu.DATA_END}, so those bought after {last_entry} are missing.
 
 The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
 can suppress a later one that passes. `all rules` is the version with the rule in place.
