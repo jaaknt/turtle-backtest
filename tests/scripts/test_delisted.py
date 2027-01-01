@@ -51,3 +51,9 @@ def test_run_filters_split_the_trades(study: ModuleType) -> None:
     trades = pl.DataFrame({"symbol": ["X", "X", "GONE", "GONE"], "size": ["today", "limits", "limits", "10000000"]})
     runs = study.run_filters(frozenset({"X"}))
     assert {run: trades.filter(condition).height for run, condition in runs.items()} == {"A": 1, "B": 1, "C": 2}
+
+
+def test_month_starts(study: ModuleType) -> None:
+    days = [date(2020, 1, 2) + timedelta(days=i) for i in range(500)]
+    starts = [days[i] for i in study.month_starts(days)]
+    assert starts == [date(2020, 1, 2), *(date(2020, month, 1) for month in range(2, 13))]

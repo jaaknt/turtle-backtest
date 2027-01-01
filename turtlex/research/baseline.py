@@ -31,6 +31,7 @@ def get_signals(
     company_checks: Checks,
     sma_thresh: float = qm.SMA_THRESH,
     drop: Collection[str] = (),
+    size: pl.Expr | None = None,
 ) -> pl.DataFrame:
     """Apply the rules of the baseline.
 
@@ -41,11 +42,13 @@ def get_signals(
         company_checks: Returns the checks of a ticker as known on a date, None when unknown
         sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
         drop: Names from `qm.entry_filters` to leave out, for a study that measures one of them
+        size: The size filter, for a study that compares others; None for the baseline's, `tu.traded_enough()`
 
     Returns:
         The signals sorted by (date, symbol), as from `qm.get_signals`.
     """
-    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop={"avg_vol", *drop}, extra=[tu.traded_enough()], cooldown=0)
+    extra = [tu.traded_enough() if size is None else size]
+    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop={"avg_vol", *drop}, extra=extra, cooldown=0)
     checks = [company_checks(fixes.company_ticker(symbol), day) for symbol, day in breakouts.select("symbol", "date").iter_rows()]
     passed = pl.Series([c is not None and c.passed == 2 for c in checks], dtype=pl.Boolean)
     # The cooldown comes last: a breakout of a company that fails the checks is no signal, so it starts none

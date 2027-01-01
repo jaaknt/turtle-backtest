@@ -67,3 +67,14 @@ def test_old_shares_are_checked_under_the_ticker_of_the_company() -> None:
 
     assert asked == {"WLL.US"}
     assert set(signals["symbol"]) == {"WLL_1.US"}
+
+
+def test_another_size_filter_replaces_the_traded_value() -> None:
+    df = qm.add_indicators(tu.add_traded_value(qm.prepare_bars(_bars("AAA.US", breakout=True).rename({"close": "raw_close"}))))
+    too_small = df.with_columns(pl.lit(1.0).alias("traded_value"))
+
+    def count(size: pl.Expr | None) -> int:
+        return baseline.get_signals(too_small, set(df["date"]), date.min, lambda _s, _d: CompanyChecks(FIRST, 1.0, 0.0), size=size).height
+
+    assert count(None) == 0
+    assert count(pl.col("symbol") == "AAA.US") == 1
