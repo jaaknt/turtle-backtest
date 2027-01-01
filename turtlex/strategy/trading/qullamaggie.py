@@ -1,10 +1,11 @@
 import logging
+from collections.abc import Callable
 from datetime import date, timedelta
 
 import polars as pl
 
 from turtlex.common.enums import TimeFrameUnit
-from turtlex.model import Signal
+from turtlex.model import CompanyChecks, Signal
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.strategy.ranking.base import RankingStrategy
@@ -15,13 +16,15 @@ logger = logging.getLogger(__name__)
 
 
 class QullamaggieStrategy(TradingStrategy):
-    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v2.0).
+    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.0).
 
-    Port of the signal in docs/research/qullamaggie-backtest-v4.md:
+    The rules are in docs/research/baseline-v3.md:
     adjusted close breaks above the max of the prior 50 closes while sitting
     more than `sma_thresh` (20% by default) above the 50-day SMA, with a
     volume-surge cap, a 12-month ROC cap, RSI/ADR filters, a $5-$250
-    raw-close band, and a SPY > 200d SMA market-regime gate. Signals
+    raw-close band, and a SPY > 200d SMA market-regime gate. The stock must
+    have traded enough at the time (`TRADED_VALUE_LIMITS`), and its company
+    must pass both checks of `CompanyChecks`; unknown counts as failed. Signals
     within 30 calendar days of the previous accepted trigger are suppressed.
 
     The `vol_dry_up` condition (`avg_vol_10 < 0.90 x avg_vol_50`) was dropped
@@ -41,11 +44,10 @@ class QullamaggieStrategy(TradingStrategy):
     # stocks it is the only filter with a large, reliable effect, but the strategy still trails SPY. See
     # docs/research/summary-delisted-stocks.md.
     SMA_THRESH = 0.20
-    # Lowered 500K -> 100K on 2026-08-02. Volume predicts nothing above 100K — `>=500K` was
-    # indistinguishable from no floor while discarding 42% of signals — but `(<100K)` is
-    # genuinely bad (median +6.8% vs ~+40%, CVaR95 -86.6%). See
-    # docs/research/archive-v4/result-qullamaggie-cohorts-avg-vol.md.
-    MIN_AVG_VOL = 100_000
+    # Median dollars traded a day, by first date. Replaced the market cap of today, which knows the
+    # future, and the minimum volume of 100K shares on 2027-01-01. The first also covers earlier dates.
+    TRADED_VALUE_LIMITS = ((date(2010, 1, 1), 10_000_000), (date(2016, 1, 1), 12_000_000), (date(2021, 1, 1), 15_000_000))
+    TRADED_VALUE_DAYS = 50
     MIN_PRICE = 5.0
     MAX_PRICE = 250.0
     COOLDOWN_DAYS = 30
@@ -79,6 +81,7 @@ class QullamaggieStrategy(TradingStrategy):
         warmup_period: int = 730,  # 2 years: covers 252d ROC lookback + 50d windows + shift
         min_bars: int = 300,  # backtest's minimum-history rule
         sma_thresh: float = SMA_THRESH,
+        company_checks: Callable[[str, date], CompanyChecks | None] | None = None,
     ):
         """
         Initialize the Qullamaggie breakout strategy.
@@ -91,9 +94,12 @@ class QullamaggieStrategy(TradingStrategy):
             min_bars: Minimum number of bars required for analysis
             sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
                 on the breakout day (0.20 = 20%)
+            company_checks: Returns the checks of a ticker as known on a date, None when unknown. Has to
+                be given here or set before the first signals are asked for
         """
         super().__init__(bars_history, ranking_strategy, time_frame_unit, warmup_period, min_bars)
         self.sma_thresh = sma_thresh
+        self.company_checks = company_checks
         self._regime_dates: set[date] = set()
         self._regime_dates_key: tuple[date, date] | None = None
 
@@ -109,7 +115,7 @@ class QullamaggieStrategy(TradingStrategy):
         """
         return super().describe_parameters() | {
             "sma_thresh": self.sma_thresh,
-            "min_avg_vol": self.MIN_AVG_VOL,
+            "traded_value_limits": {str(first): value for first, value in self.TRADED_VALUE_LIMITS},
             "min_price": self.MIN_PRICE,
             "max_price": self.MAX_PRICE,
             "cooldown_days": self.COOLDOWN_DAYS,
@@ -123,17 +129,17 @@ class QullamaggieStrategy(TradingStrategy):
 
     def get_universe(self, ticker_repo: TickerQueryRepository, limit: int | None = None) -> list[str]:
         """
-        Return the backtest's fundamentals-based universe instead of a symbol group.
+        Return every US common stock with bars instead of a symbol group.
 
         Args:
             ticker_repo: Repository used to query the ticker universe
             limit: Optional maximum number of symbols to return
 
         Returns:
-            list[str]: US common stocks with market cap >= 1.5B, excluding the
-            `EXCLUDED_SECTORS` sectors (turtlex/repository/tables.py)
+            list[str]: Listed and delisted stocks, without the old tickers of renamed companies. Size is
+            judged on the signal date instead (`TRADED_VALUE_LIMITS`)
         """
-        return ticker_repo.get_qullamaggie_qualified_symbols(limit=limit)
+        return [code for code, _name, _listed in ticker_repo.get_stocks_with_bars()][:limit]
 
     def collect_data(self, ticker: str, start_date: date, end_date: date) -> bool:
         """
@@ -154,8 +160,8 @@ class QullamaggieStrategy(TradingStrategy):
         if not super().collect_data(ticker, start_date, end_date):
             return False
         self.pl_df = self.pl_df.filter((pl.col("close") > 0) & (pl.col("adjusted_close") > 0) & (pl.col("volume") > 0))
-        if self.pl_df.shape[0] < self.min_bars:
-            return False
+        if self.pl_df.shape[0] < self.min_bars or self.pl_df["date"].max() < start_date:  # type: ignore[operator]
+            return False  # too short, or delisted before the period
         self._load_regime_dates(start_date, end_date)
         return True
 
@@ -186,7 +192,8 @@ class QullamaggieStrategy(TradingStrategy):
         absolute price-band filter. Adds the following columns:
         - rsi14: RSI(14) of the prior-day adjusted close (simple rolling means)
         - sma50: 50-day SMA of the prior-day adjusted close
-        - avg_vol_10 / avg_vol_20 / avg_vol_50: rolling means of prior-day volume
+        - avg_vol_10 / avg_vol_50: rolling means of prior-day volume
+        - traded_value: median dollars traded a day over the prior TRADED_VALUE_DAYS
         - max_c_50d: rolling max of the prior 50 adjusted closes (breakout level)
         - adr_pct: 20-day mean of prior-day (high-low)/low on adjusted prices
         - adr_pct_change: 10-day / 50-day ADR ratio (contraction check)
@@ -222,6 +229,11 @@ class QullamaggieStrategy(TradingStrategy):
             pl.col("adj_close").shift(1).alias("_c1"),
             pl.col("volume").cast(pl.Float64).shift(1).alias("_v1"),
             ((pl.col("adj_high") - pl.col("adj_low")) / pl.col("adj_low")).shift(1).alias("_rp1"),
+            # EODHD adjusts volume for splits but not the raw close, so this needs the adjusted one
+            (pl.col("adj_close") * pl.col("volume"))
+            .shift(1)
+            .rolling_median(self.TRADED_VALUE_DAYS, min_samples=self.TRADED_VALUE_DAYS)
+            .alias("traded_value"),
         )
         # RSI(14) on the prior-day close, simple rolling means (not Wilder smoothing)
         df = df.with_columns(pl.col("_c1").diff(1).alias("_diff"))
@@ -238,7 +250,6 @@ class QullamaggieStrategy(TradingStrategy):
         df = df.with_columns(
             pl.col("_c1").rolling_mean(50, min_samples=50).alias("sma50"),
             pl.col("_v1").rolling_mean(50, min_samples=50).alias("avg_vol_50"),
-            pl.col("_v1").rolling_mean(20, min_samples=20).alias("avg_vol_20"),
             pl.col("_v1").rolling_mean(10, min_samples=10).alias("avg_vol_10"),
             pl.col("_c1").rolling_max(50, min_samples=50).alias("max_c_50d"),
             pl.col("_rp1").rolling_mean(20, min_samples=20).alias("adr_pct"),
@@ -261,7 +272,16 @@ class QullamaggieStrategy(TradingStrategy):
             + ["_tr_max", "_tr_min", "_tr_mean"]
         )
 
+    def _traded_value_limit(self) -> pl.Expr:
+        """The traded value a stock must reach, by the date of the row."""
+        limit = pl.lit(self.TRADED_VALUE_LIMITS[0][1])
+        for first, value in self.TRADED_VALUE_LIMITS[1:]:
+            limit = pl.when(pl.col("date") >= first).then(value).otherwise(limit)
+        return limit
+
     def _get_polars_signals(self, ticker: str, start_date: date) -> list[Signal]:
+        if self.company_checks is None:
+            raise ValueError("QullamaggieStrategy needs company_checks; every company would be unknown without them")
         self.calculate_indicators_pl()
         candidates = self.pl_df.filter(
             pl.col("sma50").is_not_null()
@@ -272,7 +292,7 @@ class QullamaggieStrategy(TradingStrategy):
             & (pl.col("rsi14") < self.RSI_CAP)
             & (pl.col("close") > self.MIN_PRICE)
             & (pl.col("close") < self.MAX_PRICE)
-            & (pl.col("avg_vol_20") >= self.MIN_AVG_VOL)
+            & (pl.col("traded_value") >= self._traded_value_limit())
             & (pl.col("adr_pct") >= self.ADR_MIN)
             & (pl.col("adr_pct_change") < self.ADR_CHANGE_CAP)
             & (pl.col("adj_close") > pl.col("max_c_50d"))
@@ -287,14 +307,18 @@ class QullamaggieStrategy(TradingStrategy):
 
         # Cooldown runs over the full fetched window (warmup included) so a
         # trigger just before start_date suppresses an early in-range signal.
-        signal_dates: list[date] = []
+        # A breakout of a company that fails the checks is no signal, so it starts none.
+        checks_by_date: dict[date, CompanyChecks] = {}
         last_trigger: date | None = None
         for d in candidates["date"].to_list():
             if last_trigger is not None and (d - last_trigger).days <= self.COOLDOWN_DAYS:
                 continue
+            checks = self.company_checks(ticker, d)
+            if checks is None or checks.passed != 2:
+                continue
             last_trigger = d
             if d >= start_date:
-                signal_dates.append(d)
+                checks_by_date[d] = checks
         rows_by_date = {row["date"]: row for row in candidates.iter_rows(named=True)}
         # `close`/`open` are the raw columns throughout, so both reported prices are the ones a
         # broker screen shows. A signal on the final loaded bar has no next open yet -- and the
@@ -310,6 +334,7 @@ class QullamaggieStrategy(TradingStrategy):
                 signal_close=float(rows_by_date[d]["close"]),
                 next_open=next_open_by_date.get(d),
                 indicators={name: float(rows_by_date[d][name]) for name in self.REPORTED_INDICATORS if rows_by_date[d][name] is not None},
+                checks=checks,
             )
-            for d in signal_dates
+            for d, checks in checks_by_date.items()
         ]

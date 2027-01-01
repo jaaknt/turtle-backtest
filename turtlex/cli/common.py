@@ -4,16 +4,23 @@ import argparse
 import functools
 import logging
 from collections.abc import Callable, Mapping
+from datetime import date, timedelta
 
 from turtlex.common.cli import iso_date_type, key_value_type
 from turtlex.config.settings import Settings
 from turtlex.repository.ingest.job_run import JobRunRepository
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.service.company_report_service import CompanyReportService
 from turtlex.service.job_run_service import JobRunRecorder
 from turtlex.strategy.factory import RANKING_STRATEGIES, TRADING_STRATEGIES, get_ranking_strategy, get_trading_strategy
 from turtlex.strategy.trading.base import TradingStrategy
+from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 logger = logging.getLogger(__name__)
+
+# Some company files nearly every working day and the download is weekly, so a longer gap means that it fails
+MAX_REPORTS_GAP_DAYS = 30
 
 
 def add_logging_args(parser: argparse.ArgumentParser) -> None:
@@ -78,6 +85,25 @@ def log_parameters(label: str, params: Mapping[str, object]) -> None:
     logger.info(f"{label}: {', '.join(f'{name}={value}' for name, value in params.items())}")
 
 
+def load_company_reports(settings: Settings, needed_until: date | None = None) -> CompanyReportService:
+    """Open the stored SEC reports for every ticker with a company number, listed or delisted.
+
+    Args:
+        settings: Loaded application settings, used for the database engine
+        needed_until: Last signal date, for a caller that filters on the checks. Without recent reports
+            companies would be unknown, which looks like a quiet market. None accepts any reports
+
+    Raises:
+        ValueError: If `needed_until` is given and the reports are missing or end too long before it
+    """
+    reports = CompanyReportService(ciks=TickerQueryRepository(settings.engine).get_ciks())
+    if needed_until is not None:
+        newest = reports.newest_report
+        if newest is None or newest < min(needed_until, date.today()) - timedelta(days=MAX_REPORTS_GAP_DAYS):
+            raise ValueError(f"The company checks need recent SEC reports, the newest is from {newest}; run download-sec-reports")
+    return reports
+
+
 def resolve_trading_strategy(
     args: argparse.Namespace, settings: Settings, recorder: JobRunRecorder
 ) -> tuple[TradingStrategy, DailyBarsQueryRepository]:
@@ -88,7 +114,7 @@ def resolve_trading_strategy(
     the configuration its run used without repeating the call itself.
 
     Args:
-        args: Parsed CLI arguments, must have `trading_strategy`, `ranking_strategy` and `trading_param`
+        args: Parsed CLI arguments, must have `trading_strategy`, `ranking_strategy`, `trading_param` and `end_date`
         settings: Loaded application settings, used for the database engine
         recorder: Job-run recorder receiving the resolved parameters as the "strategy" section
 
@@ -96,12 +122,15 @@ def resolve_trading_strategy(
         Tuple of (trading_strategy, bars_history)
 
     Raises:
-        ValueError: If either strategy name is unknown, or a --trading-param key/value is not
-            accepted by the selected trading strategy
+        ValueError: If either strategy name is unknown, a --trading-param key/value is not
+            accepted by the selected trading strategy, or the strategy needs SEC reports and recent
+            ones are missing
     """
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
     ranking_strategy = get_ranking_strategy(args.ranking_strategy)
     trading_strategy = get_trading_strategy(args.trading_strategy, ranking_strategy, bars_history, args.trading_param)
+    if isinstance(trading_strategy, QullamaggieStrategy):
+        trading_strategy.company_checks = load_company_reports(settings, args.end_date).checks
     parameters = trading_strategy.describe_parameters()
     log_parameters(f"{args.trading_strategy} parameters", parameters)
     recorder.add_parameters("strategy", parameters)

@@ -139,3 +139,6 @@ Both changes together, compared with the rules now:
 On 2026-12-29 the live scan, the strategy's default and the baseline moved to more than 20% above the 50-day average
 without a ranking limit (`bk50d_s20_v2.0`). It is the better of the two, not a strategy that beats SPY. "Rules now" on this
 page and in the studies means the rules until then.
+
+On 2027-01-01 the baseline moved on to [`bk50d_s20_v3.0`](baseline-v3.md), which adds two checks of the company and chooses
+stocks by their traded value at the time.

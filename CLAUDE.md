@@ -39,11 +39,14 @@ relax sweep) peaks at ~3.5 GB.
 
 ## Baseline algorithm
 
-**`bk50d_s20_v2.0`** is the reference for every comparison, example, study and doc, so quoted
-numbers stay comparable: a 50-day-high breakout more than 20% above the 50-day SMA, entered at the
-next day's adjusted open, held 366 calendar days, with no ranking limit. Until 2026-12-29 it was `bk50d_s12_v2.0` (12%) gated at
-`QullamaggieRanking` `MIN_RANKING >= 44`; the `*-delisted` studies and older documents still mean that by
-"rules now". Neither beats SPY (`docs/research/summary-delisted-stocks.md`). Definition: `docs/research/qullamaggie-backtest-v4.md` (Step 1).
+**`bk50d_s20_v3.0`** is the reference for every comparison, example, study and doc, so quoted
+numbers stay comparable: a 50-day-high breakout at least 20% above the 50-day SMA, of a stock that traded
+enough at the time and a company that passes both SEC checks, entered at the next day's adjusted open,
+held 366 calendar days, with no ranking, sector or market cap limit. Rules and results:
+`docs/research/baseline-v3.md`. Before it: `bk50d_s20_v2.0` until 2027-01-01, and until 2026-12-29
+`bk50d_s12_v2.0` (12%) gated at `QullamaggieRanking` `MIN_RANKING >= 44`, which the `*-delisted` studies and
+older documents still mean by "rules now". The 2.0 versions don't beat SPY
+(`docs/research/summary-delisted-stocks.md`); 3.0 did in 2016-2026, but its checks were picked on those years.
 
 ## Architecture
 
@@ -61,8 +64,9 @@ next day's adjusted open, held 366 calendar days, with no ranking limit. Until 2
   `RANKING_STRATEGIES`) are the name → class mapping; CLIs derive argparse `choices` from them,
   never a hardcoded list. Implementations live in `turtlex/strategy/{trading,exit,ranking}/`
   behind the ABC in each `base.py` ([docs/strategy.md](docs/strategy.md)).
-- **`turtlex/research/qullamaggie.py`** is the bulk mirror of `QullamaggieStrategy`; keep both.
-  `tests/research/test_qullamaggie_parity.py` keeps their signals and filter constants identical.
+- **`turtlex/research/baseline.py`** is the bulk mirror of `QullamaggieStrategy`; keep both.
+  `tests/research/test_qullamaggie_parity.py` keeps their signals and filter constants identical. It builds on
+  `turtlex/research/qullamaggie.py` (`qm`), which holds the v2.0 filters that the studies compare.
   Studies run on `turtlex/research/traded_universe.py` (delisted stocks included) and
   `turtlex/research/cohorts.py`, and drop filters by name (`qm.get_signals(drop=…)`). The older
   studies are under the git tag `research-v4`, their results in `docs/research/archive-v4/`.

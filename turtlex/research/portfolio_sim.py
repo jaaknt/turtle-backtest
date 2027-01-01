@@ -66,7 +66,7 @@ class SimMarket:
         """Unpack an adjusted bar frame into per-symbol arrays.
 
         Args:
-            bars: Frame with symbol, date, adj_close and adj_open (from `qm.load_bars`)
+            bars: Frame with symbol, date, adj_close and adj_open (from `qm.prepare_bars`)
             cal: Trading days of the evaluation window, from `qm.load_trading_days`
 
         Returns:

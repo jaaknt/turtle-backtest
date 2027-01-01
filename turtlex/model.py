@@ -5,12 +5,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+# The share count has to grow by less than this over a year
 MAX_SHARE_GROWTH = 0.05
 
 
 @dataclass(frozen=True)
 class CompanyChecks:
-    """What the newest SEC report before a signal says about the company. Recorded, never a filter.
+    """What the newest SEC report before a signal says about the company.
 
     Attributes:
         report_filed: Filing date of that 10-Q or 10-K
@@ -30,8 +31,8 @@ class CompanyChecks:
 
     @property
     def no_dilution_ok(self) -> bool | None:
-        """Whether the share count grew by at most MAX_SHARE_GROWTH; None if unknown."""
-        return None if self.share_growth is None else self.share_growth <= MAX_SHARE_GROWTH
+        """Whether the share count grew by less than MAX_SHARE_GROWTH; None if unknown."""
+        return None if self.share_growth is None else self.share_growth < MAX_SHARE_GROWTH
 
     @property
     def passed(self) -> int | None:

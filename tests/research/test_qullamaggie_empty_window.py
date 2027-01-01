@@ -8,7 +8,6 @@ contract each docstring states: the columns do not depend on whether there are r
 """
 
 from datetime import date, timedelta
-from unittest.mock import MagicMock
 
 import polars as pl
 
@@ -64,15 +63,3 @@ def test_empty_entries_can_be_filtered_on_date() -> None:
     _, _, entries = _chain(_universe_frame(0))
 
     assert entries.filter(pl.col("date") >= START).is_empty()
-
-
-def test_load_bars_returns_the_documented_columns_for_an_uncovered_window() -> None:
-    """`load_bars` promises adj_* columns; a window with no bars is not an exemption."""
-    repo = MagicMock()
-    repo.get_qualified_universe_bars_pl.return_value = pl.DataFrame(schema=UNIVERSE_BARS_SCHEMA)
-
-    result = research.load_bars(repo, START, START + timedelta(days=30))
-
-    assert result.is_empty()
-    for column in ("symbol", "date", "raw_close", "adj_open", "adj_close", "adj_high", "adj_low", "volume"):
-        assert column in result.columns

@@ -11,9 +11,10 @@ import pytest
 from pytest_mock import MockerFixture
 
 from turtlex.cli import common as common_cli
-from turtlex.cli.common import build_common_analysis_parser, resolve_trading_strategy, run_cli, run_job
+from turtlex.cli.common import build_common_analysis_parser, load_company_reports, resolve_trading_strategy, run_cli, run_job
 from turtlex.config.model import JobRunsConfig
 from turtlex.service.job_run_service import JobRunRecorder
+from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 
 class TestBuildCommonAnalysisParser:
@@ -60,6 +61,23 @@ class TestBuildCommonAnalysisParser:
             build_common_analysis_parser().parse_args(
                 ["--start-date", "2024-06-03", "--end-date", "2024-06-07", "--ranking-strategy", "nope"]
             )
+
+
+class TestLoadCompanyReports:
+    @pytest.mark.parametrize("newest", [None, date(2026, 11, 28)])
+    def test_missing_or_old_reports_are_an_error(self, mocker: MockerFixture, newest: date | None) -> None:
+        """Companies would be unknown, and the missing signals would look like a quiet market."""
+        mocker.patch("turtlex.cli.common.CompanyReportService").return_value.newest_report = newest
+
+        with pytest.raises(ValueError, match="download-sec-reports"):
+            load_company_reports(MagicMock(), date(2026, 12, 29))
+        load_company_reports(MagicMock())  # only shown, so any will do
+
+    def test_reports_may_end_shortly_before_the_last_signal_date(self, mocker: MockerFixture) -> None:
+        service = mocker.patch("turtlex.cli.common.CompanyReportService").return_value
+        service.newest_report = date(2026, 11, 29)
+
+        assert load_company_reports(MagicMock(), date(2026, 12, 29)) is service
 
 
 class TestResolveTradingStrategy:
@@ -118,6 +136,18 @@ class TestResolveTradingStrategy:
 
         recorder.add_parameters.assert_called_once_with("strategy", {"sma_thresh": 0.2})
         trading_strategy.describe_parameters.assert_called_once()
+
+    def test_qullamaggie_gets_the_company_checks(self, mocker: MockerFixture) -> None:
+        load = mocker.patch("turtlex.cli.common.load_company_reports")
+        reports, settings, end = load.return_value, MagicMock(), date(2026, 12, 29)
+        args = argparse.Namespace(trading_strategy="qullamaggie", ranking_strategy="qullamaggie", trading_param=[], end_date=end)
+
+        strategy, _bars_history = resolve_trading_strategy(args, settings, MagicMock())
+
+        load.assert_called_once_with(settings, end)
+
+        assert isinstance(strategy, QullamaggieStrategy)
+        assert strategy.company_checks is reports.checks
 
     def test_propagates_value_error_for_unknown_strategy(self, mocker: MockerFixture) -> None:
         mocker.patch("turtlex.cli.common.DailyBarsQueryRepository")

@@ -8,7 +8,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 
 ### Signals: s20 with cohorts
 
-**Goal:** Provide `bk50d_s20_v2.0` signals, without a ranking limit, for period 2026-06-01 : today.
+**Goal:** Provide `bk50d_s20_v3.0` signals ([rules](baseline-v3.md)) for period 2026-06-01 : today.
 
 - **Output columns:**
 
@@ -19,9 +19,7 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
   - `Ranking`, `Entry $`, `Curr Price` and `Change %` sit at the end on purpose: they are what the eye
     lands on, so they read off the right edge rather than from between `Sector` and the indicator block.
   - `%abv SMA50`, `ADR%`, `ADR_CHG`, `VOL_DRY`, `RSI14`, `TR%`, `ROC252%` must be calculated on the **signal** date, since that is the bar every filter is evaluated on.
-  - `Sector` = `turtle.company.sector`. The signal universe excludes Communication Services and Real
-    Estate, so neither ever appears here — the current-investments table below reads the same column
-    but over whatever is actually held, so both sectors can show up there.
+  - `Sector` = `turtle.company.sector`, for information only.
   - `VOL_DRY` = `mean(volume[-11:-1]) / mean(volume[-51:-1])`, both shift-1 — the old `vol_dry_up < 0.90`
     filter, **retired 2026-08-01** (see [Vol dry-up cohorts](archive-v4/prompts.md#vol-dry-up-cohorts)). Shown for information
     only, like `TR%`; values at or above 0.90 now appear where they previously could not.
@@ -76,13 +74,13 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 - Compare also mean(Mean%) with SPY.US and QQQ.US return for the whole period. Exclude LC.US and other suspicious data points.
 - **Script:** `scripts/qullamaggie-signals-v4.py`
 - **Output:** screen
-- **References:** `docs/research/qullamaggie-backtest-v4.md`
+- **References:** `docs/research/baseline-v3.md`
 - **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
 - **Note:** the ranking is shown but no longer limits the signals. The buckets below 30 stay empty: a signal at least 20% above its 50-day SMA scores at least 34.
 
 ### Trades: s20 open-trade performance
 
-**Goal:** Provide `bk50d_s20_v2.0` signals for period 2025-07-01 : today.
+**Goal:** Provide `bk50d_s20_v3.0` signals ([rules](baseline-v3.md)) for period 2025-07-01 : today.
 
 - **Output columns:**
 
@@ -101,15 +99,12 @@ Prompts for the live scan and maintenance. Those behind the v4 studies are in th
 - Provide mean trade performance and trade count if all trades are closed at the latest available adjusted close.
 - **Script:** `scripts/qullamaggie-trades-v4.py`
 - **Results:** `docs/research/result-qullamaggie-trades-v4.md`
-- **References:** `turtlex/research/qullamaggie.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v4/result-qullamaggie-backtest-v4.md`
-- **Note:** the signal layer is imported from `turtlex/research/qullamaggie.py`, which is parity-tested against
+- **References:** `turtlex/research/baseline.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/baseline-v3.md`
+- **Note:** the signal layer is imported from `turtlex/research/baseline.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and
-  the runner agree on `(symbol, signal_date, entry_date, entry_price)`. The variant follows the strategy's
-  `SMA_THRESH`, which moved 0.12 -> **0.20** on 2026-12-29 with the baseline;
-  indicators are split/dividend-adjusted and the `$5-$250` band stays on the raw close. `tight_range` is not
-  part of the strategy, so the former informational `TR%` column is gone. Filters: RSI<70, ADR>=3.0%,
-  ADR_change<90%, roc_12m<100%, vol_surge<2.0x, SPY>200d SMA, raw close>$5&<$250,
-  avg_vol>=100K, >20% above the 50d SMA, cooldown 30d, mcap>=1.5B excl Comm/RE.
+  the runner agree on `(symbol, signal_date, entry_date, entry_price)`.
+  Indicators are split/dividend-adjusted and the `$5-$250` band stays on the raw close. `tight_range` is not
+  part of the strategy, so the former informational `TR%` column is gone.
 
 ## Maintenance
 

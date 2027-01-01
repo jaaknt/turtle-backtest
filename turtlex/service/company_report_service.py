@@ -1,8 +1,8 @@
 """Two checks on the company behind a signal, from the newest report it had filed by then.
 
-Cash flow: operating cash flow of the last 12 months above zero. No dilution: at most 5% more shares
-than a year earlier. They are recorded to be judged on new signals and must not filter anything: the
-pair was picked by looking at past results, so those can't prove it.
+Cash flow: operating cash flow of the last 12 months above zero. No dilution: less than 5% more shares
+than a year earlier. Since 2027-01-01 the baseline only takes signals that pass both. The pair was picked by
+looking at past results, so those can't prove it.
 
 `refresh` turns the SEC's company facts into one small file with a row per report, and `checks` reads it.
 """
@@ -12,7 +12,7 @@ import logging
 import tempfile
 import zipfile
 from bisect import bisect_left
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import date
 from functools import cached_property
 from itertools import batched, groupby
@@ -179,11 +179,14 @@ def extract_reports(facts: pl.DataFrame) -> pl.DataFrame:
 class CompanyReportService:
     """Answers the two checks for a stock and a day, and keeps the file behind them up to date."""
 
-    def __init__(self, directory: Path = REPORTS_DIR) -> None:
+    def __init__(self, directory: Path = REPORTS_DIR, ciks: Mapping[str, str] | None = None) -> None:
         """
         Args:
             directory: Where the reports are stored
+            ciks: SEC company number of each ticker, as from `TickerQueryRepository.get_ciks`, which also knows
+                delisted stocks. Without it the SEC's list of current tickers is used
         """
+        self._given_ciks = ciks
         self._reports_path = directory / "reports.parquet"
         self._tickers_path = directory / "tickers.parquet"
         self._directory = directory
@@ -224,11 +227,11 @@ class CompanyReportService:
 
     @cached_property
     def _by_symbol(self) -> dict[str, list[CompanyChecks]]:
-        """The reports of each listed stock, oldest first; empty if nothing was downloaded yet."""
-        if not (self._reports_path.exists() and self._tickers_path.exists()):
+        """The reports of each stock, oldest first; empty if nothing was downloaded yet."""
+        if not self._reports_path.exists() or (self._given_ciks is None and not self._tickers_path.exists()):
             logger.warning("No SEC reports stored, so the company checks are unknown; run download-sec-reports")
             return {}
-        ciks = self.ciks()
+        ciks = self.ciks() if self._given_ciks is None else self._given_ciks
         reports = pl.read_parquet(self._reports_path).filter(pl.col("cik").is_in(set(ciks.values()))).sort("cik", "filed", "period_end")
         by_cik: dict[str, list[CompanyChecks]] = {}
         for cik, filed, cash_flow, share_growth in reports.select("cik", "filed", "cash_flow", "share_growth").iter_rows():

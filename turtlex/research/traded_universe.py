@@ -1,6 +1,6 @@
 """The research universe that doesn't look ahead: stocks chosen by their traded value on the signal date.
 
-The default universe (`qm.Universe`) holds the stocks that are large today, which leaves out most
+The universe of the older studies holds the stocks that are large today, which leaves out most
 companies that shrank, failed or were taken over since. This one holds every US common stock that
 traded enough at the time, listed or delisted. `scripts/qullamaggie-delisted.py` compares the two.
 
@@ -77,6 +77,22 @@ def add_traded_value(df: pl.DataFrame) -> pl.DataFrame:
     return df.with_columns(before.rolling_median(TRADED_VALUE_DAYS, min_samples=TRADED_VALUE_DAYS).over("symbol").alias("traded_value"))
 
 
+def read_part(repo: DailyBarsQueryRepository, symbols: list[str], first_bar: date, last_bar: date) -> pl.DataFrame:
+    """Read some stocks' bars from the database, as the signal path needs them.
+
+    Args:
+        repo: Repository for bar reads
+        symbols: Ticker codes, at most PART_SIZE to save memory
+        first_bar: First bar date
+        last_bar: Last bar date
+
+    Returns:
+        The adjusted bars from `qm.prepare_bars`, with `traded_value`.
+    """
+    raw = repo.get_symbols_bars_pl(symbols, first_bar, last_bar)
+    return add_traded_value(qm.prepare_bars(raw.rename({"close": "raw_close"})))
+
+
 def traded_enough() -> pl.Expr:
     """The universe's size filter: the traded value reaches the limit of its date (`TRADED_VALUE_LIMITS`)."""
     # The first limit also covers the bars before it, where a signal can start a cooldown
@@ -110,7 +126,7 @@ class TradedUniverse:
         directory: Where the cache is
         names: Ticker code -> company name, of every stock that was read; without the foreign ones
         listed: Codes of the stocks that are still listed
-        today: Codes of the default universe (`qm.Universe`); a few of them are delisted
+        today: Codes of `TickerQueryRepository.get_qullamaggie_qualified_symbols`; a few of them are delisted
         market: SPY's bars with date, raw_close, adj_open, adj_close and `bull`, whether the regime gate
             passes. They start MARKET_WARMUP_DAYS before the stocks' bars
     """
@@ -188,8 +204,7 @@ def build_cache(repo: DailyBarsQueryRepository, tickers: TickerQueryRepository, 
     parts = [symbols[i : i + PART_SIZE] for i in range(0, len(symbols), PART_SIZE)]
 
     def store(number: int) -> str:
-        raw = repo.get_symbols_bars_pl(parts[number], first_bar, DATA_END).rename({"close": "raw_close"})
-        df = add_traded_value(qm.prepare_bars(raw)).select(BAR_COLUMNS)
+        df = read_part(repo, parts[number], first_bar, DATA_END).select(BAR_COLUMNS)
         large = (pl.col("traded_value").max().over("symbol") >= TRADED_VALUE_LIMITS[0][1]).fill_null(False)
         df = df.filter(large | pl.col("symbol").is_in(list(today)))
         df.write_parquet(directory / f"part-{number:02}.parquet")

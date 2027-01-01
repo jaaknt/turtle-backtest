@@ -160,3 +160,8 @@ def test_get_stocks_with_bars_reads_delisted_stocks_without_a_company() -> None:
     assert "turtle.company" not in sql
     assert "EXISTS (SELECT" in sql
     assert "ticker_group" in sql  # the renamed tickers stay out
+
+
+def test_get_ciks_maps_tickers_to_company_numbers() -> None:
+    engine = _make_engine_mock([MagicMock(code="A.US", cik="0000000001"), MagicMock(code="GONE.US", cik="0000000002")])
+    assert TickerQueryRepository(engine).get_ciks() == {"A.US": "0000000001", "GONE.US": "0000000002"}

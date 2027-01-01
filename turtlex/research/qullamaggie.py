@@ -3,8 +3,11 @@
 This is the multi-symbol counterpart of :class:`turtlex.strategy.trading.qullamaggie.QullamaggieStrategy`.
 The production strategy loads one ticker per query because the runner walks the universe
 ticker by ticker; the studies here load every ticker in one query so a parameter sweep can
-re-filter an in-memory frame instead of re-querying. Both must produce identical signals —
-``tests/research/test_qullamaggie_parity.py`` asserts that.
+re-filter an in-memory frame instead of re-querying.
+
+The entry filters are those of the v2.0 algorithms, which the studies compare. The baseline is
+v3.0 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
+``tests/research/test_qullamaggie_parity.py`` asserts that it gives the strategy's signals.
 
 Every indicator is computed on shift-1 (prior-day) values so a filter only ever uses
 information available at the prior close; the breakout and SMA-distance checks compare the
@@ -14,19 +17,18 @@ had not happened yet as of the signal date.
 """
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import date, timedelta
 
 import numpy as np
 import polars as pl
 
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
-from turtlex.repository.tables import EXCLUDED_SECTORS as EXCLUDED_SECTORS  # re-exported as qm.EXCLUDED_SECTORS
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 
-# Filter thresholds — must stay in lockstep with QullamaggieStrategy's class attributes.
+# Filter thresholds of v2.0. All but MIN_AVG_VOL, which baseline.py drops, must stay in lockstep with
+# QullamaggieStrategy's class attributes.
 SMA_THRESH = 0.20
-MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02; rationale on QullamaggieStrategy
+MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v4/result-qullamaggie-cohorts-avg-vol.md
 MIN_PRICE = 5.0
 MAX_PRICE = 250.0
 COOLDOWN_DAYS = 30
@@ -42,14 +44,11 @@ WARMUP_DAYS = 730
 MIN_BARS = 300
 MARKET_SMA_WARMUP_DAYS = 300
 
-# Universe qualification — mirrors TickerQueryRepository.get_qullamaggie_qualified_symbols.
-MIN_MARKET_CAP = 1_500_000_000
-
 # Entry timing — a signal is entered on the next trading bar; if none appears within this
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
 ENTRY_SEARCH_DAYS = 7
 
-# Holding period — the baseline bk50d_s20_v2.0 holds every trade this many calendar days and
+# Holding period — the baseline bk50d_s20_v3.0 holds every trade this many calendar days and
 # exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
 # that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
 # a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they
@@ -112,64 +111,6 @@ def load_trading_days(bars_history: DailyBarsQueryRepository, start_date: date, 
     return sorted(spy["date"].to_list())
 
 
-@dataclass(frozen=True)
-class Universe:
-    """Which stocks `load_bars` reads.
-
-    Attributes:
-        min_market_cap: Inclusive market-cap floor; the universe's MIN_MARKET_CAP by default
-        max_market_cap: Optional exclusive market-cap ceiling — with ``min_market_cap=0`` and
-            ``max_market_cap=MIN_MARKET_CAP`` it selects the stocks the default universe
-            drops on the current market-cap snapshot alone
-        symbols: Optional ticker codes to restrict the read to
-        excluded_sectors: Sectors to leave out; the production EXCLUDED_SECTORS by default,
-            ``()`` to lift the exclusion. A company with no sector is always left out
-        include_renamed: Also read the old tickers of renamed companies
-    """
-
-    min_market_cap: int = MIN_MARKET_CAP
-    max_market_cap: int | None = None
-    symbols: list[str] | None = None
-    excluded_sectors: tuple[str, ...] = EXCLUDED_SECTORS
-    include_renamed: bool = False
-
-
-def load_bars(
-    bars_history: DailyBarsQueryRepository,
-    start_date: date,
-    end_date: date,
-    universe: Universe | None = None,
-) -> pl.DataFrame:
-    """Load adjusted daily bars for the whole qualified universe in one query.
-
-    Args:
-        bars_history: Repository for accessing historical bar data
-        start_date: First date signals may be emitted for; bars are fetched from
-            ``WARMUP_DAYS`` before this so indicators are warm
-        end_date: Last date to load
-        universe: Which stocks to read; the default qualified universe when None
-
-    Returns:
-        Frame of symbol, date, raw_close, adj_open, adj_close, adj_high, adj_low, volume. A
-        window the data does not cover yields those columns with no rows, not a column-less
-        frame — studies walk fixed windows and can legitimately land on an empty one, and a
-        caller that then filters on `date` must get an empty result rather than a
-        `ColumnNotFoundError`.
-    """
-    universe = universe or Universe()
-    fetch_start = start_date - timedelta(days=WARMUP_DAYS)
-    df = bars_history.get_qualified_universe_bars_pl(
-        fetch_start,
-        end_date,
-        min_market_cap=universe.min_market_cap,
-        max_market_cap=universe.max_market_cap,
-        excluded_sectors=list(universe.excluded_sectors),
-        symbols=universe.symbols,
-        include_renamed=universe.include_renamed,
-    )
-    return prepare_bars(df.rename({"close": "raw_close"}))
-
-
 def prepare_bars(df: pl.DataFrame) -> pl.DataFrame:
     """Drop unusable bars, adjust prices, and drop symbols with insufficient history.
 
@@ -182,8 +123,6 @@ def prepare_bars(df: pl.DataFrame) -> pl.DataFrame:
     indicators and trade returns are not corrupted by the price discontinuity a raw close
     shows on a split date. ``raw_close`` is kept unadjusted for the absolute price band,
     because adjusting it would leak knowledge of splits that had not happened yet.
-
-    Split out from `load_bars` so tests can feed a synthetic frame through the same path.
 
     An empty input is not special-cased: every step below is a no-op on zero rows, so the
     result still carries the adj_* columns. Returning the frame untouched instead — as this did
@@ -216,7 +155,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
     added to every windowed expression.
 
     Args:
-        df: Adjusted bar frame from `prepare_bars` / `load_bars`
+        df: Adjusted bar frame from `prepare_bars`
 
     Returns:
         The frame with rsi14, sma50, avg_vol_10/20/50, max_c_50d, adr_pct,
@@ -262,7 +201,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
 def entry_filters(bull_dates: set[date], sma_thresh: float) -> dict[str, pl.Expr]:
     """The breakout entry filters by name, so a study can drop the one it measures.
 
-    Mirrors `QullamaggieStrategy`'s filter chain. The not-null guards on the indicators the
+    The filter chain of v2.0; `baseline.get_signals` is the one of v3.0. The not-null guards on the indicators the
     chain reads are not in here: they apply whichever filters are dropped.
 
     Args:
@@ -333,9 +272,24 @@ def get_signals(
         & pl.col("adr_pct_change").is_not_null(),
         *(expr for name, expr in filters.items() if name not in drop),
         *extra,
-    ).sort(["symbol", "date"])
+    )
+    return apply_cooldown(candidates, start_date, cooldown)
+
+
+def apply_cooldown(candidates: pl.DataFrame, start_date: date, cooldown: int = COOLDOWN_DAYS) -> pl.DataFrame:
+    """Keep the candidates that are no repeats and fall on or after `start_date`.
+
+    Args:
+        candidates: Rows that pass the entry filters, warmup window included
+        start_date: Earliest date a signal may be emitted for
+        cooldown: Calendar days, see `get_signals`
+
+    Returns:
+        The signals sorted by (date, symbol).
+    """
     if candidates.is_empty():
         return candidates
+    candidates = candidates.sort(["symbol", "date"])
     return candidates.filter(_cooldown_mask(candidates, start_date, cooldown)).sort(["date", "symbol"])
 
 

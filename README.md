@@ -101,13 +101,13 @@ See [docs/scripts.md](docs/scripts.md) for complete documentation, usage example
 
 ## Research
 
-The reference strategy is `bk50d_s20_v2.0`: a 50-day-high breakout at least 20% above the 50-day
-SMA, entered at the next day's adjusted open and held for 366 calendar days,
-without a minimum ranking. See the [definition](docs/research/qullamaggie-backtest-v4.md) for the remaining filters, and
-the [results](docs/research/archive-v4/result-qullamaggie-backtest-v4.md).
+The reference strategy is `bk50d_s20_v3.0`: a 50-day-high breakout at least 20% above the 50-day
+SMA of a company with positive cash flow and no dilution, entered at the next day's adjusted open and held for 366
+calendar days. See the [rules and results](docs/research/baseline-v3.md).
 
-**These results are far too optimistic:** they leave out delisted companies. With those included, the strategy
-trails SPY; see the [summary](docs/research/summary-delisted-stocks.md).
+**It isn't proven to beat SPY:** the two company checks were chosen after seeing past results. The
+[earlier results](docs/research/archive-v4/result-qullamaggie-backtest-v4.md) of v2.0 are far too optimistic, because they
+leave out delisted companies; see the [summary](docs/research/summary-delisted-stocks.md).
 
 Studies live in `scripts/` and can load millions of rows, so run them with a memory cap:
 

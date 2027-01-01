@@ -89,8 +89,8 @@ def create_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-tickers",
         type=int,
-        default=10000,
-        help="Maximum number of tickers to test (default: 10000)",
+        default=None,
+        help="Maximum number of tickers to test (default: all)",
     )
 
     parser.add_argument(

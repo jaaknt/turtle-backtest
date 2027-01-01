@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 from sqlalchemy import Engine, and_, exists, select
 
@@ -171,11 +172,14 @@ class TickerQueryRepository:
             codes = codes[:limit]
         return codes
 
-    def get_stocks_with_bars(self) -> list[tuple[str, str, bool]]:
+    def get_stocks_with_bars(self, since: date = date.min) -> list[tuple[str, str, bool]]:
         """Return every US common stock that has daily bars, listed or delisted.
 
         Unlike `get_qullamaggie_qualified_symbols` this needs no company row, which delisted
         stocks lack. The old tickers of renamed companies are left out here too.
+
+        Args:
+            since: Leave out the stocks without a bar from this date on, such as those delisted before
 
         Returns:
             (ticker code, name, whether it is listed) per stock, ordered by code.
@@ -188,13 +192,23 @@ class TickerQueryRepository:
                     t.c.country == "USA",
                     t.c.type == COMMON_STOCK_TYPE,
                     t.c.code.not_in(RENAMED_TICKERS),
-                    exists().where(daily_bars_table.c.symbol == t.c.code),
+                    exists().where(daily_bars_table.c.symbol == t.c.code, daily_bars_table.c.date >= since),
                 )
             )
             .order_by(t.c.code)
         )
         with self._engine.connect() as conn:
             return [(row.code, row.name or "", row.status == "active") for row in conn.execute(stmt).fetchall()]
+
+    def get_ciks(self) -> dict[str, str]:
+        """Return the SEC company number of every ticker that has one, listed or delisted.
+
+        Returns:
+            dict[str, str]: Ticker code -> 10-digit company number.
+        """
+        t = ticker_table
+        with self._engine.connect() as conn:
+            return {row.code: row.cik for row in conn.execute(select(t.c.code, t.c.cik).where(t.c.cik.is_not(None))).fetchall()}
 
     def get_sectors(self) -> dict[str, str]:
         """Return the sector of every company that has one, for reporting.

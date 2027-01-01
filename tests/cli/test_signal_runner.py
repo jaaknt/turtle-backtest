@@ -42,7 +42,7 @@ class TestArgumentParser:
         args = create_argument_parser().parse_args(DATE_ARGS)
         assert args.trading_strategy == "qullamaggie"
         assert args.ranking_strategy == "qullamaggie"
-        assert args.max_tickers == 10000
+        assert args.max_tickers is None
         assert args.min_signal_ranking == 0  # no gate unless asked for
         assert args.persist is False  # the CLI stays read-only unless asked
         assert args.persist_label is None  # resolved to trading_strategy in main()
@@ -248,7 +248,7 @@ class TestMain:
         settings_cls.from_toml.return_value.job_runs = JobRunsConfig(enabled=False)
         mocker.patch("turtlex.cli.signal_runner.setup_logging")
         mocker.patch("turtlex.cli.signal_runner.TickerQueryRepository")
-        mocker.patch("turtlex.cli.signal_runner.CompanyReportService")
+        mocker.patch("turtlex.cli.signal_runner.load_company_reports")
         return settings_cls
 
     def test_main_returns_zero_on_success(self, mocker: MockerFixture) -> None:

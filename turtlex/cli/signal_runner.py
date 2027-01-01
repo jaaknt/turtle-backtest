@@ -19,7 +19,7 @@ Options:
     --persist                    Write every emitted signal to turtle.signal (default: off)
     --persist-label LABEL        Value written to turtle.signal.trading_strategy
                                  (default: the --trading-strategy name)
-    --max-tickers NUM            Maximum number of universe tickers to scan (default: 10000)
+    --max-tickers NUM            Maximum number of universe tickers to scan (default: all)
     --verbose                    Enable verbose logging
 
 Run `signal-runner --help` for the full option list.
@@ -31,7 +31,7 @@ import sys
 import time
 from collections.abc import Mapping
 
-from turtlex.cli.common import build_common_analysis_parser, log_parameters, resolve_trading_strategy, run_job
+from turtlex.cli.common import build_common_analysis_parser, load_company_reports, log_parameters, resolve_trading_strategy, run_job
 from turtlex.common.report import CHECKS_HEADER, format_checks
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
@@ -41,6 +41,7 @@ from turtlex.repository.query.ticker import TickerQueryRepository
 from turtlex.service.company_report_service import CompanyReportService
 from turtlex.service.job_run_service import JobRunRecorder
 from turtlex.service.signal_service import SignalService
+from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +118,7 @@ def run_list(
         args: Parsed CLI arguments -- start/end date, max_tickers, min_signal_ranking,
             persist_label and ranking_strategy
         signal_repo: Repository to persist to, or None when --persist was not given
-        reports: Source of the company checks, or None to leave them unknown
+        reports: Source of the company checks, or None to keep what the strategy put on the signals
 
     Returns:
         int: Process exit code, always 0 -- a failed scan or a failed persist raises rather
@@ -176,10 +177,10 @@ def create_argument_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         metavar="LABEL",
-        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s20_v2.0 "
+        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s20_v3.0 "
         "(default: the --trading-strategy name). Ignored without --persist",
     )
-    parser.add_argument("--max-tickers", type=int, default=10000, help="Maximum number of universe tickers to scan")
+    parser.add_argument("--max-tickers", type=int, default=None, help="Maximum number of universe tickers to scan (default: all)")
 
     return parser
 
@@ -213,7 +214,10 @@ def main() -> int:
             ticker_repo=TickerQueryRepository(settings.engine),
         )
 
-        result: int = run_list(service, args, SignalRepository(settings.engine) if args.persist else None, CompanyReportService())
+        signal_repo = SignalRepository(settings.engine) if args.persist else None
+        # QullamaggieStrategy filters on the checks and already puts them on its signals
+        reports = None if isinstance(trading_strategy, QullamaggieStrategy) else load_company_reports(settings)
+        result: int = run_list(service, args, signal_repo, reports)
 
         logger.info(f"Strategy analysis completed successfully in {time.perf_counter() - run_start:.1f}s")
         return result

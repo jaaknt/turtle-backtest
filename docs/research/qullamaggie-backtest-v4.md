@@ -6,8 +6,9 @@
 > year from 2010 to 2025, against 14% for SPY. This applies to every study that uses these stocks. See the
 > [summary with delisted stocks](summary-delisted-stocks.md).
 >
-> **Baseline since 2026-12-29: `bk50d_s20_v2.0` without a ranking limit** (Step 1 with X = 20%, `ungated`). It replaced
-> `bk50d_s12_v2.0` gated at `R>=44`, which this document calls the reference algorithm.
+> **The baseline is now [`bk50d_s20_v3.0`](baseline-v3.md).** From 2026-12-29 to 2027-01-01 it was `bk50d_s20_v2.0`
+> without a ranking limit (Step 1 with X = 20%, `ungated`). Before that it was `bk50d_s12_v2.0` gated at `R>=44`, which
+> this document calls the reference algorithm.
 
 ## Objective
 

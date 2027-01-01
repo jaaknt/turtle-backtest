@@ -12,7 +12,7 @@ EnvironmentFile=%h/.config/turtle-backtest/secrets.env
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data us_ticker
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data company
 ExecStart=%h/.local/bin/uv run download-eodhd-data --data history
-# The leading "-": these reports are only informative, so a failure doesn't fail the download
-ExecStart=-%h/.local/bin/uv run download-sec-reports
+# Last, so that a failure doesn't stop the downloads above. The signal scan needs these reports
+ExecStart=%h/.local/bin/uv run download-sec-reports
 StandardOutput=journal
 StandardError=journal

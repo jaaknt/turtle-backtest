@@ -97,9 +97,7 @@ class DailyBarsQueryRepository:
         start_date: date,
         end_date: date,
         min_market_cap: int = 1_500_000_000,
-        max_market_cap: int | None = None,
         excluded_sectors: list[str] | None = None,
-        symbols: list[str] | None = None,
         include_renamed: bool = False,
     ) -> pl.DataFrame:
         """Return daily bars for every fundamentals-qualified US common stock in one query.
@@ -121,14 +119,8 @@ class DailyBarsQueryRepository:
             start_date: First bar date to include (inclusive)
             end_date: Last bar date to include (inclusive)
             min_market_cap: Minimum company market capitalisation (inclusive)
-            max_market_cap: Optional exclusive upper bound, so a caller that cannot hold the
-                whole universe at once can read it in market-cap slabs. Market cap is a
-                per-symbol attribute and the studies' per-symbol logic never crosses symbols,
-                so slabbed reads reproduce a single wide read exactly.
             excluded_sectors: Sectors to exclude; defaults to `EXCLUDED_SECTORS` (repository/tables.py).
                 An empty list lifts the exclusion. A company with no sector is always left out
-            symbols: Optional ticker codes to restrict the read to, still subject to every filter
-                above — for a caller that needs a few named symbols on the universe's terms
             include_renamed: Also return the old tickers of renamed companies, whose bars repeat
                 those of the new ticker
 
@@ -149,13 +141,11 @@ class DailyBarsQueryRepository:
                     t.c.country == "USA",
                     t.c.type == COMMON_STOCK_TYPE,
                     c.c.market_cap >= min_market_cap,
-                    *([c.c.market_cap < max_market_cap] if max_market_cap is not None else []),
                     # Explicit, not left to `NOT IN`: that drops a NULL sector only while the
                     # list is non-empty, and renders always-true for an empty one.
                     c.c.sector.is_not(None),
                     c.c.sector.not_in(excluded_sectors),
                     *([] if include_renamed else [t.c.code.not_in(RENAMED_TICKERS)]),
-                    *([b.c.symbol.in_(symbols)] if symbols is not None else []),
                     b.c.date >= start_date,
                     b.c.date <= end_date,
                 )

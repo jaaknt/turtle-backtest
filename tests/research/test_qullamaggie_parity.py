@@ -1,6 +1,6 @@
-"""Parity between the bulk research Qullamaggie signal layer and the production strategy.
+"""Parity between the bulk research signals of the baseline and the production strategy.
 
-`turtlex/research/qullamaggie.py` loads the whole universe in one query for the scripts/
+`turtlex/research/baseline.py` loads the whole universe in one query for the scripts/
 studies; `QullamaggieStrategy` loads one ticker at a time for the runner. They must agree
 exactly. This feeds one synthetic multi-symbol frame — including a split, a dividend drift
 and a zero-volume bar — through both paths and asserts identical
@@ -15,12 +15,20 @@ import polars as pl
 import pytest
 
 from turtlex.backtest.processor import SignalProcessor
+from turtlex.model import CompanyChecks
+from turtlex.research import baseline
 from turtlex.research import qullamaggie as research
+from turtlex.research import traded_universe as tu
 from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 N = 340  # > min_bars=300 and > 253 bars needed for roc_252d
 QUIET = 30  # trailing bars with volume dry-up and a contracted daily range
 START = date(2020, 1, 2)
+
+
+def _checks(symbol: str, _day: date) -> CompanyChecks | None:
+    """Both paths get these: every company passes except FAIL.US, and nothing is known about the rest."""
+    return CompanyChecks(START, -1.0 if symbol == "FAIL.US" else 1.0, 0.0) if symbol != "UNKNOWN.US" else None
 
 
 def _symbol_bars(
@@ -120,7 +128,7 @@ def _library_entries(
     repo.get_bars_pl.side_effect = get_bars_pl
     ranking = MagicMock()
     ranking.ranking.return_value = 50
-    strategy = QullamaggieStrategy(bars_history=repo, ranking_strategy=ranking, sma_thresh=sma_thresh)
+    strategy = QullamaggieStrategy(bars_history=repo, ranking_strategy=ranking, sma_thresh=sma_thresh, company_checks=_checks)
     processor = SignalProcessor(max_holding_period=60, bars_history=repo, exit_strategy=MagicMock(), benchmark_tickers=[])
 
     out: set[tuple] = set()
@@ -137,11 +145,11 @@ def _research_entries(universe: dict[str, pl.DataFrame], spy: pl.DataFrame, star
     frame = pl.concat(
         [df.with_columns(pl.lit(symbol).alias("symbol")).rename({"close": "raw_close"}) for symbol, df in sorted(universe.items())]
     )
-    bars = research.prepare_bars(frame)
+    bars = tu.add_traded_value(research.prepare_bars(frame))
     spy_regime = spy.sort("date").with_columns(pl.col("close").shift(1).rolling_mean(200, min_samples=200).alias("sma200"))
     bull_dates = set(spy_regime.filter(pl.col("close") > pl.col("sma200"))["date"].to_list())
 
-    signals = research.get_signals(research.add_indicators(bars), bull_dates, start_date, sma_thresh=sma_thresh)
+    signals = baseline.get_signals(research.add_indicators(bars), bull_dates, start_date, _checks, sma_thresh)
     entries = research.resolve_entries(signals, bars)
     return {(row["symbol"], row["date"], row["entry_date"], round(row["entry_price"], 6)) for row in entries.iter_rows(named=True)}
 
@@ -149,7 +157,8 @@ def _research_entries(universe: dict[str, pl.DataFrame], spy: pl.DataFrame, star
 class TestSignalParity:
     def test_thresholds_match_the_production_strategy(self) -> None:
         """The research module's constants must not drift from the strategy's class attributes."""
-        assert research.MIN_AVG_VOL == QullamaggieStrategy.MIN_AVG_VOL
+        assert tu.TRADED_VALUE_LIMITS == QullamaggieStrategy.TRADED_VALUE_LIMITS
+        assert tu.TRADED_VALUE_DAYS == QullamaggieStrategy.TRADED_VALUE_DAYS
         assert research.MIN_PRICE == QullamaggieStrategy.MIN_PRICE
         assert research.MAX_PRICE == QullamaggieStrategy.MAX_PRICE
         assert research.COOLDOWN_DAYS == QullamaggieStrategy.COOLDOWN_DAYS
@@ -241,6 +250,19 @@ class TestSignalParity:
         gap_entries = [entry_date for symbol, _, entry_date, _ in library if symbol == "GAP.US"]
         assert gap_entries == [START + timedelta(days=N - 2)]  # skipped the zero-volume N-3 bar
         assert bulk == library
+
+    def test_companies_and_sizes_are_judged_alike(self, universe: dict[str, pl.DataFrame]) -> None:
+        """Failed and unknown companies, and stocks that trade too little, give no entry on either side."""
+        last_date = max(df["date"][-1] for df in universe.values())
+        clean = universe["CLEAN.US"]
+        small = clean.with_columns(pl.col("volume") * 0.1)
+        universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small}
+        spy, start_date = _spy_bull(last_date), last_date - timedelta(days=10)
+
+        library = _library_entries(universe, spy, start_date)
+
+        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US"}
+        assert _research_entries(universe, spy, start_date, QullamaggieStrategy.SMA_THRESH) == library
 
     def test_zero_volume_bar_is_dropped_by_both_paths(self, universe: dict[str, pl.DataFrame]) -> None:
         """The zero-volume bar must not appear as a signal or an entry bar on either side."""

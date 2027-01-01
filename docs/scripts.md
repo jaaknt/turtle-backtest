@@ -130,12 +130,13 @@ Downloads the SEC company reports (10-Q and 10-K) behind the two company checks 
 `scripts/qullamaggie-signals-v4.py` show next to each signal:
 
 - **Cash 12m** — operating cash flow of the last 12 months; passes above zero
-- **Shares 1y** — growth of the average share count over a year; passes up to 5%. A merger paid in shares or a
+- **Shares 1y** — growth of the average share count over a year; passes below 5%. A merger paid in shares or a
   recent IPO raises it too
 - **Checks** — how many of the two pass; `--` if either is unknown
 
-They come from the newest report filed **before** the signal date. They are recorded, never used as a filter: the
-pair was picked by looking at past results, so only new signals can show whether it helps.
+They come from the newest report filed **before** the signal date. `QullamaggieStrategy` only gives a signal if both
+pass, and stops with an error if the stored reports are missing or end more than 30 days before the scanned period does. The pair was picked by looking at past results, so only new
+signals can show whether it helps.
 
 ```bash
 uv run download-sec-reports
@@ -211,7 +212,7 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-01 --min-signal-
 
 # Store a run in turtle.signal under a variant label. Use a multi-day window: a signal on the
 # window's last bar has no next bar yet, so its next_open stays empty until a later --end-date covers it
-uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s20_v2.0
+uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s20_v3.0
 ```
 
 **Options:**
@@ -222,8 +223,8 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --p
 - `--trading-param KEY=VALUE` — Override a trading-strategy constructor parameter, e.g. `--trading-param sma_thresh=0.20` (repeatable)
 - `--min-signal-ranking` — Drop signals scoring below this ranking (default: 0, keep all). The reference algorithm keeps all; the count kept is logged at INFO
 - `--persist` — Write every emitted signal to `turtle.signal` (default: off). Requires a strategy that reports the signal-date close, which today means `qullamaggie`; anything else raises a descriptive `ValueError` after the scan and before the write. A scan that emits no signals writes nothing and logs a warning, whatever the strategy
-- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s20_v2.0` (default: the `--trading-strategy` name). Ignored without `--persist`
-- `--max-tickers` — Maximum symbols to scan (default: 10000)
+- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s20_v3.0` (default: the `--trading-strategy` name). Ignored without `--persist`
+- `--max-tickers` — Maximum symbols to scan (default: all)
 - `--verbose` — Enable detailed logging
 
 **Persistence:**
@@ -332,7 +333,7 @@ uv run backtest-runner --start-date 2024-01-15 --end-date 2024-01-15 --mode top 
   - `breakout_quality` - Breakout event strength ranking
   - `qullamaggie` (default) - Cohort-derived Sortino ranking for Qullamaggie breakouts
 - `--trading-param KEY=VALUE` - Override a trading-strategy constructor parameter, e.g. `--trading-param sma_thresh=0.20` (repeatable)
-- `--max-tickers` - Maximum number of tickers to test (default: 10000)
+- `--max-tickers` - Maximum number of tickers to test (default: all)
 - `--mode` - Analysis mode (default: list)
   - `list` - Get all tickers with signals in date range
   - `signal` - Check specific ticker signals
@@ -441,7 +442,7 @@ uv run portfolio-runner \
 
 **Universe Selection:**
 
-- `--max-tickers` - Maximum number of tickers from database (default: 10000)
+- `--max-tickers` - Maximum number of tickers from database (default: all)
 - `--tickers` - Specific ticker symbols to test (space-separated list)
 - `--benchmark-ticker` - Symbol the portfolio's equity curve is compared against, in database convention with the `.US` suffix; its bars also set the trading calendar (default: `QQQ.US`)
 
@@ -521,7 +522,7 @@ uv run snapshot-company
 
 ## check-data
 
-The `check-data` console script checks last night's download and the database backup. It only reads and reports; it never changes a price. `deploy/check-data.timer` runs it every day at 06:30, after the download and the backup. It looks at the $1.5B+ strategy universe.
+The `check-data` console script checks last night's download and the database backup. It only reads and reports; it never changes a price. `deploy/check-data.timer` runs it every day at 06:30, after the download and the backup. It looks at stocks of $1.5B+, not at the smaller ones that the strategy has also scanned since 2027-01-01.
 
 It continues where the last check of an earlier day stopped, so a missed night is made up for and nothing is listed twice when there is no new trading day. A second run on the same day repeats the findings.
 

@@ -85,6 +85,14 @@ def test_unknown_without_a_recent_report(tmp_path: Path) -> None:
     assert service.checks("ZZZ.US", date(2025, 5, 3)) is None
 
 
+def test_given_company_numbers_replace_the_ticker_list(tmp_path: Path) -> None:
+    _write(tmp_path, _facts([*ANNUAL, *QUARTER]))
+    service = CompanyReportService(tmp_path, ciks={"GONE.US": "0000000001"})
+
+    assert service.checks("GONE.US", date(2025, 5, 3)) is not None
+    assert service.checks("AAA.US", date(2025, 5, 3)) is None
+
+
 def test_nothing_downloaded_yet(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     service = CompanyReportService(tmp_path)
 
@@ -93,7 +101,7 @@ def test_nothing_downloaded_yet(tmp_path: Path, caplog: pytest.LogCaptureFixture
     assert "download-sec-reports" in caplog.text
 
 
-@pytest.mark.parametrize(("growth", "ok"), [(0.05, True), (0.051, False), (None, None)])
+@pytest.mark.parametrize(("growth", "ok"), [(0.049, True), (0.05, False), (None, None)])
 def test_share_growth_limit(growth: float | None, ok: bool | None) -> None:
     checks = CompanyChecks(date(2025, 1, 1), 1.0, growth)
 

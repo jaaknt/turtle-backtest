@@ -21,7 +21,7 @@ Options:
     --ranking-strategy STRATEGY      Ranking strategy: momentum, volume_momentum, breakout_quality, qullamaggie (default: qullamaggie)
     --trading-param KEY=VALUE Override a trading-strategy constructor parameter, e.g.
                               --trading-param sma_thresh=0.20 (repeatable)
-    --max-tickers NUM        Maximum number of tickers to test (default: 10000)
+    --max-tickers NUM        Maximum number of tickers to test (default: all)
     --mode MODE              Analysis mode: list (default: list)
     --verbose                Enable verbose logging
     --help                   Show this help message
@@ -83,7 +83,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
         help="Maximum calendar days a position may stay open (default: 60)",
     )
 
-    parser.add_argument("--max-tickers", type=int, default=10000, help="Maximum number of tickers to test")
+    parser.add_argument("--max-tickers", type=int, default=None, help="Maximum number of tickers to test (default: all)")
 
     parser.add_argument(
         "--mode",

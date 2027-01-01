@@ -7,10 +7,12 @@ import numpy as np
 import polars as pl
 import pytest
 
+from turtlex.model import CompanyChecks
 from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 N = 320  # > min_bars=300, > 253 bars needed for roc_252d
 QUIET = 30  # last QUIET bars: low volume (dry-up) and contracted range (ADR change)
+PASSED = CompanyChecks(date(2020, 1, 1), 1e6, 0.01)
 
 
 def _build_ohlcv(
@@ -80,7 +82,9 @@ def _make_strategy(
     mock_repo.get_bars_pl.side_effect = lambda ticker, start, end, tf: spy_df if ticker == "SPY.US" else ticker_df
     mock_ranking = MagicMock()
     mock_ranking.ranking.return_value = 50
-    return QullamaggieStrategy(bars_history=mock_repo, ranking_strategy=mock_ranking, sma_thresh=sma_thresh)
+    return QullamaggieStrategy(
+        bars_history=mock_repo, ranking_strategy=mock_ranking, sma_thresh=sma_thresh, company_checks=lambda _ticker, _day: PASSED
+    )
 
 
 def test_breakout_produces_signal() -> None:
@@ -92,6 +96,7 @@ def test_breakout_produces_signal() -> None:
     assert signals[0].ticker == "TEST.US"
     assert signals[0].date == last_date
     assert signals[0].ranking == 50
+    assert signals[0].checks == PASSED
 
 
 def test_higher_sma_thresh_blocks_breakout() -> None:
@@ -180,13 +185,66 @@ def test_missing_spy_data_blocks_all_signals() -> None:
     assert strategy._regime_dates == set()
 
 
-def test_universe_uses_qualified_symbols() -> None:
+def test_universe_is_every_stock_with_bars() -> None:
     ohlcv = _build_ohlcv()
     strategy = _make_strategy(ohlcv, _build_spy(ohlcv["date"][-1]))
     mock_ticker_repo = MagicMock()
-    mock_ticker_repo.get_qullamaggie_qualified_symbols.return_value = ["AAA.US", "BBB.US"]
-    assert strategy.get_universe(mock_ticker_repo, limit=100) == ["AAA.US", "BBB.US"]
-    mock_ticker_repo.get_qullamaggie_qualified_symbols.assert_called_once_with(limit=100)
+    mock_ticker_repo.get_stocks_with_bars.return_value = [("AAA.US", "A", True), ("GONE.US", "B", False)]
+    assert strategy.get_universe(mock_ticker_repo) == ["AAA.US", "GONE.US"]
+    assert strategy.get_universe(mock_ticker_repo, limit=1) == ["AAA.US"]
+
+
+@pytest.mark.parametrize(
+    ("checks", "expected"),
+    [
+        (PASSED, 1),
+        (CompanyChecks(date(2020, 1, 1), 0.0, 0.01), 0),  # cash flow has to be above 0
+        (CompanyChecks(date(2020, 1, 1), 1e6, 0.05), 0),  # share growth has to be below 5%
+        (CompanyChecks(date(2020, 1, 1), 1e6, None), 0),  # one figure unknown
+        (None, 0),
+    ],
+)
+def test_company_must_pass_both_checks(checks: CompanyChecks | None, expected: int) -> None:
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
+    last_date = ohlcv["date"][-1]
+    strategy = _make_strategy(ohlcv, _build_spy(last_date))
+    strategy.company_checks = lambda _ticker, _day: checks
+    assert len(strategy.get_signals("TEST.US", last_date, last_date)) == expected
+
+
+def test_company_checks_are_required() -> None:
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
+    last_date = ohlcv["date"][-1]
+    strategy = _make_strategy(ohlcv, _build_spy(last_date))
+    strategy.company_checks = None
+    with pytest.raises(ValueError, match="company_checks"):
+        strategy.get_signals("TEST.US", last_date, last_date)
+
+
+def test_a_breakout_that_fails_the_checks_starts_no_cooldown() -> None:
+    ohlcv = _build_ohlcv(breakouts={N - 11: 121.0, N - 1: 123.0})
+    first_breakout, last_date = ohlcv["date"][N - 11], ohlcv["date"][-1]
+    strategy = _make_strategy(ohlcv, _build_spy(last_date))
+    strategy.company_checks = lambda _ticker, day: PASSED if day > first_breakout else None
+    assert [s.date for s in strategy.get_signals("TEST.US", first_breakout, last_date)] == [last_date]
+
+
+@pytest.mark.parametrize(("volume_scale", "expected"), [(0.2, 1), (0.18, 0)])
+def test_traded_value_limit_follows_the_date(volume_scale: float, expected: int) -> None:
+    # the bars are from 2020, when the limit is $12M; the second case would pass the $10M of 2010
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}).with_columns(pl.col("volume") * volume_scale)
+    last_date = ohlcv["date"][-1]
+    assert last_date.year == 2020
+    value = (ohlcv["adjusted_close"] * ohlcv["volume"])[-51:-1].median()
+    assert isinstance(value, float)
+    assert (value >= 12_000_000) == bool(expected)
+    assert len(_make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date)) == expected
+
+
+def test_a_stock_delisted_before_the_period_is_skipped() -> None:
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0})
+    after = ohlcv["date"][-1] + timedelta(days=30)
+    assert _make_strategy(ohlcv, _build_spy(after)).collect_data("GONE.US", after, after) is False
 
 
 def test_zero_volume_bars_are_dropped_before_indicators() -> None:
@@ -238,7 +296,7 @@ def test_signal_carries_every_reported_indicator() -> None:
     # Both values are hand-derivable from the fixture, so a changed window or a dropped
     # shift-1 moves them. avg_vol_10 = 600K (all inside QUIET); avg_vol_50 spans 29 quiet
     # bars and 21 loud ones = 768K; 600/768 = 0.78125. Note QUIET=30 covers the 20-bar
-    # window too, so this fixture cannot distinguish avg_vol_10 from avg_vol_20.
+    # window too, so this fixture cannot distinguish avg_vol_10 from a 20-day average.
     assert signal.indicators["vol_dry_up_ratio"] == pytest.approx(600_000 / 768_000)
     # closes alternate 100/101 over the 10 prior bars: (101 - 100) / 100.5
     assert signal.indicators["tight_range_ratio"] == pytest.approx(1.0 / 100.5)

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-Current-period trade report for bk50d_s20_v2.0.
+Current-period trade report for bk50d_s20_v3.0.
 
-Signal logic is imported from turtlex.research.qullamaggie, which is parity-tested against
+Signal logic is imported from turtlex.research.baseline, which is parity-tested against
 QullamaggieStrategy (the strategy behind `backtest-runner --trading-strategy qullamaggie`), so
 this report and the backtest runner agree on (symbol, signal_date, entry_date, entry_price).
 
-Filters: RSI<70, ADR mean-of-ratios>=3.0%, ADR_change<90%, roc_12m<100%, vol_surge<2.0x,
-SPY>200d SMA, raw close>$5&<$250, avg_vol>=100K, >20% above the 50d SMA.
+The filters are those of the baseline, docs/research/baseline-v3.md.
 Indicators run on split/dividend-adjusted prices; the $5-$250 band stays on the raw close.
 Entry is the next trading bar's adjusted open, matching the production runner. Positions are
 open — each is marked to its symbol's latest available adjusted close.
@@ -24,16 +23,19 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from turtlex.cli.common import load_company_reports
 from turtlex.common.report import run_timestamp
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
+from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.research import baseline
 from turtlex.research import qullamaggie as qm
 
 DISPLAY_START = date(2025, 7, 1)
 DISPLAY_END = date.today()
 
-STRATEGY_LABEL = "bk50d_s20_v2.0"
+STRATEGY_LABEL = baseline.LABEL
 
 RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-trades-v4.md"
 
@@ -43,14 +45,9 @@ def main() -> None:
     settings = Settings.from_toml()
     bars_history = DailyBarsQueryRepository(engine=settings.engine)
 
-    print("Loading SPY regime …", flush=True)
-    bull_dates = qm.load_spy_regime(bars_history, DISPLAY_START, DISPLAY_END)
-
-    print("Loading bars …", flush=True)
-    bars = qm.load_bars(bars_history, DISPLAY_START, DISPLAY_END)
-
-    print("Computing indicators …", flush=True)
-    df = qm.add_indicators(bars)
+    print(f"Generating signals for {STRATEGY_LABEL} …", flush=True)
+    tickers, reports = TickerQueryRepository(settings.engine), load_company_reports(settings, DISPLAY_END)
+    sig, bars = baseline.scan(bars_history, tickers, DISPLAY_START, DISPLAY_END, reports.checks)
 
     latest = (
         bars.sort(["symbol", "date"])
@@ -60,8 +57,6 @@ def main() -> None:
     latest_date = dict(zip(latest["symbol"].to_list(), latest["latest_date"].to_list(), strict=True))
     latest_close = dict(zip(latest["symbol"].to_list(), latest["latest_close"].to_list(), strict=True))
 
-    print(f"Generating signals for {STRATEGY_LABEL} …", flush=True)
-    sig = qm.get_signals(df, bull_dates, DISPLAY_START)
     n_signals = len(sig)
     sig = qm.resolve_entries(sig, bars)
     print(f"  {n_signals} signals in display window, {len(sig)} with an entry bar", flush=True)

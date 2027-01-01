@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
-Current-period signal report for bk50d_s20_v2.0.
+Current-period signal report for bk50d_s20_v3.0.
 
 Every signal is listed: the baseline has had no ranking limit since 2026-12-29. The ranking is still
 shown, and all cohort tables cover the same signals. Their low ranking buckets stay empty, since a
 signal at least 20% above its 50-day average scores at least 34.
-Sector is turtle.company.sector; the signal universe excludes Communication Services and Real
-Estate, so neither ever appears there — the current-investments table reads the same column but
-over whatever is actually held, so both sectors can show up in it.
+Sector is turtle.company.sector, for information only: the baseline has no sector or market cap limit.
 
 Two columns are informational only, not filtered on: TR% (tight_range) and VOL_DRY
 (`mean(volume[-11:-1]) / mean(volume[-51:-1])`, both shift-1). VOL_DRY was the `vol_dry_up < 0.90`
@@ -15,36 +13,33 @@ filter until it was retired on 2026-08-01 — see docs/research/archive-v4/resul
 — so values at or above 0.90 now appear where they previously could not.
 Cash 12m, Shares 1y and Checks come from the newest SEC report filed before the signal, stored by
 download-sec-reports: operating cash flow of 12 months (passes above 0) and the growth of the share count
-(passes up to 5%). They filter nothing; their own cohort table collects the evidence for or against them.
+(passes below 5%). Every signal passes both; companies with an unknown figure are left out.
 Display window: 2026-06-01 - today.
-Candidate window starts earlier so the 30-day cooldown state is correct at the start of the
+The bars start qm.WARMUP_DAYS earlier, so the 30-day cooldown state is correct at the start of the
 display window.
 
-Bars, indicators, the SPY regime, the filter chain, the cooldown and the ranking come from
-turtlex.research.qullamaggie (parity-tested against QullamaggieStrategy); TR% and VOL_DRY are
-added on top, since only this report shows them.
+The signals come from turtlex.research.baseline (parity-tested against QullamaggieStrategy), the
+ranking from turtlex.research.qullamaggie; TR% and VOL_DRY are added on top, since only this report
+shows them.
 
 Entry $/Curr Price/Change % use the raw (unadjusted) close, the real tradeable price, matching
 the qm.MIN_PRICE/MAX_PRICE convention; indicators run on adjusted prices, and so does the holdings'
 Day change %, so a split or dividend on the latest bar is not read as a move.
 
 Ranking is the 0-100 QullamaggieRanking score (turtlex/strategy/ranking/qullamaggie.py) on the
-entry date's indicators. Three cohort tables are reported: Change % by %abv SMA50 bucket, by
-Ranking bucket and by company checks passed -- all mark-to-latest-price, not annualized (see cohort_stats()).
+entry date's indicators. Two cohort tables are reported: Change % by %abv SMA50 bucket and by
+Ranking bucket -- both mark-to-latest-price, not annualized (see cohort_stats()).
 
 Current investments come from turtle.lightyear_transaction (real Buy/Sell executions imported
 by lightyear-import), netted per ticker and marked to the latest raw close. Their Signal date /
 Ranking are the newest signal at HOLDING_SMA_T in the SIGNAL_LOOKBACK_CAL calendar days strictly before the
-buy. That is the 12% of the baseline until 2026-12-29, so that positions bought off its signals still
-find theirs; a "--" means that no signal precedes the buy inside the window. A held symbol the
-universe no longer contains (its current market cap has fallen below qm.MIN_MARKET_CAP since the buy)
-is loaded separately and run through the same chain, and listed under the table.
+buy. That is the 12% of the baseline until 2026-12-29, without the company checks, so that
+positions bought off the signals of every baseline find theirs; a "--" means that no signal precedes the buy inside the window.
 
 The whole report — signal table, exclusions, the cohort tables, current investments and the
 benchmark comparison — is printed to stdout; no result doc is written.
 
-References: docs/research/qullamaggie-backtest-v4.md, docs/research/archive-v4/result-qullamaggie-backtest-v4.md,
-turtlex/strategy/ranking/qullamaggie.py
+References: docs/research/baseline-v3.md, turtlex/strategy/ranking/qullamaggie.py
 """
 
 import time
@@ -57,6 +52,7 @@ import numpy as np
 import polars as pl
 
 from turtlex.backtest.metrics import compute_trade_metrics
+from turtlex.cli.common import load_company_reports
 from turtlex.common.report import CHECKS_HEADER, format_checks, run_timestamp
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
@@ -64,17 +60,17 @@ from turtlex.model import CompanyChecks
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.lightyear import LightyearQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
+from turtlex.research import baseline
 from turtlex.research import qullamaggie as qm
 from turtlex.service.company_report_service import CompanyReportService
 
 DISPLAY_START = date(2026, 6, 1)
 DISPLAY_END = date.today()
-CANDIDATE_START = date(2025, 1, 1)  # bars load from qm.WARMUP_DAYS before this
+CANDIDATE_START = date(2025, 1, 1)  # holdings table: first signal date; bars load from qm.WARMUP_DAYS before this
 
 SUSPICIOUS_DAY_MOVE = 0.50  # exclude signals with a >50% single-day raw-close move between entry and latest date
 
-BASE_LABEL = "bk50d_s20_v2.0"
-BASE_SMA_T = 0.20
+BASE_LABEL = baseline.LABEL
 HOLDING_SMA_T = 0.12  # holdings table: also finds the signals of the baseline until 2026-12-29
 SIGNAL_LOOKBACK_CAL = 50  # holdings table: how far back before a buy its matching signal may sit
 
@@ -97,8 +93,6 @@ RANKING_COHORTS = [
     (80.0, 90.0, "[80-90)"),
     (90.0, float("inf"), "[>=90)"),
 ]
-
-CHECK_COHORTS = [(2.0, 3.0, "2/2"), (1.0, 2.0, "1/2"), (0.0, 1.0, "0/2"), (-1.0, 0.0, "unknown")]
 
 
 def cohort_label(value: float, cohorts: list[tuple[float, float, str]]) -> str:
@@ -192,8 +186,7 @@ def holding_signal(signals: pl.DataFrame, symbol: str, entry_date: date) -> tupl
 
     Returns:
         tuple[date, int] | None: (signal date, 0-100 score), or None when no signal precedes the
-            buy within the lookback window. A symbol outside the universe `qm.load_bars` selects
-            returns None unless `signals` covers it, as the ones `report_holdings` passes do
+            buy within the lookback window
     """
     window = (
         signals.filter(
@@ -439,14 +432,13 @@ def report_signals(
     print("\n" + format_excluded(excluded))
 
 
-def report_cohorts(kept: list[tuple[dict, SignalOutcome]], reports: CompanyReportService) -> list[float]:
-    """Print the %abv SMA50, Ranking and company checks cohort tables.
+def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
+    """Print the %abv SMA50 and Ranking cohort tables.
 
-    All cover every non-suspicious signal.
+    Both cover every non-suspicious signal.
 
     Args:
         kept: Every non-suspicious signal with its outcome
-        reports: Source of the company checks
 
     Returns:
         list[float]: Mean Change % of each non-empty %abv SMA50 cohort
@@ -455,8 +447,6 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]], reports: CompanyRepor
     cohort_mdds: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
     ranking_returns: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
     ranking_mdds: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
-    check_returns: dict[str, list[float]] = {label: [] for _, _, label in CHECK_COHORTS}
-    check_mdds: dict[str, list[float]] = {label: [] for _, _, label in CHECK_COHORTS}
     for row, outcome in kept:
         sma_label = cohort_label(row["pct_vs_sma50"] * 100, COHORTS)
         cohort_returns[sma_label].append(outcome.change_pct)
@@ -464,10 +454,6 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]], reports: CompanyRepor
         ranking_label = cohort_label(float(row["ranking"]), RANKING_COHORTS)
         ranking_returns[ranking_label].append(outcome.change_pct)
         ranking_mdds[ranking_label].append(outcome.mdd)
-        checks = reports.checks(row["symbol"], row["date"])
-        check_label = cohort_label(float(checks.passed) if checks and checks.passed is not None else -1.0, CHECK_COHORTS)
-        check_returns[check_label].append(outcome.change_pct)
-        check_mdds[check_label].append(outcome.mdd)
 
     cohort_output, cohort_means = build_cohort_table(COHORTS, cohort_returns, cohort_mdds)
     print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price) ===")
@@ -476,17 +462,12 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]], reports: CompanyRepor
     ranking_output, _ranking_means = build_cohort_table(RANKING_COHORTS, ranking_returns, ranking_mdds)
     print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price) ===")
     print(ranking_output)
-
-    check_output, _check_means = build_cohort_table(CHECK_COHORTS, check_returns, check_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by company checks passed (mark-to-latest-price) ===")
-    print(check_output)
     return cohort_means
 
 
 def report_holdings(
     lightyear: LightyearQueryRepository,
     bars_history: DailyBarsQueryRepository,
-    universe_symbols: set[str],
     bull_dates: set[date],
     sectors: Mapping[str, str | None],
 ) -> None:
@@ -495,17 +476,15 @@ def report_holdings(
     Args:
         lightyear: Repository for the Lightyear portfolio reads
         bars_history: Repository for the bars of the held stocks
-        universe_symbols: Tickers in the signal universe today
         bull_dates: Dates on which the SPY regime allows entries
         sectors: Sector per ticker
     """
     holdings = load_holdings(lightyear)
     held = [h["symbol"] for h in holdings]
-    # also the held stocks the universe dropped since: market cap now under the floor, or renamed
-    held_universe = qm.Universe(min_market_cap=0, symbols=held, include_renamed=True)
-    held_bars = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END, held_universe)
-    holding_sig = qm.add_ranking(qm.get_signals(qm.add_indicators(held_bars), bull_dates, CANDIDATE_START, HOLDING_SMA_T))
-    outside = sorted(set(held_bars["symbol"].unique()) - universe_symbols)
+    # Whatever their size or sector, and also under the old ticker of a renamed company
+    held_bars = bars_history.get_symbols_bars_pl(held, CANDIDATE_START - timedelta(days=qm.WARMUP_DAYS), DISPLAY_END)
+    held_df = qm.add_indicators(qm.prepare_bars(held_bars.rename({"close": "raw_close"})))
+    holding_sig = qm.add_ranking(qm.get_signals(held_df, bull_dates, CANDIDATE_START, HOLDING_SMA_T, drop=("avg_vol",)))
     for h in holdings:
         h["sector"] = sectors.get(h["symbol"])
         match = holding_signal(holding_sig, h["symbol"], h["entry_date"])
@@ -513,9 +492,6 @@ def report_holdings(
     holdings_output = format_holdings_table(holdings)
     print("\n=== Current investments (turtle.lightyear_transaction, marked to latest raw close) ===")
     print(holdings_output)
-    if outside:
-        reason = f"Below the ${qm.MIN_MARKET_CAP / 1e9:.1f}B market-cap floor today or renamed"
-        print(f"{reason}, scored outside the universe: {', '.join(outside)}")
 
 
 def report_benchmarks(bars_history: DailyBarsQueryRepository, cohort_means: list[float]) -> None:
@@ -548,37 +524,25 @@ def main() -> None:
     print("Loading SPY regime …", flush=True)
     bull_dates = qm.load_spy_regime(bars_history, CANDIDATE_START, DISPLAY_END)
 
-    print("Loading bars …", flush=True)
-    # Sector per ticker, for the Sector column of the signal and holdings tables. `qm.load_bars`
-    # joins turtle.company and filters on sector, so its symbols are normally all present — but
-    # this is a second read on a second connection, so a concurrent snapshot-company refresh can
-    # drop one. A held ticker outside the bars universe may be missing too. Both render as "--".
-    sectors = TickerQueryRepository(settings.engine).get_sectors()
-    df = qm.load_bars(bars_history, CANDIDATE_START, DISPLAY_END)
-    universe_symbols = set(df["symbol"].unique())
-
-    print("Computing indicators …", flush=True)
-    df = add_report_columns(qm.add_indicators(df))
+    # Sector per ticker, for the Sector column of the signal and holdings tables; "--" without one
+    tickers = TickerQueryRepository(settings.engine)
+    sectors = tickers.get_sectors()
+    reports = load_company_reports(settings, DISPLAY_END)
 
     print(f"Generating signals for {BASE_LABEL} …", flush=True)
-    # kept over the whole candidate window, not just the display one: a position bought early in
-    # the display window was triggered by a signal that precedes it
-    candidate_sig = qm.add_ranking(
-        qm.get_signals(df, bull_dates, CANDIDATE_START, BASE_SMA_T)  # bars end at DISPLAY_END
-    )
-    base_sig = candidate_sig.filter((pl.col("date") >= DISPLAY_START) & (pl.col("date") <= DISPLAY_END)).sort(["date", "symbol"])
+    base_sig, df = baseline.scan(bars_history, tickers, DISPLAY_START, DISPLAY_END, reports.checks, add_report_columns)
+    base_sig = qm.add_ranking(base_sig)
     print(f"  {len(base_sig)} signals in display window", flush=True)
 
-    history = load_price_history(df.filter(pl.col("symbol").is_in(base_sig["symbol"].unique().to_list())))
+    history = load_price_history(df)
     evaluated = [(row, evaluate_signal(row["date"], row["raw_close"], *history[row["symbol"]])) for row in base_sig.iter_rows(named=True)]
     kept = [(row, outcome) for row, outcome in evaluated if not outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
     excluded = [(row, outcome) for row, outcome in evaluated if outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
-    reports = CompanyReportService()
     report_signals(kept, excluded, sectors, reports)
-    cohort_means = report_cohorts(kept, reports)
+    cohort_means = report_cohorts(kept)
 
     print("Loading current investments …", flush=True)
-    report_holdings(LightyearQueryRepository(settings.engine), bars_history, universe_symbols, bull_dates, sectors)
+    report_holdings(LightyearQueryRepository(settings.engine), bars_history, bull_dates, sectors)
 
     print("Loading benchmark returns …", flush=True)
     report_benchmarks(bars_history, cohort_means)

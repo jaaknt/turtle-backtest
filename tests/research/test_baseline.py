@@ -1,0 +1,55 @@
+"""Tests for the scan of the whole database; the rules themselves are covered by the parity test."""
+
+from datetime import date, timedelta
+from unittest.mock import MagicMock
+
+import numpy as np
+import polars as pl
+import pytest
+
+from turtlex.model import CompanyChecks
+from turtlex.research import baseline
+from turtlex.research import qullamaggie as qm
+from turtlex.research import traded_universe as tu
+
+N = 340
+FIRST = date(2024, 1, 2)
+END = FIRST + timedelta(days=N - 1)
+
+
+def _bars(symbol: str, breakout: bool) -> pl.DataFrame:
+    """Bars that pass every filter but the breakout, which is on the fifth bar from the end if there is one."""
+    closes = np.array([100.0 + i % 2 for i in range(N)])
+    if breakout:
+        closes[N - 5] = 123.0
+    quiet = np.arange(N) >= N - 30
+    return pl.DataFrame(
+        {
+            "symbol": symbol,
+            "date": [FIRST + timedelta(days=i) for i in range(N)],
+            "open": closes,
+            "high": closes * np.where(quiet, 1.035, 1.05),
+            "low": closes,
+            "close": closes,
+            "adjusted_close": closes,
+            "volume": np.where(quiet, 600_000, 1_000_000),
+        }
+    )
+
+
+def test_scan_reads_all_stocks_in_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tu, "PART_SIZE", 1)
+    stocks = {"ZZZ.US": True, "FLAT.US": False, "AAA.US": True}
+    repo, tickers = MagicMock(), MagicMock()
+    repo.get_symbols_bars_pl.side_effect = lambda symbols, _start, _end: pl.concat(_bars(s, stocks[s]) for s in symbols)
+    spy = [END - timedelta(days=i) for i in reversed(range(900))]
+    repo.get_bars_pl.return_value = pl.DataFrame({"date": spy, "close": np.linspace(300.0, 500.0, 900)})
+    tickers.get_stocks_with_bars.return_value = [(s, s, True) for s in stocks]
+    start = END - timedelta(days=10)
+
+    signals, bars = baseline.scan(repo, tickers, start, END, lambda _symbol, _day: CompanyChecks(FIRST, 1.0, 0.0))
+
+    assert signals.select("symbol", "date").rows() == [("AAA.US", END - timedelta(days=4)), ("ZZZ.US", END - timedelta(days=4))]
+    assert bars["symbol"].unique().sort().to_list() == ["AAA.US", "ZZZ.US"]  # a stock without a signal is left out
+    assert bars.height == 2 * N
+    assert repo.get_symbols_bars_pl.call_args.args[1:] == (start - timedelta(days=qm.WARMUP_DAYS), END)
