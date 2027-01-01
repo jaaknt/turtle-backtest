@@ -50,6 +50,7 @@ class Version:
         extra: Conditions it adds, usually the dropped filter with another limit
         sma_thresh: Minimum fraction above the 50-day SMA
         traded_value: Factor on the baseline's traded value limits, at least 0.5 (`baseline.traded_enough`)
+        largest: Instead of those limits, how many of the day's most traded stocks may be bought; None for the limits
         market_days: Days of SPY's average in the regime gate; the baseline's 200 when None
         company: Whether a company may be bought, given its checks (None when it has no report); both must pass when None
     """
@@ -60,8 +61,16 @@ class Version:
     extra: tuple[pl.Expr, ...] = field(default=(), compare=False)
     sma_thresh: float = qm.SMA_THRESH
     traded_value: float = 1.0
+    largest: int | None = None
     market_days: int | None = None
     company: Callable[[CompanyChecks | None], bool] | None = None
+
+    @property
+    def size(self) -> pl.Expr:
+        """The size filter; `largest` needs the columns of `tu.largest_limits`."""
+        if self.largest is None:
+            return baseline.traded_enough(self.traded_value)
+        return pl.col("traded_value") >= pl.col(f"largest_{self.largest}")
 
 
 def limits(rule: str, name: str, column: str, values: dict[str, float], *, minimum: bool) -> list[Version]:
@@ -110,6 +119,7 @@ VERSIONS = (
     Version("Price (now: $5 to $250)", "$10 to $250", (), (PRICE > 10,)),
     Version("Price (now: $5 to $250)", "$20 to $250", (), (PRICE > 20,)),
     *(Version("Traded value a day (now: $20M / $24M / $30M)", f">= {n:g} times", traded_value=n) for n in (0.5, 0.75, 1.5, 2)),
+    *(Version("Most traded stocks of the day (now: $20M / $24M / $30M)", f"top {n}", largest=n) for n in (1000, 1300, 1500, 1800)),
     Version("SPY above its average (now: 200 days)", "no limit", ("regime",)),
     *(Version("SPY above its average (now: 200 days)", f"{n} days", market_days=n) for n in (50, 100, 150, 250, 300)),
     *(Version("Company checks (now: both must pass, unknown fails)", label, company=allowed) for label, allowed in COMPANY_RULES.items()),
@@ -137,6 +147,11 @@ a period that some draws have none gets no range.
 
 The first period has few trades, so its figures depend much on luck, and both company checks and the traded value
 limits were chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
+
+"Most traded stocks of the day" replaces the dollar limits by a fixed number of stocks, those with the highest median traded
+value over the 50 days before. It was added later, after similar numbers had been tried. The local price copy lacks
+stocks that never reached $10M a day, so in the early years the two largest versions hold up to 5% more stocks than their
+name says.
 
 """
 
@@ -180,13 +195,16 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
         One frame per version with date, ret and spy_ret.
     """
     bull = {None: stocks.bull_dates} | {v.market_days: market_dates(stocks, v.market_days) for v in versions if v.market_days}
+    largest = {v.largest for v in versions if v.largest}
+    largest_limits = tu.largest_limits(stocks, largest)
+    large = pl.any_horizontal(tu.traded_enough(), *(pl.col("traded_value") >= pl.col(f"largest_{n}") for n in largest))
     found: list[list[pl.DataFrame]] = [[] for _ in versions]
     for part in stocks.parts():
         df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"))
-        # No version changes the 50-day high or lowers the traded value below the universe's, and what a
-        # breakout returned is the same in all of them
+        # No version changes the 50-day high or buys a stock below both the universe's limits and the largest ones,
+        # and what a breakout returned is the same in all of them
         high = qm.entry_filters(set(), qm.SMA_THRESH)["breakout"]
-        breakouts = df.filter(high, tu.traded_enough())
+        breakouts = df.filter(high).join(largest_limits, on="date", how="left").filter(large)
         bought = cohorts.forward_returns(qm.resolve_entries(breakouts, df), df, stocks.days[-1]).select(
             "symbol", "date", "entry_date", "ret"
         )
@@ -199,7 +217,7 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
                 company_filter(version, company_checks),
                 version.sma_thresh,
                 version.drop,
-                pl.all_horizontal(baseline.traded_enough(version.traded_value), *version.extra),
+                pl.all_horizontal(version.size, *version.extra),
             )
             completed = signals.filter(pl.col("date") <= tu.PERIODS[-1][1], pl.col("ret").is_not_null())
             trades.append(completed.select("date", "entry_date", "ret"))

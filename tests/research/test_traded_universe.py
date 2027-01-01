@@ -36,6 +36,21 @@ def test_the_traded_value_limit_rises_by_period() -> None:
         assert bars.select(tu.traded_enough()).to_series().to_list() == [passes] * len(days)
 
 
+def test_the_limit_of_the_largest_stocks_follows_each_day(tmp_path: Path) -> None:
+    later = D0 + timedelta(days=1)
+    values = {"A": (5.0, 1.0), "B": (4.0, 2.0), "C": (3.0, None)}
+    for number, symbols in enumerate((["A"], ["B", "C"])):  # the ranks go across the parts
+        rows = [
+            {"symbol": s, "date": day, "raw_close": 1.0, "traded_value": v}
+            for s in symbols
+            for day, v in zip((D0, later), values[s], strict=True)
+        ]
+        pl.DataFrame(rows).write_parquet(tmp_path / f"part-{number:02}.parquet")
+    stocks = tu.TradedUniverse(tmp_path, {}, frozenset(), frozenset(), pl.DataFrame())
+    out = tu.largest_limits(stocks, (1, 2)).sort("date")
+    assert out.select("date", "largest_1", "largest_2").rows() == [(D0, 5.0, 4.0), (later, 2.0, 1.0)]
+
+
 def _bars(symbol: str, volume: int, first: date = tu.DATA_START - timedelta(days=qm.WARMUP_DAYS)) -> pl.DataFrame:
     days = [first + timedelta(days=i) for i in range(400)]
     prices = dict.fromkeys(("open", "high", "low", "close", "adjusted_close"), 10.0)

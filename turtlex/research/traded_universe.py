@@ -10,7 +10,7 @@ into memory together with their indicators: a study walks `TradedUniverse.parts`
 because no step of the signal path crosses symbols.
 """
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -263,6 +263,23 @@ def load_cache(directory: Path = CACHE_DIR) -> TradedUniverse:
         frozenset(stocks.filter("today")["symbol"]),
         pl.read_parquet(directory / "market.parquet"),
     )
+
+
+def largest_limits(stocks: TradedUniverse, counts: Collection[int]) -> pl.DataFrame:
+    """The traded value a stock needs on each day to be among the most traded ones of that day.
+
+    Like `traded_value` itself it only uses the days before. The cache lacks the stocks that never reached the lowest
+    limit, so a count that reaches below it (see `TRADED_VALUE_LIMITS`) gives a limit that is slightly too low.
+
+    Args:
+        stocks: The cached universe
+        counts: How many of the most traded stocks to keep
+
+    Returns:
+        One row per day with `date` and a column `largest_<count>` in dollars for every count.
+    """
+    values = pl.concat([part.select("date", "traded_value").drop_nulls() for part in stocks.parts()])
+    return values.group_by("date").agg(pl.col("traded_value").top_k(n).min().alias(f"largest_{n}") for n in counts)
 
 
 def add_market_return(trades: pl.DataFrame, market: pl.DataFrame) -> pl.DataFrame:

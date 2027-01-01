@@ -1,6 +1,6 @@
 # Entry Rules of bk50d_s20_v3.3, With Delisted Stocks
 
-Run date: 2027-01-01 20:24:54 Tallinn time
+Run date: 2027-01-01 20:55:03 Tallinn time
 
 ## Configuration
 
@@ -16,7 +16,7 @@ Run date: 2027-01-01 20:24:54 Tallinn time
 | Price range | > $5 and < $250 |
 | Min avg vol (20d) | no limit |
 | Company checks | cash flow of 12 months > 0, shares up < 5% over a year, unknown fails |
-| Versions | **48**, fixed before this run |
+| Versions | **52**, fixed before this run |
 | Range | 90% range from 4,000 draws of whole months |
 | Cooldown | 30 calendar days |
 | Universe | **US common stocks, listed and delisted, with a 50-day median traded value before the signal date of at least $20M from 2010, $24M from 2016, $30M from 2021; no sector filter** |
@@ -36,6 +36,11 @@ a period that some draws have none gets no range.
 
 The first period has few trades, so its figures depend much on luck, and both company checks and the traded value
 limits were chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
+
+"Most traded stocks of the day" replaces the dollar limits by a fixed number of stocks, those with the highest median traded
+value over the 50 days before. It was added later, after similar numbers had been tried. The local price copy lacks
+stocks that never reached $10M a day, so in the early years the two largest versions hold up to 5% more stocks than their
+name says.
 
 ```text
 ### Distance above the 50-day average (now: at least 20%)
@@ -131,6 +136,17 @@ current rules      │    81  +18.54   +6.26  0.797 │   502  +55.02  +25.24  4
 >= 0.75 times      │    95  +13.47   +1.53  0.553 │   615  +55.24  +25.50  3.973 │   390  +43.28  +27.18  1.927 │    1/0   -3.0   -4.8 to  -1.1
 >= 1.5 times       │    68  +23.49  +10.97  1.247 │   370  +52.36  +22.29  4.378 │   253  +53.92  +37.27  2.578 │    2/2   +2.9   -0.4 to  +6.3
 >= 2 times         │    54  +17.47   +4.96  0.899 │   297  +55.40  +24.85  5.320 │   203  +59.37  +42.63  2.763 │    2/3   +3.7   -1.2 to  +8.2
+
+### Most traded stocks of the day (now: $20M / $24M / $30M)
+
+                   │          2010-2015           │          2016-2020           │          2021-2025           │
+Version            │     N   Mean%    -SPY  Sort. │     N   Mean%    -SPY  Sort. │     N   Mean%    -SPY  Sort. │ Better   Diff           Range
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+current rules      │    81  +18.54   +6.26  0.797 │   502  +55.02  +25.24  4.493 │   336  +47.51  +31.14  2.198 │
+top 1000           │    82  +18.72   +5.70  0.903 │   388  +50.39  +21.16  4.140 │   241  +55.37  +38.31  2.599 │    2/2   +1.1   -1.7 to  +4.5
+top 1300           │    99  +14.89   +2.83  0.615 │   553  +55.58  +26.22  4.256 │   316  +49.18  +32.47  2.265 │    2/1   -0.5   -2.2 to  +1.7
+top 1500           │   121  +13.30   +1.19  0.546 │   666  +54.72  +25.38  3.844 │   381  +43.61  +27.16  1.898 │    0/0   -3.1   -5.3 to  -0.6
+top 1800           │   152  +12.75   +0.02  0.531 │   815  +53.85  +24.47  3.736 │   475  +38.81  +22.40  1.607 │    0/0   -5.2   -8.2 to  -2.1
 
 ### SPY above its average (now: 200 days)
 
