@@ -98,12 +98,6 @@ V2 = Version(comparison.V2.label, by_score=True)
 V3 = Version(baseline.LABEL, by_score=False)  # it has no ranking
 BASES = {f"{V2.entry} (best score first)": V2, f"{V3.entry} (random order)": V3}
 
-ENTRY_VERSIONS = {
-    "s12_v2.0 score": V2,
-    "s12_v2.0 random": replace(V2, by_score=False),
-    f"s20_{baseline.VERSION} score": replace(V3, by_score=True),
-    f"s20_{baseline.VERSION} random": V3,
-}
 SIZES = (0.02, 0.04, 0.05, 0.07, 0.10)
 MONTHLY = (2, 3, 5, 10)
 EXITS = {
@@ -206,8 +200,6 @@ class Outcome:
         excess: That minus SPY's over the same days
         max_dd: Deepest fall of each run, in percent
         sortino: Sortino of each run
-        cash: Average share of the portfolio in cash, in percent
-        taken: Trades bought in each run
         monthly: Mean log return of the runs in each month
         by_year: Return of each run in each calendar year, in percent, one row per run
     """
@@ -216,8 +208,6 @@ class Outcome:
     excess: np.ndarray
     max_dd: np.ndarray
     sortino: np.ndarray
-    cash: np.ndarray
-    taken: np.ndarray
     monthly: np.ndarray
     by_year: np.ndarray
 
@@ -411,7 +401,7 @@ def outcome(prices: Prices, trades: Trades, version: Version, period: tu.Period,
     offsets = np.repeat(first_days, ORDERS)
     draw = np.random.default_rng(comparison.SEED).random((RUNS, len(trades.entry)))
     order = draw - trades.score if version.by_score else draw
-    equity, cash, bought = simulate(prices, trades, version, period, offsets + begin, order)
+    equity, _, _ = simulate(prices, trades, version, period, offsets + begin, order)
 
     spy = prices.spy[begin:end]
     daily = equity[:, 1:] / equity[:, :-1] - 1
@@ -429,8 +419,6 @@ def outcome(prices: Prices, trades: Trades, version: Version, period: tu.Period,
         cagr - spy_cagr,
         (equity / np.maximum.accumulate(equity, axis=1) - 1).min(axis=1) * 100,
         np.array([compute_daily_sortino(r[k]) for r, k in zip(daily, own, strict=True)]),
-        np.array([(c[o:] / e[o:]).mean() for c, e, o in zip(cash, equity, offsets, strict=True)]) * 100,
-        bought,
         (months * started).sum(axis=0) / started.sum(axis=0),
         by_year,
     )
@@ -489,25 +477,6 @@ def table(heading: str, base: tuple[str, list[Outcome]], others: list[tuple[str,
         sortino = sum(bool(np.median(o.sortino) > np.median(b.sortino)) for o, b in pairs)
         diff, low, high = growth_range(base[1], own)
         lines.append(f"{label:<16}{cells(own)} │ {cagr:>4}/{sortino} {diff:>+6.1f} {low:>+6.1f} to {high:>+5.1f}")
-    return [*lines, ""]
-
-
-def luck_table(versions: list[tuple[str, list[Outcome]]]) -> list[str]:
-    """How far the runs of each version are apart, and how many beat SPY.
-
-    Args:
-        versions: Label and outcomes per period
-    """
-    header = f"{'Version':<16}" + f" │ {'10%':>6} {'90%':>6} {'>SPY':>5} {'cash':>5} {'buys':>5}" * len(tu.PERIODS)
-    names = "".join(f" │ {f'{first.year}-{last.year}':^31}" for first, last in tu.PERIODS)
-    lines = ["### Luck: CAGR of the worst and best tenth of the runs, share of runs that beat SPY, cash and trades"]
-    lines += ["", f"{'':<16}{names}", header, "─" * len(header)]
-    for label, results in versions:
-        row = f"{label:<16}"
-        for o in results:
-            low, high = np.quantile(o.cagr, [0.1, 0.9])
-            row += f" │ {low:>+6.1f} {high:>+6.1f} {(o.excess > 0).mean() * 100:>4.0f}% {o.cash.mean():>4.0f}% {np.median(o.taken):>5.0f}"
-        lines.append(row)
     return [*lines, ""]
 
 
@@ -581,8 +550,7 @@ def main() -> None:
     def runs(version: Version) -> list[Outcome]:
         return [outcome(prices, trades[version.entry], version, period) for period in tu.PERIODS]
 
-    entries = [(label, runs(v)) for label, v in ENTRY_VERSIONS.items()]
-    lines = table("Both versions, by buying order", entries[0], entries[1:]) + luck_table(entries)
+    lines: list[str] = []
     for name, base in BASES.items():
         first = runs(base)
         sizes = [(f"{size:.0%}", runs(replace(base, size=size))) for size in SIZES]

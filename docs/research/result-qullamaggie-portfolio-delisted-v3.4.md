@@ -1,6 +1,6 @@
 # Portfolio of bk50d_s20_v3.4 and bk50d_s12_v2.0, With Delisted Stocks
 
-Run date: 2027-01-01 22:36:43 Tallinn time
+Run date: 2027-01-01 23:05:48 Tallinn time
 
 ## Configuration
 
@@ -47,26 +47,6 @@ For each period, medians of the runs: *CAGR* is the yearly growth, *-SPY* that m
 - **Range:** the 90% range of that difference. If it includes 0, the difference may be luck.
 
 ```text
-### Both versions, by buying order
-
-                 │         2010-2015          │         2016-2020          │         2021-2025          │
-Version          │   CAGR   -SPY  MaxDD Sort. │   CAGR   -SPY  MaxDD Sort. │   CAGR   -SPY  MaxDD Sort. │ Better   Diff           Range
-───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-s12_v2.0 score   │   +1.7  -11.6  -38.2  0.27 │   +3.2  -12.3  -55.2  0.36 │   +8.9   -4.0  -33.6  0.64 │
-s12_v2.0 random  │   +2.8  -10.6  -38.9  0.33 │   +1.7  -13.9  -55.7  0.27 │   +9.0   -3.6  -33.9  0.65 │    2/2   -0.1   -2.0 to  +1.2
-s20_v3.4 score   │   +7.2   -6.3  -14.7  0.98 │  +16.9   +1.2  -39.2  1.07 │  +17.3   +5.3  -28.6  1.09 │    3/3   +7.1   +0.7 to +13.1
-s20_v3.4 random  │   +7.2   -6.3  -14.7  0.98 │  +14.4   -1.3  -39.2  0.98 │  +17.0   +4.1  -28.6  1.09 │    3/3   +6.0   -0.6 to +11.7
-
-### Luck: CAGR of the worst and best tenth of the runs, share of runs that beat SPY, cash and trades
-
-                 │            2010-2015            │            2016-2020            │            2021-2025           
-Version          │    10%    90%  >SPY  cash  buys │    10%    90%  >SPY  cash  buys │    10%    90%  >SPY  cash  buys
-──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-s12_v2.0 score   │   +0.2   +3.2    0%   18%   166 │   +0.4  +14.6    0%   17%   147 │   +5.0  +18.9   33%   15%   143
-s12_v2.0 random  │   +0.7   +4.9    0%   18%   166 │   -1.7  +13.1    0%   17%   146 │   +6.1  +20.6   40%   15%   143
-s20_v3.4 score   │   +6.7   +7.7    0%   59%    83 │  +16.3  +20.8   92%   30%   129 │  +16.5  +31.2  100%   20%   136
-s20_v3.4 random  │   +6.7   +7.7    0%   59%    83 │  +13.3  +18.2   26%   30%   130 │  +13.1  +31.2   93%   20%   135
-
 ### Size per trade: bk50d_s12_v2.0 (best score first)
 
                  │         2010-2015          │         2016-2020          │         2021-2025          │
