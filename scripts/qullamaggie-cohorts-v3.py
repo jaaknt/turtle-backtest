@@ -7,7 +7,7 @@ algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because v3
 of 713 stocks were corrected after those runs.
 
 Every signal is raised without the rule, so a signal the rule would reject also starts the 30-day cooldown. The `(kept)`
-row therefore holds fewer trades than the version itself, which is the `all rules` row: up to a fifth fewer for RSI.
+row therefore holds fewer trades than the version itself, which is the `all rules` row: up to a quarter fewer for the distance.
 
 The stocks come from the local copy of turtlex.research.traded_universe, the company checks from
 download-sec-reports. A company whose figures are unknown is no v3.0 signal; each document says how many trades that leaves out.
@@ -127,6 +127,16 @@ RULES = (
         variable="vol_surge_ratio = volume on the signal date / its average over the 50 days before",
         edges=(0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 2.0, 3.0, 4.0, 6.0),
         kept_label=f"<{qm.VOL_SURGE_MAX:g}x",
+    ),
+    Rule(
+        name="sma_dist",
+        file="pct-above-sma50",
+        title="Distance Above the 50-Day SMA",
+        column="pct_vs_sma50",
+        variable="pct_vs_sma50 = close / mean(close[-51:-1]) - 1, on the signal date",
+        edges=(0.05, 0.10, 0.12, 0.15, 0.17, 0.20, 0.25, 0.30, 0.40),
+        kept_label=f">={qm.SMA_THRESH:.0%}",
+        edge_format=".0%",
     ),
 )
 
