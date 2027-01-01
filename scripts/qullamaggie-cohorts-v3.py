@@ -119,6 +119,15 @@ RULES = (
         kept_label=f"<{qm.ROC_CAP:.0%}",
         edge_format=".0%",
     ),
+    Rule(
+        name="vol_surge",
+        file="vol-surge",
+        title="Volume Surge",
+        column="vol_surge_ratio",
+        variable="vol_surge_ratio = volume on the signal date / its average over the 50 days before",
+        edges=(0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 2.0, 3.0, 4.0, 6.0),
+        kept_label=f"<{qm.VOL_SURGE_MAX:g}x",
+    ),
 )
 
 
@@ -190,21 +199,23 @@ def raise_trades(stocks: tu.TradedUniverse, company_checks: baseline.Checks) -> 
 
     Returns:
         (name of the dropped rule or `NO_DROP`, version label) -> trades with symbol, date, entry_date, ret and
-        the columns of the rules.
+        the columns the rules and their filters read.
     """
     start, end = tu.PERIODS[0][0], tu.PERIODS[-1][1]
     data_end = stocks.days[-1]
     names = [NO_DROP, *(rule.name for rule in RULES)]
+    # The volume filter reads volume and avg_vol_50 instead of its rule's column
+    columns = ["symbol", "date", "entry_date", "ret", *(rule.column for rule in RULES), "volume", "avg_vol_50"]
     found: dict[tuple[str, str], list[pl.DataFrame]] = {(name, label): [] for name in names for label in (baseline.LABEL, V2.label)}
     for part in stocks.parts():
-        df = qm.add_indicators(part)
+        df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("vol_surge_ratio"))
         for name in names:
             drop = () if name == NO_DROP else (name,)
             signals = baseline.get_signals(df, stocks.bull_dates, start, company_checks, drop=drop).filter(pl.col("date") <= end)
             v3 = cohorts.forward_returns(qm.resolve_entries(signals, df), df, data_end)
             v2 = cohorts.traded_part_trades(df, stocks.bull_dates, V2.sma_thresh, data_end, drop=drop, gated=False)
             for label, trades in ((baseline.LABEL, v3), (V2.label, v2)):
-                found[name, label].append(trades.select("symbol", "date", "entry_date", "ret", *(rule.column for rule in RULES)))
+                found[name, label].append(trades.select(columns))
     return {key: pl.concat(trades) for key, trades in found.items()}
 
 
@@ -241,7 +252,7 @@ def main() -> None:
         lines = [
             line for label in (baseline.LABEL, V2.label) for line in tables(rule, label, trades[rule.name, label], trades[NO_DROP, label])
         ]
-        path = RESULT_DIR / f"result-qullamaggie-{rule.file}-v3.md"
+        path = RESULT_DIR / f"qullamaggie-cohort-{rule.file}-v3.md"
         cohorts.write_result(path, f"{rule.title} of {baseline.LABEL}, With Delisted Stocks", config(rule), lines, results_intro=notes)
 
 
