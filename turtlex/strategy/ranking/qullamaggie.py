@@ -35,6 +35,10 @@ from turtlex.strategy.ranking.base import RankingStrategy
 # now scores at least 20 (4 + 7 + 9); 0 is reachable only from values below the entry filters
 # or from missing columns, which is what keeps the cross-strategy warning below true.
 #
+# The price limits of $5 and $250 ended with bk50d_s20_v3.4 on 2027-01-01; the bands stayed. A stock from
+# $250 on now scores 0 for its price and one below $5 the full 25, so that baseline's signals score at
+# least 25 (4 + 21 + 0). The baseline only shows the ranking.
+#
 # Any change here moves the score distribution, so MIN_RANKING / --min-signal-ranking is
 # scheme-relative and has to be re-picked at matched selectivity rather than carried over.
 #
@@ -72,8 +76,7 @@ from turtlex.strategy.ranking.base import RankingStrategy
 # passed the sub-period test.
 #
 # Entries are (upper_bound, points), first match wins; values >= the last bound score the
-# trailing constant (0 for dimensions with an entry-filter ceiling -- that region is
-# unreachable in practice; ADR has no ceiling, so its constant is a genuine unbounded top tier).
+# trailing constant (0 for the price; ADR has no ceiling, so its constant is a genuine unbounded top tier).
 
 # ADR%(20) as a fraction — result-qullamaggie-cohorts-adr.md (higher is better, weight 40).
 # Everything below the adr_pct >= 3.0% entry filter collapses to one 0 band rather than
@@ -105,8 +108,8 @@ class QullamaggieRanking(RankingStrategy):
       and is not present in the v2.0 cohort curve
     - Entry price         (0-25 pts): cheaper entries carry higher Sortino
 
-    Total: 0-100, but a signal that passed the entry filters scores at least 20 -- see the
-    anchor note above the band constants. Expects the shift-1 indicator columns produced by
+    Total: 0-100, but a signal that passed the v2.0 entry filters scores at least 20 and a
+    bk50d_s20_v3.4 one at least 25 -- see the anchor note above the band constants. Expects the shift-1 indicator columns produced by
     ``QullamaggieStrategy.calculate_indicators_pl`` (``adr_pct``, ``pct_vs_sma50``); a
     missing column or null value scores that component 0.
 

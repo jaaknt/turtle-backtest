@@ -8,7 +8,7 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 
 ### Signals: s20 with cohorts
 
-**Goal:** Provide `bk50d_s20_v3.3` signals ([rules](baseline-v3.md)) for period 2026-06-01 : today.
+**Goal:** Provide `bk50d_s20_v3.4` signals ([rules](baseline-v3.md)) for period 2026-06-01 : today.
 
 - **Output columns:**
 
@@ -76,11 +76,11 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 - **Output:** screen
 - **References:** `docs/research/baseline-v3.md`
 - **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
-- **Note:** the ranking is shown but no longer limits the signals. The buckets below 30 stay empty: a signal at least 20% above its 50-day SMA scores at least 34.
+- **Note:** the ranking is shown but no longer limits the signals. The buckets below 20 stay empty: a signal at least 20% above its 50-day SMA scores at least 25, or 34 if it costs less than $250.
 
 ### Trades: s20 open-trade performance
 
-**Goal:** Provide `bk50d_s20_v3.3` signals ([rules](baseline-v3.md)) for period 2025-07-01 : today.
+**Goal:** Provide `bk50d_s20_v3.4` signals ([rules](baseline-v3.md)) for period 2025-07-01 : today.
 
 - **Output columns:**
 
@@ -103,7 +103,7 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 - **Note:** the signal layer is imported from `turtlex/research/baseline.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and
   the runner agree on `(symbol, signal_date, entry_date, entry_price)`.
-  Indicators are split/dividend-adjusted and the `$5-$250` band stays on the raw close. `tight_range` is not
+  Indicators are split/dividend-adjusted; there is no price limit. `tight_range` is not
   part of the strategy, so the former informational `TR%` column is gone.
 
 ## Maintenance

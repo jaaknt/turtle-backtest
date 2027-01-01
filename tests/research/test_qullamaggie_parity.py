@@ -160,8 +160,7 @@ class TestSignalParity:
         limits = tuple((first, value * baseline.TRADED_VALUE_TIMES) for first, value in tu.TRADED_VALUE_LIMITS)
         assert limits == QullamaggieStrategy.TRADED_VALUE_LIMITS
         assert tu.TRADED_VALUE_DAYS == QullamaggieStrategy.TRADED_VALUE_DAYS
-        assert research.MIN_PRICE == QullamaggieStrategy.MIN_PRICE
-        assert research.MAX_PRICE == QullamaggieStrategy.MAX_PRICE
+        assert research.BASELINE_BREAKOUT_DAYS == QullamaggieStrategy.BREAKOUT_DAYS
         assert research.COOLDOWN_DAYS == QullamaggieStrategy.COOLDOWN_DAYS
         assert research.VOL_SURGE_MAX == QullamaggieStrategy.VOL_SURGE_MAX
         assert research.RSI_CAP == QullamaggieStrategy.RSI_CAP
@@ -221,6 +220,21 @@ class TestSignalParity:
 
         assert bulk == library
         assert bool(library) is expect_entries
+
+    def test_a_20_day_high_of_an_expensive_stock_enters_both(self, universe: dict[str, pl.DataFrame]) -> None:
+        """Neither path needs a 50-day high or has a price limit (both until v3.4)."""
+        higher_before = pl.when(pl.int_range(pl.len()) == N - 40).then(3 * 124.0)
+        prices = ("open", "high", "low", "close", "adjusted_close")
+        bars = _symbol_bars(breakout_idx=N - 5).with_columns(higher_before.otherwise(3 * pl.col(c)).alias(c) for c in prices)
+        universe = {**universe, "HIGH.US": bars}
+        last_date = max(df["date"][-1] for df in universe.values())
+        spy = _spy_bull(last_date)
+        start_date = last_date - timedelta(days=10)
+
+        library = _library_entries(universe, spy, start_date)
+
+        assert "HIGH.US" in {symbol for symbol, _, _, _ in library}
+        assert _research_entries(universe, spy, start_date, QullamaggieStrategy.SMA_THRESH) == library
 
     def test_entries_are_identical_over_a_wide_window(self, universe: dict[str, pl.DataFrame]) -> None:
         """A start_date deep inside the frame exercises the warmup-window cooldown chain."""

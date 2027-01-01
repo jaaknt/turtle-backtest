@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Current-period trade report for bk50d_s20_v3.3.
+Current-period trade report for bk50d_s20_v3.4.
 
 Signal logic is imported from turtlex.research.baseline, which is parity-tested against
 QullamaggieStrategy (the strategy behind `backtest-runner --trading-strategy qullamaggie`), so
 this report and the backtest runner agree on (symbol, signal_date, entry_date, entry_price).
 
 The filters are those of the baseline, docs/research/baseline-v3.md.
-Indicators run on split/dividend-adjusted prices; the $5-$250 band stays on the raw close.
+Indicators run on split/dividend-adjusted prices; there is no price limit.
 Entry is the next trading bar's adjusted open, matching the production runner. Positions are
 open — each is marked to its symbol's latest available adjusted close.
 

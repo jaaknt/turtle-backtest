@@ -6,7 +6,7 @@ ticker by ticker; the studies here load every ticker in one query so a parameter
 re-filter an in-memory frame instead of re-querying.
 
 The entry filters are those of the v2.0 algorithms, which the studies compare. The baseline is
-v3.3 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
+v3.4 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
 ``tests/research/test_qullamaggie_parity.py`` asserts that it gives the strategy's signals.
 
 Every indicator is computed on shift-1 (prior-day) values so a filter only ever uses
@@ -25,8 +25,8 @@ import polars as pl
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
 
-# Filter thresholds of v2.0. All but MIN_AVG_VOL and ROC_CAP, which baseline.py drops, must stay in lockstep with
-# QullamaggieStrategy's class attributes.
+# Filter thresholds of v2.0. All but MIN_AVG_VOL, MIN_PRICE, MAX_PRICE and ROC_CAP, which baseline.py drops, must stay
+# in lockstep with QullamaggieStrategy's class attributes.
 SMA_THRESH = 0.20
 MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v2/result-qullamaggie-cohorts-avg-vol.md
 MIN_PRICE = 5.0
@@ -48,7 +48,7 @@ MARKET_SMA_WARMUP_DAYS = 300
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
 ENTRY_SEARCH_DAYS = 7
 
-# Holding period — the baseline bk50d_s20_v3.3 holds every trade this many calendar days and
+# Holding period — the baseline bk50d_s20_v3.4 holds every trade this many calendar days and
 # exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
 # that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
 # a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they
@@ -59,6 +59,9 @@ HOLD_TEXT = f"{HOLD_CAL}d (calendar); a stock that stops trading is sold at its 
 # A symbol has stopped trading when its last bar is more than this many calendar days older than the
 # newest bar loaded, so that a few missing bars don't close a trade.
 STOPPED_DAYS = 7
+
+# Days of the high the baseline breaks out of; v2.0 used 50. Must equal QullamaggieStrategy.BREAKOUT_DAYS.
+BASELINE_BREAKOUT_DAYS = 20
 
 # QullamaggieRanking gate of the baseline until 2026-12-29, bk50d_s12_v2.0. Today's baseline has none;
 # the studies that compare with the old rules still use it.
@@ -158,7 +161,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
         df: Adjusted bar frame from `prepare_bars`
 
     Returns:
-        The frame with rsi14, sma50, avg_vol_10/20/50, max_c_50d, adr_pct,
+        The frame with rsi14, sma50, avg_vol_10/20/50, max_c_50d, max_c_baseline, adr_pct,
         adr_pct_change, pct_vs_sma50 and roc_252d added. An empty input keeps that contract:
         every expression below is a no-op on zero rows, so the columns are added regardless.
     """
@@ -185,6 +188,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
         pl.col("_v1").rolling_mean(20, min_samples=20).over("symbol").alias("avg_vol_20"),
         pl.col("_v1").rolling_mean(10, min_samples=10).over("symbol").alias("avg_vol_10"),
         pl.col("_c1").rolling_max(50, min_samples=50).over("symbol").alias("max_c_50d"),
+        pl.col("_c1").rolling_max(BASELINE_BREAKOUT_DAYS, min_samples=BASELINE_BREAKOUT_DAYS).over("symbol").alias("max_c_baseline"),
         pl.col("_rp1").rolling_mean(20, min_samples=20).over("symbol").alias("adr_pct"),
         pl.col("_rp1").rolling_mean(10, min_samples=10).over("symbol").alias("_adr10"),
         pl.col("_rp1").rolling_mean(50, min_samples=50).over("symbol").alias("_adr50"),

@@ -74,7 +74,7 @@ class TestQullamaggieRanking:
         assert self.strategy.ranking(df, date(2024, 6, 3)) == expected
 
     def test_filter_passing_signal_cannot_score_zero(self) -> None:
-        """The worst signal that still clears every entry filter scores 20, not 0.
+        """The worst signal that still clears every v2.0 entry filter scores 20, not 0.
 
         This is the whole point of anchoring each dimension's floor outside its entry filter.
         Pin it: if a future recalibration reintroduces a zero inside the reachable range, the

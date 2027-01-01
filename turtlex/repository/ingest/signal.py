@@ -59,7 +59,7 @@ class SignalRepository:
 
         Args:
             signals: Signals to store, ungated -- the caller must not have applied a ranking filter
-            trading_strategy: Variant label written to the trading_strategy column, e.g. bk50d_s20_v3.3
+            trading_strategy: Variant label written to the trading_strategy column, e.g. bk50d_s20_v3.4
             ranking_strategy: Name of the scheme that produced each ranking
 
         Returns:

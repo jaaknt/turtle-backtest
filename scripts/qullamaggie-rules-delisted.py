@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.3 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.4 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -90,6 +90,7 @@ def limits(rule: str, name: str, column: str, values: dict[str, float], *, minim
 
 CURRENT = Version("", comparison.CURRENT)
 PRICE = pl.col("raw_close")
+LONGER_HIGHS = (30, 50, 100, 252)  # a shorter one would need more rows than `run_versions` keeps
 COMPANY_RULES: dict[str, Callable[[CompanyChecks | None], bool]] = {
     "no checks": lambda c: True,
     "cash flow only": lambda c: c is not None and c.cash_flow_ok is True,
@@ -114,10 +115,17 @@ VERSIONS = (
     ),
     *(Version("12-month return (now: no limit)", f"< {n}%", extra=(pl.col("roc_252d") < n / 100,)) for n in (50, 75, 100, 150)),
     *limits("Volume / 50-day average (now: below 2)", "vol_surge", "_surge", {"< 1": 1.0, "< 1.5": 1.5, "< 3": 3.0}, minimum=False),
-    Version("Price (now: $5 to $250)", "no limit", ("price",)),
-    Version("Price (now: $5 to $250)", "> $5", ("price",), (PRICE > qm.MIN_PRICE,)),
-    Version("Price (now: $5 to $250)", "$10 to $250", (), (PRICE > 10,)),
-    Version("Price (now: $5 to $250)", "$20 to $250", (), (PRICE > 20,)),
+    *(
+        Version(
+            f"Close above the highest close (now: of {qm.BASELINE_BREAKOUT_DAYS} days)",
+            f"{n} days",
+            extra=(pl.col("adj_close") > pl.col(f"_high_{n}"),),
+        )
+        for n in LONGER_HIGHS
+    ),
+    Version("Price (now: no limit)", "> $5", extra=(PRICE > qm.MIN_PRICE,)),
+    Version("Price (now: no limit)", "< $250", extra=(PRICE < qm.MAX_PRICE,)),
+    *(Version("Price (now: no limit)", f"${n} to $250", extra=(PRICE > n, PRICE < qm.MAX_PRICE)) for n in (5, 10, 20)),
     *(Version("Traded value a day (now: $20M / $24M / $30M)", f">= {n:g} times", traded_value=n) for n in (0.5, 0.75, 1.5, 2)),
     *(Version("Most traded stocks of the day (now: $20M / $24M / $30M)", f"top {n}", largest=n) for n in (1000, 1300, 1500, 1800)),
     Version("SPY above its average (now: 200 days)", "no limit", ("regime",)),
@@ -129,9 +137,11 @@ CONFIG_ROWS = cohorts.traded_config_rows(
     cohorts.config_rows(
         {
             "Cohorts": f"{baseline.LABEL} ({qm.HOLD_CAL}d), one rule changed at a time",
-            "Fixed filters": "all other rules of the baseline: distance>=20%, RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x",
+            "Fixed filters": f"all other rules of the baseline: {qm.BASELINE_BREAKOUT_DAYS}-day high, distance>=20%, RSI<70, ADR>=3.0%, "
+            "ADR_change<90%, vol_surge<2.0x",
             "Period": "",
             "Ranking gate": "not applied",
+            "Price range": "no limit",
             "Min avg vol (20d)": "no limit",
             "Company checks": "cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
             "Versions": f"**{len(VERSIONS)}**, fixed before this run",
@@ -145,8 +155,9 @@ INTRO = f"""Every row is a full run with one rule changed. {comparison.LEGEND}
 A Sortino needs at least 5 losing trades; below that it shows n/a and counts as not better. A version with so few trades in
 a period that some draws have none gets no range.
 
-The first period has few trades, so its figures depend much on luck, and both company checks and the traded value
-limits were chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
+The first period has few trades, so its figures depend much on luck, and both company checks, the traded value
+limits and the 20-day high were chosen, and the limits on the price and the 12-month return dropped, after seeing the results
+from 2016 on.
 
 "Most traded stocks of the day" replaces the dollar limits by a fixed number of stocks, those with the highest median traded
 value over the 50 days before. It was added later, after similar numbers had been tried. The local price copy lacks
@@ -200,11 +211,14 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
     large = pl.any_horizontal(tu.traded_enough(), *(pl.col("traded_value") >= pl.col(f"largest_{n}") for n in largest))
     found: list[list[pl.DataFrame]] = [[] for _ in versions]
     for part in stocks.parts():
-        df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"))
-        # No version changes the 50-day high or buys a stock below both the universe's limits and the largest ones,
+        last_close = pl.col("adj_close").shift(1)
+        df = qm.add_indicators(part).with_columns(
+            (pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"),
+            *(last_close.rolling_max(n, min_samples=n).over("symbol").alias(f"_high_{n}") for n in LONGER_HIGHS),
+        )
+        # No version buys below the 20-day high or a stock below both the universe's limits and the largest ones,
         # and what a breakout returned is the same in all of them
-        high = qm.entry_filters(set(), qm.SMA_THRESH)["breakout"]
-        breakouts = df.filter(high).join(largest_limits, on="date", how="left").filter(large)
+        breakouts = df.filter(baseline.BREAKOUT).join(largest_limits, on="date", how="left").filter(large)
         bought = cohorts.forward_returns(qm.resolve_entries(breakouts, df), df, stocks.days[-1]).select(
             "symbol", "date", "entry_date", "ret"
         )

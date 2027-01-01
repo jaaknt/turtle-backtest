@@ -217,7 +217,7 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-01 --min-signal-
 
 # Store a run in turtle.signal under a variant label. Use a multi-day window: a signal on the
 # window's last bar has no next bar yet, so its next_open stays empty until a later --end-date covers it
-uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s20_v3.3
+uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --persist-label bk50d_s20_v3.4
 ```
 
 **Options:**
@@ -228,7 +228,7 @@ uv run signal-runner --start-date 2024-06-01 --end-date 2024-06-30 --persist --p
 - `--trading-param KEY=VALUE` — Override a trading-strategy constructor parameter, e.g. `--trading-param sma_thresh=0.20` (repeatable)
 - `--min-signal-ranking` — Drop signals scoring below this ranking (default: 0, keep all). The reference algorithm keeps all; the count kept is logged at INFO
 - `--persist` — Write every emitted signal to `turtle.signal` (default: off). Requires a strategy that reports the signal-date close, which today means `qullamaggie`; anything else raises a descriptive `ValueError` after the scan and before the write. A scan that emits no signals writes nothing and logs a warning, whatever the strategy
-- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s20_v3.3` (default: the `--trading-strategy` name). Ignored without `--persist`
+- `--persist-label LABEL` — Value stored in `turtle.signal.trading_strategy`, e.g. `bk50d_s20_v3.4` (default: the `--trading-strategy` name). Ignored without `--persist`
 - `--max-tickers` — Maximum symbols to scan (default: all)
 - `--verbose` — Enable detailed logging
 
@@ -323,7 +323,7 @@ uv run backtest-runner --start-date 2024-01-15 --end-date 2024-01-15 --mode top 
   - `darvas_box` - Darvas Box trend-following strategy
   - `mars` - Mars momentum strategy (@marsrides)
   - `momentum` - Traditional momentum strategy
-  - `qullamaggie` (default) - Qullamaggie-style 50-day-high breakout strategy
+  - `qullamaggie` (default) - Qullamaggie-style 20-day-high breakout strategy
 - `--exit-strategy` - Exit timing strategy (default: buy_and_hold)
   - `buy_and_hold` - Hold for a fixed number of calendar days (default 30)
   - `profit_loss` - Exit on profit target or stop loss
@@ -382,7 +382,7 @@ The `portfolio-runner` console script provides sophisticated portfolio-level bac
 - `darvas_box` - Darvas Box trend-following strategy
 - `mars` - Mars momentum strategy (@marsrides)
 - `momentum` - Traditional momentum strategy
-- `qullamaggie` - Qullamaggie-style 50-day-high breakout strategy
+- `qullamaggie` - Qullamaggie-style 20-day-high breakout strategy
 
 **Exit Strategies:**
 

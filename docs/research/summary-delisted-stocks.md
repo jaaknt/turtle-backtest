@@ -144,5 +144,5 @@ page and in the studies means the rules until then.
 
 On 2027-01-01 the baseline moved on to `bk50d_s20_v3.0`, which adds two checks of the company and chooses
 stocks by their traded value at the time, and then to `bk50d_s20_v3.1`, which also needs 1M shares a day,
-`bk50d_s20_v3.2`, which drops the limit on the 12-month return, and [`bk50d_s20_v3.3`](baseline-v3.md), which needs twice the
-traded value instead of 1M shares.
+`bk50d_s20_v3.2`, which drops the limit on the 12-month return, `bk50d_s20_v3.3`, which needs twice the traded value instead
+of 1M shares, and [`bk50d_s20_v3.4`](baseline-v3.md), which needs a 20-day instead of a 50-day high and has no price limit.

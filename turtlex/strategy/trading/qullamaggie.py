@@ -16,13 +16,12 @@ logger = logging.getLogger(__name__)
 
 
 class QullamaggieStrategy(TradingStrategy):
-    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.3).
+    """Qullamaggie-style 20-day-high breakout strategy (bk50d_s20_v3.4).
 
     The rules are in docs/research/baseline-v3.md:
-    adjusted close breaks above the max of the prior 50 closes while sitting
+    adjusted close breaks above the max of the prior 20 closes while sitting
     more than `sma_thresh` (20% by default) above the 50-day SMA, with a
-    volume-surge cap, RSI/ADR filters, a $5-$250
-    raw-close band, and a SPY > 200d SMA market-regime gate. The stock must
+    volume-surge cap, RSI/ADR filters and a SPY > 200d SMA market-regime gate. The stock must
     have traded enough at the time (`TRADED_VALUE_LIMITS`), and its company
     must pass both checks of `CompanyChecks`; unknown counts as failed. Signals
     within 30 calendar days of the previous accepted trigger are suppressed.
@@ -49,8 +48,9 @@ class QullamaggieStrategy(TradingStrategy):
     # a minimum of 1M shares a day. The first also covers earlier dates.
     TRADED_VALUE_LIMITS = ((date(2010, 1, 1), 20_000_000), (date(2016, 1, 1), 24_000_000), (date(2021, 1, 1), 30_000_000))
     TRADED_VALUE_DAYS = 50
-    MIN_PRICE = 5.0
-    MAX_PRICE = 250.0
+    # Shortened from 50 on 2027-01-01 (v3.4), when the price limits of $5 to $250 were dropped too. The "bk50d" of the
+    # label stayed.
+    BREAKOUT_DAYS = 20
     COOLDOWN_DAYS = 30
     VOL_SURGE_MAX = 2.0
     RSI_CAP = 70.0
@@ -116,8 +116,7 @@ class QullamaggieStrategy(TradingStrategy):
         return super().describe_parameters() | {
             "sma_thresh": self.sma_thresh,
             "traded_value_limits": {str(first): value for first, value in self.TRADED_VALUE_LIMITS},
-            "min_price": self.MIN_PRICE,
-            "max_price": self.MAX_PRICE,
+            "breakout_days": self.BREAKOUT_DAYS,
             "cooldown_days": self.COOLDOWN_DAYS,
             "vol_surge_max": self.VOL_SURGE_MAX,
             "rsi_cap": self.RSI_CAP,
@@ -187,13 +186,13 @@ class QullamaggieStrategy(TradingStrategy):
         """Calculate technical indicators using the polars DataFrame (self.pl_df).
 
         Prices are split/dividend-adjusted first (high/low scaled by
-        adjusted_close/close); the raw close column is left untouched for the
-        absolute price-band filter. Adds the following columns:
+        adjusted_close/close); the raw close column is left untouched, because
+        signals report it. Adds the following columns:
         - rsi14: RSI(14) of the prior-day adjusted close (simple rolling means)
         - sma50: 50-day SMA of the prior-day adjusted close
         - avg_vol_10 / avg_vol_50: rolling means of prior-day volume
         - traded_value: median dollars traded a day over the prior TRADED_VALUE_DAYS
-        - max_c_50d: rolling max of the prior 50 adjusted closes (breakout level)
+        - max_c_breakout: rolling max of the prior BREAKOUT_DAYS adjusted closes (breakout level)
         - adr_pct: 20-day mean of prior-day (high-low)/low on adjusted prices
         - adr_pct_change: 10-day / 50-day ADR ratio (contraction check)
         - pct_vs_sma50: adjusted close vs sma50, as a fraction
@@ -250,7 +249,7 @@ class QullamaggieStrategy(TradingStrategy):
             pl.col("_c1").rolling_mean(50, min_samples=50).alias("sma50"),
             pl.col("_v1").rolling_mean(50, min_samples=50).alias("avg_vol_50"),
             pl.col("_v1").rolling_mean(10, min_samples=10).alias("avg_vol_10"),
-            pl.col("_c1").rolling_max(50, min_samples=50).alias("max_c_50d"),
+            pl.col("_c1").rolling_max(self.BREAKOUT_DAYS, min_samples=self.BREAKOUT_DAYS).alias("max_c_breakout"),
             pl.col("_rp1").rolling_mean(20, min_samples=20).alias("adr_pct"),
             pl.col("_rp1").rolling_mean(10, min_samples=10).alias("_adr10"),
             pl.col("_rp1").rolling_mean(50, min_samples=50).alias("_adr50"),
@@ -284,17 +283,15 @@ class QullamaggieStrategy(TradingStrategy):
         self.calculate_indicators_pl()
         candidates = self.pl_df.filter(
             pl.col("sma50").is_not_null()
-            & pl.col("max_c_50d").is_not_null()
+            & pl.col("max_c_breakout").is_not_null()
             & pl.col("rsi14").is_not_null()
             & pl.col("roc_252d").is_not_null()  # a year of prices; its limit of 100% was dropped on 2027-01-01 (v3.2)
             & pl.col("adr_pct_change").is_not_null()
             & (pl.col("rsi14") < self.RSI_CAP)
-            & (pl.col("close") > self.MIN_PRICE)
-            & (pl.col("close") < self.MAX_PRICE)
             & (pl.col("traded_value") >= self._traded_value_limit())
             & (pl.col("adr_pct") >= self.ADR_MIN)
             & (pl.col("adr_pct_change") < self.ADR_CHANGE_CAP)
-            & (pl.col("adj_close") > pl.col("max_c_50d"))
+            & (pl.col("adj_close") > pl.col("max_c_breakout"))
             & (pl.col("pct_vs_sma50") >= self.sma_thresh)
             & (pl.col("volume").cast(pl.Float64) < self.VOL_SURGE_MAX * pl.col("avg_vol_50"))
             & pl.col("date").is_in(sorted(self._regime_dates))

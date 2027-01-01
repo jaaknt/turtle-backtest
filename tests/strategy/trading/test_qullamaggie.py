@@ -24,7 +24,7 @@ def _build_ohlcv(
 ) -> pl.DataFrame:
     """Build n daily bars that satisfy every filter except the breakout itself.
 
-    Close alternates 100/101 (RSI ~50, 50d max = 101, SMA50 ~100.5); the last
+    Close alternates 100/101 (RSI ~50, 20d max = 101, SMA50 ~100.5); the last
     QUIET bars have 2.4M volume vs 4M before (volume dry-up, no surge) and a
     3.5% daily range vs 5% before (ADR >= 3% with ADR10/ADR50 < 0.9).
 
@@ -108,13 +108,33 @@ def test_higher_sma_thresh_blocks_breakout() -> None:
 
 
 def test_lower_sma_thresh_admits_smaller_breakout() -> None:
-    # a 105 close clears the 50d max (101) but is only ~4.5% above the SMA50: blocked at
+    # a 105 close clears the 20d max (101) but is only ~4.5% above the SMA50: blocked at
     # the 20% default, accepted at 4%
     ohlcv = _build_ohlcv(breakouts={N - 1: 105.0})
     last_date = ohlcv["date"][-1]
     assert _make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date) == []
     signals = _make_strategy(ohlcv, _build_spy(last_date), sma_thresh=0.04).get_signals("TEST.US", last_date, last_date)
     assert [s.date for s in signals] == [last_date]
+
+
+@pytest.mark.parametrize(("bars_before", "expected"), [(20, 0), (21, 1)])
+def test_close_must_exceed_the_last_20_closes(bars_before: int, expected: int) -> None:
+    # the company passes only on the last day, so the earlier, higher close starts no cooldown
+    ohlcv = _build_ohlcv(breakouts={N - 1 - bars_before: 130.0, N - 1: 123.0})
+    last_date = ohlcv["date"][-1]
+    strategy = _make_strategy(ohlcv, _build_spy(last_date))
+    strategy.company_checks = lambda _ticker, day: PASSED if day == last_date else None
+    assert len(strategy.get_signals("TEST.US", last_date, last_date)) == expected
+
+
+@pytest.mark.parametrize("price_scale", [0.02, 5.0])
+def test_price_has_no_limit(price_scale: float) -> None:
+    # $2.46 and $615 on the signal date; the limits until v3.4 were $5 and $250
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}).with_columns(
+        pl.col("open", "high", "low", "close", "adjusted_close") * price_scale, pl.col("volume") / price_scale
+    )
+    last_date = ohlcv["date"][-1]
+    assert len(_make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date)) == 1
 
 
 def test_bear_regime_blocks_signal() -> None:

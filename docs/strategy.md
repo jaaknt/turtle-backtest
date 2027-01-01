@@ -139,7 +139,7 @@ Identifies weekly momentum breakouts with EMA trend confirmation.
 
 **File**: `turtlex/strategy/trading/qullamaggie.py`
 
-Qullamaggie-style 50-day-high breakout (`bk50d_s20_v3.3`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
+Qullamaggie-style 20-day-high breakout (`bk50d_s20_v3.4`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
 
 Bars with a non-positive close or adjusted close, or zero volume, are dropped before the minimum-history check — keeping them would skew the rolling volume averages.
 
@@ -155,14 +155,13 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 
 | Category | Condition |
 | ---------- | ----------- |
-| Breakout | Adjusted close > max of prior 50 closes |
+| Breakout | Adjusted close > max of prior 20 closes |
 | Trend distance | Adjusted close more than 20% above the 50-day SMA — the default of the `sma_thresh` constructor parameter, overridable with `--trading-param sma_thresh=0.12` |
 | Traded value | Median of the prior 50 days ≥ $20M, $24M from 2016, $30M from 2021 |
 | Volume | Surge capped at 2.0× |
 | Company | Operating cash flow of 12 months > 0; share count up < 5% over a year; unknown fails |
 | Momentum cap | RSI(14) < 70 |
 | Volatility | ADR(20) ≥ 3%; ADR change < 0.90 |
-| Price band | Raw close between $5 and $250 |
 | Market regime | SPY above its 200-day SMA |
 | Cooldown | Signals within 30 calendar days of the previous accepted trigger are suppressed |
 
@@ -172,7 +171,7 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 
 | | Darvas Box | Mars | Momentum | Qullamaggie |
 | -- | ----------- | ------ | ---------- | ------------- |
-| **Primary signal** | Box breakout | Tight consolidation breakout | Weekly momentum | 50-day-high breakout |
+| **Primary signal** | Box breakout | Tight consolidation breakout | Weekly momentum | 20-day-high breakout |
 | **Time frame** | Daily | Weekly | Weekly | Daily |
 | **Volume required** | Yes (>110% EMA10) | Optional | Yes (>110% prev week) | Yes (traded value + surge cap) |
 | **EMA stack** | EMA10 > EMA20 > EMA50 > EMA200 | EMA10 > EMA20 | EMA(200) proximity | >20% above SMA(50) (default) |
@@ -245,7 +244,7 @@ Scores the strength of the breakout event itself at signal time — useful for c
 
 **File**: `turtlex/strategy/ranking/qullamaggie.py`
 
-Cohort-derived ranking for Qullamaggie-style breakout signals. Scores each signal by three entry-time parameters against the Sortino gradients in the cohort research (`docs/research/archive-v2/result-qullamaggie-cohorts-*.md`, `bk50d_s12_v2.0` column, 2026-08-02 run). Each dimension's bands mimic the cohort buckets, one band per bucket, with points equal to the bucket's Sortino rescaled within the dimension. The two anchors are asymmetric: the **ceiling** is the best bucket *reachable* given that dimension's own entry filter and scores the full weight, while the **floor** is the worst bucket observed anywhere in the table — including buckets the entry filter excludes — and scores 0. That floor anchor changed on 2026-08-07; it used to be the worst reachable bucket, which zeroed the weakest qualifying cohort in every dimension (49.6% of the s12 pool scored 0 on ADR). The consequence is that a signal clearing every entry filter now scores at least 20, and effective spread no longer equals nominal weight — ADR 4→40, SMA50 7→35, price 9→25, an effective 45/35/20. The weights come from `result-qullamaggie-ranking-weights.md` (2026-07-29): a per-trade scan of 1685 signals over 2010-2020 on year-demeaned 366d returns, which found only these three of the original six dimensions carried a cross-sectional effect holding its sign across both halves of the period.
+Cohort-derived ranking for Qullamaggie-style breakout signals. Scores each signal by three entry-time parameters against the Sortino gradients in the cohort research (`docs/research/archive-v2/result-qullamaggie-cohorts-*.md`, `bk50d_s12_v2.0` column, 2026-08-02 run). Each dimension's bands mimic the cohort buckets, one band per bucket, with points equal to the bucket's Sortino rescaled within the dimension. The two anchors are asymmetric: the **ceiling** is the best bucket *reachable* given that dimension's own entry filter and scores the full weight, while the **floor** is the worst bucket observed anywhere in the table — including buckets the entry filter excludes — and scores 0. That floor anchor changed on 2026-08-07; it used to be the worst reachable bucket, which zeroed the weakest qualifying cohort in every dimension (49.6% of the s12 pool scored 0 on ADR). The consequence is that a signal clearing every v2.0 entry filter scores at least 20 (one of `bk50d_s20_v3.4`, which has no price limit, at least 25: from $250 on the price scores 0), and effective spread no longer equals nominal weight — ADR 4→40, SMA50 7→35, price 9→25, an effective 45/35/20. The weights come from `result-qullamaggie-ranking-weights.md` (2026-07-29): a per-trade scan of 1685 signals over 2010-2020 on year-demeaned 366d returns, which found only these three of the original six dimensions carried a cross-sectional effect holding its sign across both halves of the period.
 
 **Score breakdown** (max 100):
 

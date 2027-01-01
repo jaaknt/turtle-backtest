@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Results of the baseline (bk50d_s20_v3.3) by the value one entry rule limits, with that rule removed: one document per rule.
+Results of the baseline (bk50d_s20_v3.4) by the value one entry rule limits, with that rule removed: one document per rule.
 
 The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
 algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because the baseline has none, and because false prices
@@ -82,6 +82,7 @@ RULES = (
         variable="raw close on the signal date, in dollars",
         edges=(5, 10, 20, 50, 100, 250, 700, 2000),
         kept_label=f"${qm.MIN_PRICE:g}-${qm.MAX_PRICE:g}",
+        note=f"{baseline.VERSION} itself has no limit on the price, so its `all rules` row equals `ALL`. Only v2.0 has the limit.\n\n",
     ),
     Rule(
         name="adr_min",
@@ -197,11 +198,13 @@ def config(rule: Rule) -> str:
         "Filter under study": f"**{rule.kept_label} — removed; returns as the `{rule.kept_label} (kept)` row**",
         "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
         "Fixed filters": ", ".join(text for name, text in fixed.items() if name != rule.name) + " (no tight_range)",
+        "Breakout": f"close above the highest close of {qm.BASELINE_BREAKOUT_DAYS} days ({baseline.VERSION}) or 50 days (v2.0)",
         "Ranking gate": "not applied",
+        "Price range": comparison.PRICE_LIMIT,
         "Min avg vol (20d)": comparison.SHARE_LIMIT,
     }
     if rule.name == "price":
-        rows["Price range"] = "**removed — this is the cohort variable**"
+        rows["Price range"] = "**v2.0 only, removed — this is the cohort variable**"
     return config_table(cohorts.traded_config_rows(cohorts.config_rows(rows), comparison.TRADED_VALUE_TEXT))
 
 
@@ -226,8 +229,11 @@ def raise_trades(stocks: tu.TradedUniverse, company_checks: baseline.Checks) -> 
         df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("vol_surge_ratio"))
         for name in names:
             drop = () if name == NO_DROP else (name,)
-            signals = baseline.get_signals(df, stocks.bull_dates, start, company_checks, drop=drop).filter(pl.col("date") <= end)
-            v3 = cohorts.forward_returns(qm.resolve_entries(signals, df), df, data_end)
+            if name in baseline.NOT_USED:
+                v3 = found[NO_DROP, baseline.LABEL][-1]  # the baseline has no such rule
+            else:
+                signals = baseline.get_signals(df, stocks.bull_dates, start, company_checks, drop=drop).filter(pl.col("date") <= end)
+                v3 = cohorts.forward_returns(qm.resolve_entries(signals, df), df, data_end)
             v2 = cohorts.traded_part_trades(df, stocks.bull_dates, V2.sma_thresh, data_end, drop=drop, gated=False)
             for label, trades in ((baseline.LABEL, v3), (V2.label, v2)):
                 found[name, label].append(trades.select(columns))
