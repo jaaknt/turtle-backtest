@@ -84,7 +84,8 @@ Seven limits were checked on their own, by removing one and grouping the trades 
 [distance above the 50-day SMA](qullamaggie-cohort-pct-above-sma50-v3.md).
 
 With and without delisted stocks, next to `bk50d_s12_v2.0`:
-[delisted stocks](result-qullamaggie-delisted-v3.md).
+[delisted stocks](result-qullamaggie-delisted-v3.md). Both as a portfolio, with other sizes, paces and exits:
+[portfolio](result-qullamaggie-portfolio-delisted-v3.md).
 
 The signals of each month and their mean return, next to v2.0: [signals by month](signals-by-month.md).
 

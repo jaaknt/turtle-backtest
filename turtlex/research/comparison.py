@@ -8,8 +8,11 @@ how much of it may be luck.
 import numpy as np
 import polars as pl
 
-from turtlex.research import cohorts
+from turtlex.research import baseline, cohorts
+from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
+
+V2 = cohorts.STANDARD_ARMS[-1]  # bk50d_s12_v2.0, the baseline until 2026-12-29, with its ranking gate
 
 DRAWS = 4000
 SEED = 20261226
@@ -21,6 +24,26 @@ trade minus SPY over the same days, and Sortino.
 - **Better:** in how many of the three periods the version beats the current rules by mean trade / by Sortino.
 - **Diff:** the mean trade minus that of the current rules, averaged over the three periods, in points.
 - **Range:** the 90% range of that difference. If it includes 0, the difference may be luck.
+"""
+
+
+def version_rules(v2_market_cap: str) -> str:
+    """A markdown table of the rules in which the baseline differs from `V2`.
+
+    Args:
+        v2_market_cap: What the study does with V2's limits on market cap and sector
+
+    Returns:
+        The table, ending with a line break, so that a study can add rows.
+    """
+    return f"""| | {baseline.LABEL} | {V2.label} |
+|---|---|---|
+| Above the 50-day average | at least {qm.SMA_THRESH:.0%} | at least {V2.sma_thresh:.0%} |
+| Ranking | no limit | at least {qm.MIN_RANKING} |
+| Cash flow of the last 12 months | above 0 | not checked |
+| Share count over a year | up less than 5% | not checked |
+| Market cap and sector | no limit | {v2_market_cap} |
+| Shares traded a day | no limit | at least {qm.MIN_AVG_VOL:,} |
 """
 
 

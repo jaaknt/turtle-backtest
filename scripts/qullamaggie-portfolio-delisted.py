@@ -11,7 +11,11 @@ Every exit rule depends only on the trade's own prices and on SPY, not on the po
 exit day is worked out once and all runs of a version go through one simulation. With a single run in the
 usual order it repeats turtlex.research.portfolio_sim to the dollar (tests/scripts/test_portfolio_delisted.py).
 
-The versions were fixed before the first run. One exit passed it, so a last table was added with similar
+It compares bk50d_s20_v3.0 with the former baseline bk50d_s12_v2.0. Until 2027-01-01 it compared the v2.0 rules at 12 and 20%;
+that result is docs/research/result-qullamaggie-portfolio-delisted.md. The company checks of v3.0 read the reports of
+download-sec-reports.
+
+The sizes, paces and exits were fixed before the first run, with v2.0. One exit passed it, so a last table was added with similar
 settings: a real effect doesn't depend on one exact setting. The stocks come from the local copy of
 turtlex.research.traded_universe.
 """
@@ -24,9 +28,11 @@ import numpy as np
 import polars as pl
 
 from turtlex.backtest.metrics import compute_daily_cagr, compute_daily_sortino
+from turtlex.cli.common import load_company_reports
 from turtlex.common.report import config_table
 from turtlex.config.logging import setup_logging
-from turtlex.research import cohorts, comparison
+from turtlex.config.settings import Settings
+from turtlex.research import baseline, cohorts, comparison
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 from turtlex.research.portfolio_sim import to_dint
@@ -38,7 +44,7 @@ RUNS = STARTS * ORDERS
 WHOLE: tu.Period = (tu.PERIODS[0][0], tu.PERIODS[-1][1])
 CRASH_YEAR = 2020  # gave most signals of its period, so the whole-run table repeats its result without it
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-portfolio-delisted.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-portfolio-delisted-v3.md"
 
 
 @dataclass(frozen=True)
@@ -73,7 +79,7 @@ class Version:
     """One way to run the portfolio.
 
     Attributes:
-        entry: Key of `ENTRIES`
+        entry: Label of the entry rules, one of `ENTRIES`
         by_score: Buy the day's signals with the highest score first, rather than in random order
         size: Fraction of the portfolio's value per trade
         monthly: New trades per calendar month at most
@@ -87,22 +93,16 @@ class Version:
     exit: Exit = Exit()
 
 
-# Label -> (minimum distance above the 50-day average, minimum score)
-ENTRIES = {
-    "12%, limit 44": (0.12, qm.MIN_RANKING),
-    "20%, limit 44": (0.20, qm.MIN_RANKING),
-    "20%, no limit": (0.20, 0),
-}
-NOW = Version("12%, limit 44", by_score=True)
-SIMPLE = Version("20%, no limit", by_score=False)
-BASES = {"Rules now (12%, limit 44, best score first)": NOW, "Simple rules (20%, no limit, random order)": SIMPLE}
+ENTRIES = (comparison.V2.label, baseline.LABEL)
+V2 = Version(comparison.V2.label, by_score=True)
+V3 = Version(baseline.LABEL, by_score=False)  # it has no ranking
+BASES = {f"{V2.entry} (best score first)": V2, f"{V3.entry} (random order)": V3}
 
 ENTRY_VERSIONS = {
-    "12% 44 random": replace(NOW, by_score=False),
-    "20% 44 score": Version("20%, limit 44", by_score=True),
-    "20% 44 random": Version("20%, limit 44", by_score=False),
-    "20% none score": replace(SIMPLE, by_score=True),
-    "20% none random": SIMPLE,
+    "s12_v2.0 score": V2,
+    "s12_v2.0 random": replace(V2, by_score=False),
+    "s20_v3.0 score": replace(V3, by_score=True),
+    "s20_v3.0 random": V3,
 }
 SIZES = (0.02, 0.04, 0.05, 0.07, 0.10)
 MONTHLY = (2, 3, 5, 10)
@@ -122,11 +122,11 @@ EXITS = {
 
 CONFIG_ROWS = cohorts.traded_config_rows(
     [
-        ("Algorithm", f"bk50d_s12_v2.0 and bk50d_s20_v2.0, {qm.HOLD_CAL}d calendar hold unless the exit is under study"),
+        ("Algorithm", f"{V3.entry} and {V2.entry}, {qm.HOLD_CAL}d calendar hold unless the exit is under study"),
         ("Period", ""),
         ("Runs", f"**{RUNS} per version and period: {STARTS} start months in the first year, {ORDERS} random orders each**"),
         ("Start", f"${INIT_EQUITY:,.0f} in cash; idle cash earns nothing"),
-        ("Size", f"{NOW.size:.0%} of the portfolio's value per trade unless under study; a signal without enough cash is skipped"),
+        ("Size", f"{V3.size:.0%} of the portfolio's value per trade unless under study; a signal without enough cash is skipped"),
         ("Fills", "entry at the next open, exit at the close that triggers it; no costs"),
         ("SPY", "dividends included, over the same days as each run"),
         ("Universe", ""),
@@ -134,7 +134,17 @@ CONFIG_ROWS = cohorts.traded_config_rows(
     ]
 )
 
-INTRO = """For each period, medians of the runs: *CAGR* is the yearly growth, *-SPY* that minus SPY's over the same days,
+INTRO = f"""Two versions are compared: **`{V3.entry}`**, the baseline, and **`{V2.entry}`**, the baseline until 2026-12-29. They
+differ in these rules; all others are the same:
+
+{comparison.version_rules("no limit here; its own were at least $1.5B today, without Communication Services and Real Estate")}\
+| Which signals of a day are bought first | random order | best ranking first |
+
+Both buy from the same stocks: listed and delisted ones that traded enough at the time. A company with an unknown figure
+gives no v3.0 signal, which is more common among delisted stocks, and both checks were chosen after seeing the results from
+2016 on. So the lead of v3.0 is no proof.
+
+For each period, medians of the runs: *CAGR* is the yearly growth, *-SPY* that minus SPY's over the same days,
 *MaxDD* the deepest fall.
 
 - **Better:** in how many of the three periods the version beats the first row by CAGR / by Sortino.
@@ -222,11 +232,12 @@ def streaks(flags: np.ndarray) -> np.ndarray:
     return in_a_row
 
 
-def load(stocks: tu.TradedUniverse) -> tuple[Prices, dict[str, Trades]]:
-    """Raise the signals of every entry rule and keep the prices of their stocks.
+def load(stocks: tu.TradedUniverse, company_checks: baseline.Checks) -> tuple[Prices, dict[str, Trades]]:
+    """Raise the signals of both versions and keep the prices of their stocks.
 
     Args:
         stocks: The cached universe
+        company_checks: Returns the checks of a ticker as known on a date, None when unknown
 
     Returns:
         The prices, and the trades of each of `ENTRIES`.
@@ -235,11 +246,15 @@ def load(stocks: tu.TradedUniverse) -> tuple[Prices, dict[str, Trades]]:
     dints = np.array([to_dint(d) for d in days])
     closes: list[np.ndarray] = []
     below: list[np.ndarray] = []
-    found: dict[float, list[pl.DataFrame]] = {thresh: [] for thresh, _ in ENTRIES.values()}
-    in_window = [pl.col("date") <= WHOLE[1], tu.traded_enough()]
+    found: dict[str, list[pl.DataFrame]] = {label: [] for label in ENTRIES}
+    in_window = pl.col("date") <= WHOLE[1]
     for part in stocks.parts():
         df = qm.add_indicators(part)
-        signals = {t: qm.resolve_entries(cohorts.ranked_signals(df, bull, t, WHOLE[0], extra=in_window, gated=False), df) for t in found}
+        raised = {
+            V2.entry: cohorts.ranked_signals(df, bull, comparison.V2.sma_thresh, WHOLE[0], extra=[in_window, tu.traded_enough()]),
+            V3.entry: qm.add_ranking(baseline.get_signals(df, bull, WHOLE[0], company_checks).filter(in_window)),
+        }
+        signals = {label: qm.resolve_entries(s, df) for label, s in raised.items()}
         names = pl.concat([s.select("symbol") for s in signals.values()])["symbol"].unique().sort()
         average = pl.col("adj_close").rolling_mean(200, min_samples=200).over("symbol")
         bars = df.select("symbol", "date", "adj_close", (pl.col("adj_close") < average).fill_null(False).alias("weak"))
@@ -253,15 +268,14 @@ def load(stocks: tu.TradedUniverse) -> tuple[Prices, dict[str, Trades]]:
             closes.append(np.where(at >= 0, g["adj_close"].to_numpy()[at], np.nan))
             below.append(np.where(at >= 0, streaks(g["weak"].to_numpy())[at], 0))
         lookup = pl.DataFrame(rows, schema={"symbol": pl.String, "stock": pl.Int64, "last": pl.Int64}, orient="row")
-        for thresh, s in signals.items():
-            found[thresh].append(
+        for label, s in signals.items():
+            found[label].append(
                 s.join(lookup, on="symbol").select("symbol", "date", "entry_date", "entry_price", "ranking", "stock", "last")
             )
 
     spy = stocks.market.filter(pl.col("date") >= tu.DATA_START)
     prices = Prices(days, dints, spy["adj_close"].to_numpy(), streaks(~spy["bull"].to_numpy()), np.array(closes), np.array(below))
-    signals_by_thresh = {t: pl.concat(frames) for t, frames in found.items()}
-    return prices, {label: to_trades(signals_by_thresh[t].filter(pl.col("ranking") >= gate), dints) for label, (t, gate) in ENTRIES.items()}
+    return prices, {label: to_trades(pl.concat(frames), dints) for label, frames in found.items()}
 
 
 def to_trades(signals: pl.DataFrame, dints: np.ndarray) -> Trades:
@@ -561,13 +575,13 @@ def main() -> None:
     setup_logging()
     config = config_table(CONFIG_ROWS)
     print(config, flush=True)
-    prices, trades = load(tu.load_cache())
+    prices, trades = load(tu.load_cache(), load_company_reports(Settings.from_toml(), WHOLE[1]).checks)
 
     def runs(version: Version) -> list[Outcome]:
         return [outcome(prices, trades[version.entry], version, period) for period in tu.PERIODS]
 
-    entries = [("rules now", runs(NOW)), *((label, runs(v)) for label, v in ENTRY_VERSIONS.items())]
-    lines = table("Entry rule and buying order", entries[0], entries[1:]) + luck_table(entries)
+    entries = [(label, runs(v)) for label, v in ENTRY_VERSIONS.items()]
+    lines = table("Both versions, by buying order", entries[0], entries[1:]) + luck_table(entries)
     for name, base in BASES.items():
         first = runs(base)
         sizes = [(f"{size:.0%}", runs(replace(base, size=size))) for size in SIZES]
@@ -576,11 +590,11 @@ def main() -> None:
         lines += table(f"New trades per month: {name}", ("no limit", first), limits)
         exits = [(label, runs(replace(base, exit=rule))) for label, rule in EXITS.items()]
         lines += table(f"Exit: {name}", (f"hold {qm.HOLD_CAL} days", first), exits)
-    whole = {"rules now": NOW, **{k: ENTRY_VERSIONS[k] for k in ("20% 44 score", "20% none random")}}
+    whole = {"s12_v2.0 score": V2, "s20_v3.0 random": V3}
     lines += whole_table(prices, [(k, outcome(prices, trades[v.entry], v, WHOLE, spread_starts=False)) for k, v in whole.items()])
     lines += similar_table(prices, trades)
     print("\n".join(lines))
-    cohorts.write_result(RESULT_PATH, "Qullamaggie Portfolio With Delisted Stocks", config, lines, results_intro=INTRO)
+    cohorts.write_result(RESULT_PATH, f"Portfolio of {V3.entry} and {V2.entry}, With Delisted Stocks", config, lines, results_intro=INTRO)
 
 
 if __name__ == "__main__":

@@ -84,7 +84,7 @@ def test_one_run_repeats_the_portfolio_simulator(study: ModuleType) -> None:
     closes = np.array([np.where(np.arange(n) < stops[s], paths[s], paths[s, stops[s] - 1]) for s in range(stocks)])
     prices = _prices(study, closes)
     trades = study.to_trades(signals, prices.dints)  # type: ignore[attr-defined]
-    equity, cash, bought = study.simulate(prices, trades, study.NOW, (_DAYS[0], _DAYS[-1]), np.array([0]), -trades.score[None, :])
+    equity, cash, bought = study.simulate(prices, trades, study.V2, (_DAYS[0], _DAYS[-1]), np.array([0]), -trades.score[None, :])
     assert bought[0] == expected["taken"]
     np.testing.assert_allclose(equity[0], expected["eq"], rtol=1e-9)
     np.testing.assert_allclose(cash[0], expected["cash"], atol=1e-6)
@@ -114,7 +114,7 @@ def test_the_monthly_limit_stops_buying_until_the_next_month(study: ModuleType) 
     entry = np.arange(n)
     never = np.full(n, first + 10_000)
     trades = study.Trades(np.zeros(n, dtype=int), entry, np.full(n, 100.0), entry, prices.dints, never)  # type: ignore[attr-defined]
-    version = replace(study.SIMPLE, monthly=2)
+    version = replace(study.V3, monthly=2)
     _, _, bought = study.simulate(prices, trades, version, (_DAYS[0], _DAYS[n - 1]), np.array([0]), entry[None, :])
     assert bought[0] == 2 * len({(d.year, d.month) for d in _DAYS[:n]})
 

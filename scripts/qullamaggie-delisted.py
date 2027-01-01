@@ -46,7 +46,7 @@ from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.repository.query.ticker import TickerQueryRepository
-from turtlex.research import baseline, cohorts
+from turtlex.research import baseline, cohorts, comparison
 from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
@@ -54,7 +54,7 @@ from turtlex.research.portfolio_sim import SimMarket, SimParams, equity_curve_me
 
 FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000)  # the same limit in every period, for comparison
 
-V2 = cohorts.STANDARD_ARMS[-1]  # s12, with its ranking gate
+V2 = comparison.V2
 VERSIONS = (baseline.LABEL, V2.label)
 
 INIT_EQUITY = 30_000.0
@@ -73,15 +73,7 @@ LABEL_WIDTH = 30
 SIGNAL_COLUMNS = ["symbol", "date", "raw_close", "adr_pct", "pct_vs_sma50"]
 DEFINITIONS = f"""Two versions are compared: **`{baseline.LABEL}`**, the baseline, and **`{V2.label}`**, the baseline until 2026-12-29.
 
-| | {baseline.LABEL} | {V2.label} |
-|---|---|---|
-| Above the 50-day average | at least {qm.SMA_THRESH:.0%} | at least {V2.sma_thresh:.0%} |
-| Ranking | no limit | at least {qm.MIN_RANKING} |
-| Cash flow of the last 12 months | above 0 | not checked |
-| Share count over a year | up less than 5% | not checked |
-| Market cap and sector | no limit | run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit |
-| Shares traded a day | no limit | at least {qm.MIN_AVG_VOL:,} |
-
+{comparison.version_rules("run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit")}
 A company with an unknown figure gives no v3.0 signal. That is more common among delisted stocks, and both checks were
 chosen after seeing the results from 2016 on, so the lead of v3.0 is no proof.
 
