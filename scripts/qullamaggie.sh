@@ -8,7 +8,7 @@
 #   ./scripts/qullamaggie.sh -l           # list the labels without running anything
 #   ./scripts/qullamaggie.sh -n delisted  # dry run: print the commands that would run
 #
-# Parameters come from docs/research/qullamaggie-backtest-v4.md; every study is invoked bare. The older
+# Parameters come from docs/research/qullamaggie-backtest.md; every study is invoked bare. The older
 # studies were removed on 2026-12-28 and are under the git tag research-v4.
 #
 # Memory: every study runs inside its own cgroup scope capped at MEM_MAX with swap disabled.

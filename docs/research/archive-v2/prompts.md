@@ -2,11 +2,11 @@
 
 Reusable prompts that drove the Qullamaggie v4 backtest research. Each prompt maps to a script in `scripts/` and (usually) a result doc in `docs/research/`. Grouped in pipeline order: validate the backtest first, study individual filters, then relax filters, rank, simulate the portfolio, and finally generate live signals.
 
-Common references for most prompts: `docs/research/qullamaggie-backtest-v4.md` (methodology) and `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` (baseline results).
+Common references for most prompts: `docs/research/qullamaggie-backtest.md` (methodology) and `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` (baseline results).
 
 **Results that use today's stocks are too optimistic.** What is left of them with delisted stocks included, and a verdict on each rule: [summary-delisted-stocks.md](../summary-delisted-stocks.md).
 
-**Standard algorithm set.** Unless a prompt says otherwise, "the algorithms" means `bk50d_s20_v2.0`, `bk50d_s16_v2.0` and `bk50d_s12_v2.0` — a 50-day breakout sitting more than 20% / 16% / 12% above the 50-day SMA, entered at the next trading day's split/dividend-adjusted open, held 366 calendar days, with the `QullamaggieRanking` gate `MIN_RANKING >= 44` applied. The naming convention is defined in `docs/research/qullamaggie-backtest-v4.md` (Step 1, "Algorithm naming"). Earlier runs used `_v1.3_roc100` labels and an s15/s17 pair instead of s16; where a **Note** records what a past run actually did, the original name is kept deliberately rather than rewritten.
+**Standard algorithm set.** Unless a prompt says otherwise, "the algorithms" means `bk50d_s20_v2.0`, `bk50d_s16_v2.0` and `bk50d_s12_v2.0` — a 50-day breakout sitting more than 20% / 16% / 12% above the 50-day SMA, entered at the next trading day's split/dividend-adjusted open, held 366 calendar days, with the `QullamaggieRanking` gate `MIN_RANKING >= 44` applied. The naming convention is defined in `docs/research/qullamaggie-backtest.md` (Step 1, "Algorithm naming"). Earlier runs used `_v1.3_roc100` labels and an s15/s17 pair instead of s16; where a **Note** records what a past run actually did, the original name is kept deliberately rather than rewritten.
 
 **The `avg_vol_20` floor moved 500K -> 100K on 2026-08-02**, in `QullamaggieStrategy`,
 `turtlex/research/qullamaggie.py` and every `scripts/*.py` study. **Every committed result doc was
@@ -73,8 +73,8 @@ from an older run is not comparable with a `>= 44` one.
 
 **Goal:** Verify methodology doc and implementation agree, then produce the baseline results.
 
-- Validate that `docs/research/qullamaggie-backtest-v4.md` and `scripts/qullamaggie-backtest-v4.py` are consistent.
-- Run the backtest described in `docs/research/qullamaggie-backtest-v4.md`.
+- Validate that `docs/research/qullamaggie-backtest.md` and `scripts/qullamaggie-backtest-v4.py` are consistent.
+- Run the backtest described in `docs/research/qullamaggie-backtest.md`.
 - **Results:** `docs/research/archive-v2/result-qullamaggie-backtest-v4.md` (2021-2026 baseline) and
   `docs/research/archive-v2/result-qullamaggie-backtest-v4-2010-2015.md` (2010-2015 period) and
   `docs/research/archive-v2/result-qullamaggie-backtest-v4-2016-2020.md` (2016-2020 period).
@@ -110,7 +110,7 @@ from an older run is not comparable with a `>= 44` one.
 
 - **Script:** `scripts/qullamaggie-longterm-monthly.py`
 - **Results:** `docs/research/archive-v2/result-qullamaggie-longterm-monthly.md`
-- **Note:** script must follow algorithm parameters in `docs/research/qullamaggie-backtest-v4.md`.
+- **Note:** script must follow algorithm parameters in `docs/research/qullamaggie-backtest.md`.
 - **Note:** the committed doc is the 2026-08-09 re-run — three `_v2.0` sections (s20/s16/s12), next-day
   adjusted-open entry and `QullamaggieRanking>=44` — so its monthly grids are on the current standard set.
   The 2026-07-22 version it replaced had four `_v1.3_roc100` sections (s12/s15/s17/s20), same-day close
@@ -220,7 +220,7 @@ earned, nor whether that shape changed across regimes. Report the return earned 
   months is more trustworthy than the levels, and the early years are the most affected.
 - **Script:** `scripts/qullamaggie-horizon-monthly.py`
 - **Results:** `docs/research/archive-v2/result-qullamaggie-horizon-monthly.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-longterm-monthly.md`
+- **References:** `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-longterm-monthly.md`
 
 ## Filter cohort studies
 
@@ -244,7 +244,7 @@ All cohort studies below share the same setup unless stated otherwise:
   (2010-2015, 2016-2020, 2021-2025) and writes `result-qullamaggie-cohorts-<name>-delisted.md`. It reads the local
   copy of the bars, see [Delisted stocks](#delisted-stocks). Not available for the sector, market cap and
   limit-order studies: delisted stocks have neither a sector nor a market cap
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
+- **References:** `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 
 ### ROC 12m cohorts
 
@@ -493,7 +493,7 @@ sub-floor band the production filter never lets through.
 
 - **Script:** `scripts/qullamaggie-cohorts-limit-order.py`
 - **Results:** `docs/research/archive-v2/result-qullamaggie-cohorts-limit-order.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
+- **References:** `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** no tight_range and no vol_dry_up — the latter was retired from the strategy on 2026-08-01, so
   neither appears in the fixed-filter list any more.
 - **Note:** the script takes its signals from `turtlex/research/qullamaggie.py`, so all three variants are on
@@ -524,7 +524,7 @@ sub-floor band the production filter never lets through.
 
 - **Script:** `scripts/qullamaggie-limit-fill-rate.py` (created new)
 - **Results:** `docs/research/archive-v2/result-qullamaggie-limit-fill-rate.md`
-- **References:** `scripts/qullamaggie-signals-v4.py`, `scripts/qullamaggie-cohorts-limit-order.py`, `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
+- **References:** `scripts/qullamaggie-signals-v4.py`, `scripts/qullamaggie-cohorts-limit-order.py`, `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** the committed doc is the 2026-08-09 re-run, titled `bk50d_s12_v2.0` with
   `QullamaggieRanking >= 44` in its config table, so its fill rates are the gated ones. The 2026-07-23 version
   it replaced was titled `bk50d_s12_v1.3_roc100` and had no gate; fill rates from an ungated signal set are not
@@ -560,7 +560,7 @@ sub-floor band the production filter never lets through.
 - Share your findings: which single relaxation has the best F/mo gain per unit of Sortino given up.
 - **Script:** `scripts/qullamaggie-backtest-v4.py` (new: `scripts/qullamaggie-relax-sweep.py`)
 - **Results:** `docs/research/archive-v2/result-qullamaggie-relax-sweep.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-tightrange.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-price.md`
+- **References:** `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-tightrange.md`, `docs/research/archive-v2/result-qullamaggie-cohorts-price.md`
 
 ## Ranking
 
@@ -783,7 +783,7 @@ without any ranking gate.
   `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2010-01-01 --end-date 2015-12-31 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4-2010-2015.md`
   `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2016-01-01 --end-date 2020-12-31 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4-2016-2020.md`
   `uv run scripts/qullamaggie-portfolio-sim.py --start-date 2021-01-01 --end-date 2026-06-26 --output docs/research/archive-v2/result-qullamaggie-portfolio-v4.md`
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `scripts/qullamaggie-backtest-v4.py`, `scripts/qullamaggie-exit-sweep.py`
+- **References:** `docs/research/qullamaggie-backtest.md`, `scripts/qullamaggie-backtest-v4.py`, `scripts/qullamaggie-exit-sweep.py`
 - **Note — entry is the next-day open, and only that.** The limit-order entry comparison the script
   used to print (`close`, `close -1%`, `close -3%`, `close -5%`) was removed 2026-07-30 along with its
   `limit_fill` helper, per the commented-out bullet above. That dimension keeps its own two studies:
@@ -978,7 +978,7 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 - Compare also mean(Mean%) with SPY.US and QQQ.US return for the whole period. Exclude LC.US and other suspicious data points.
 - **Script:** `scripts/qullamaggie-signals-v4.py`
 - **Output:** screen
-- **References:** `docs/research/qullamaggie-backtest-v4.md`, `scripts/qullamaggie-backtest-v4.py`
+- **References:** `docs/research/qullamaggie-backtest.md`, `scripts/qullamaggie-backtest-v4.py`
 - **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
 - **Note:** the signal table is gated at `MIN_RANKING >= 44`, but both cohort tables are computed over the *ungated* s12 signals on purpose. Gating them would leave the `[0-10)` through `[30-40)` ranking buckets permanently empty and destroy the only thing those tables measure — whether the score separates outcomes at all. The summary line reports how many signals the gate dropped so the two views reconcile.
 
@@ -1003,7 +1003,7 @@ size   gate          Final$   CAGR%   MaxDD%  Calmar  Sortino  taken   skip  Uni
 - Provide mean trade performance and trade count if all trades are closed at the latest available adjusted close.
 - **Script:** `scripts/qullamaggie-trades-v4.py`
 - **Results:** `docs/research/archive-v2/result-qullamaggie-trades-v4.md`
-- **References:** `turtlex/research/qullamaggie.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/qullamaggie-backtest-v4.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
+- **References:** `turtlex/research/qullamaggie.py` (shared signal layer), `tests/research/test_qullamaggie_parity.py` (parity harness), `docs/research/qullamaggie-backtest.md`, `docs/research/archive-v2/result-qullamaggie-backtest-v4.md`
 - **Note:** the signal layer is imported from `turtlex/research/qullamaggie.py`, which is parity-tested against
   `QullamaggieStrategy` — the strategy behind `backtest-runner --trading-strategy qullamaggie` — so this report and
   the runner agree on `(symbol, signal_date, entry_date, entry_price)`. The variant follows the strategy's

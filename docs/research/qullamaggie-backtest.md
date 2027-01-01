@@ -18,6 +18,10 @@ Using the `turtle.daily_bars`, `turtle.company` and `turtle.ticker` PostgreSQL t
 
 ## Data Scope
 
+> **This scope has changed.** The current one is under [Rules in baseline-v3.md](baseline-v3.md#rules). It includes delisted
+> stocks, has no market cap or sector limit, and instead requires enough traded value and shares a day at the time of the
+> signal, and both company checks. The list below is the scope of v2.0, which the results of this document use.
+
 - Universe: US common stocks (`turtle.ticker` where `country = 'USA'` and `type = 'Common Stock'`),
   without the old tickers of renamed companies (`turtle.ticker_group` where `code = 'renamed'`)
 - Minimum filters: `close > 5` and `close < 250` and `mean(volume[-21:-1]) >= 100_000`, all evaluated on the signal date

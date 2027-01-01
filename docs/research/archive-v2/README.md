@@ -1,7 +1,7 @@
 # Archive: Research on the v2.0 Rules
 
 Research up to 2026-12-26, kept as a record. It tests the
-[version 2.0 of the trading rules](../qullamaggie-backtest-v4.md), such as `bk50d_s12_v2.0`.
+[version 2.0 of the trading rules](../qullamaggie-backtest.md), such as `bk50d_s12_v2.0`.
 
 The `v4` in file names is the version of the backtest script, not of the rules.
 

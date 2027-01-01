@@ -111,7 +111,7 @@ class TickerQueryRepository:
     ) -> list[str]:
         """Return the Qullamaggie backtest universe: US common stocks by fundamentals.
 
-        Mirrors the universe query of docs/research/qullamaggie-backtest-v4.md:
+        Mirrors the universe query of docs/research/qullamaggie-backtest.md:
         USA common stocks with a minimum market cap, excluding the given sectors and the
         old tickers of renamed companies.
         Membership reflects the current company snapshot (market_cap/sector are
