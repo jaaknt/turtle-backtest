@@ -6,7 +6,7 @@ ticker by ticker; the studies here load every ticker in one query so a parameter
 re-filter an in-memory frame instead of re-querying.
 
 The entry filters are those of the v2.0 algorithms, which the studies compare. The baseline is
-v3.0 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
+v3.1 since 2027-01-01: ``turtlex/research/baseline.py`` adds its changes, and
 ``tests/research/test_qullamaggie_parity.py`` asserts that it gives the strategy's signals.
 
 Every indicator is computed on shift-1 (prior-day) values so a filter only ever uses
@@ -24,11 +24,13 @@ import polars as pl
 
 from turtlex.repository.query.daily_bars import DailyBarsQueryRepository
 from turtlex.strategy.ranking.qullamaggie import QullamaggieRanking
+from turtlex.strategy.trading.qullamaggie import split_factor
 
 # Filter thresholds of v2.0. All but MIN_AVG_VOL, which baseline.py drops, must stay in lockstep with
 # QullamaggieStrategy's class attributes.
 SMA_THRESH = 0.20
 MIN_AVG_VOL = 100_000  # lowered from 500K on 2026-08-02, see archive-v2/result-qullamaggie-cohorts-avg-vol.md
+SHARES_DAYS = 20  # days of `shares_traded`, which baseline.py limits
 MIN_PRICE = 5.0
 MAX_PRICE = 250.0
 COOLDOWN_DAYS = 30
@@ -48,7 +50,7 @@ MARKET_SMA_WARMUP_DAYS = 300
 # many calendar days the signal is dropped. Mirrors SignalProcessor.calculate_entry_data.
 ENTRY_SEARCH_DAYS = 7
 
-# Holding period — the baseline bk50d_s20_v3.0 holds every trade this many calendar days and
+# Holding period — the baseline bk50d_s20_v3.1 holds every trade this many calendar days and
 # exits at the close of the first bar on or after entry + HOLD_CAL, or at the last close of a stock
 # that stopped trading before that. Every study shares it. The per-trade metrics count such a trade as
 # a full hold, its proceeds idle until then: annualizing by the shorter hold would assume that they
@@ -159,7 +161,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
 
     Returns:
         The frame with rsi14, sma50, avg_vol_10/20/50, max_c_50d, adr_pct,
-        adr_pct_change, pct_vs_sma50 and roc_252d added. An empty input keeps that contract:
+        adr_pct_change, pct_vs_sma50, roc_252d and shares_traded added. An empty input keeps that contract:
         every expression below is a no-op on zero rows, so the columns are added regardless.
     """
     df = df.sort(["symbol", "date"]).with_columns(
@@ -177,6 +179,8 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
         pl.col("_gain").rolling_mean(14, min_samples=14).over("symbol").alias("_avg_gain"),
         pl.col("_loss").rolling_mean(14, min_samples=14).over("symbol").alias("_avg_loss"),
     )
+    shares = (pl.col("volume") * split_factor(pl.col("adj_close"), pl.col("raw_close"))).shift(1)
+    df = df.with_columns(shares.rolling_mean(SHARES_DAYS, min_samples=SHARES_DAYS).over("symbol").alias("shares_traded"))
     df = df.with_columns((100.0 - 100.0 / (1.0 + pl.col("_avg_gain") / pl.col("_avg_loss"))).alias("rsi14"))
     # Rolling averages and reference levels
     df = df.with_columns(
@@ -201,7 +205,7 @@ def add_indicators(df: pl.DataFrame) -> pl.DataFrame:
 def entry_filters(bull_dates: set[date], sma_thresh: float) -> dict[str, pl.Expr]:
     """The breakout entry filters by name, so a study can drop the one it measures.
 
-    The filter chain of v2.0; `baseline.get_signals` is the one of v3.0. The not-null guards on the indicators the
+    The filter chain of v2.0; `baseline.get_signals` is the one of the baseline. The not-null guards on the indicators the
     chain reads are not in here: they apply whichever filters are dropped.
 
     Args:

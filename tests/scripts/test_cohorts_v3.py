@@ -1,4 +1,4 @@
-"""The cohorts of the v3.0 study."""
+"""The cohorts of the v3 study."""
 
 import importlib.util
 import sys

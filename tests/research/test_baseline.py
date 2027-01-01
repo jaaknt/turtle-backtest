@@ -32,7 +32,7 @@ def _bars(symbol: str, breakout: bool) -> pl.DataFrame:
             "low": closes,
             "close": closes,
             "adjusted_close": closes,
-            "volume": np.where(quiet, 600_000, 1_000_000),
+            "volume": np.where(quiet, 2_400_000, 4_000_000),
         }
     )
 
@@ -69,12 +69,17 @@ def test_old_shares_are_checked_under_the_ticker_of_the_company() -> None:
     assert set(signals["symbol"]) == {"WLL_1.US"}
 
 
-def test_another_size_filter_replaces_the_traded_value() -> None:
+def test_size_and_share_limits() -> None:
     df = qm.add_indicators(tu.add_traded_value(qm.prepare_bars(_bars("AAA.US", breakout=True).rename({"close": "raw_close"}))))
     too_small = df.with_columns(pl.lit(1.0).alias("traded_value"))
 
     def count(size: pl.Expr | None) -> int:
         return baseline.get_signals(too_small, set(df["date"]), date.min, lambda _s, _d: CompanyChecks(FIRST, 1.0, 0.0), size=size).height
 
+    def traded(volume: float, drop: tuple[str, ...] = ()) -> int:
+        few = df.with_columns(pl.lit(volume).alias("shares_traded"))
+        return baseline.get_signals(few, set(df["date"]), date.min, lambda _s, _d: CompanyChecks(FIRST, 1.0, 0.0), drop=drop).height
+
+    assert (traded(1_000_000), traded(999_999), traded(999_999, ("avg_vol",))) == (1, 0, 1)
     assert count(None) == 0
     assert count(pl.col("symbol") == "AAA.US") == 1

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of bk50d_s20_v3.0 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.1 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -11,10 +11,6 @@ A rule may change only if another version is better in all three periods (`Bette
 by Sortino). With this many versions some pass by luck: about one in eight if nothing mattered. The
 `Range` column guards against that. It is the 90% range of the mean trade's difference, averaged over
 the periods, from resampling whole months, since trades of the same month rise and fall together.
-
-The stored volume counts shares after later splits, which looks ahead: a stock that falls and then
-merges its shares ends up with a small volume in the past. A second volume table therefore counts the
-shares really traded at the time.
 
 Until 2027-01-01 this changed the rules of bk50d_s12_v2.0; that result is docs/research/result-qullamaggie-rules-delisted.md.
 The tables of the company checks and the traded value are new, because v2.0 had neither rule.
@@ -40,7 +36,7 @@ from turtlex.research import traded_universe as tu
 
 PASSED = CompanyChecks(date.min, 1.0, 0.0)  # what a version reports for a company it lets through
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-rules-delisted-v3.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / f"result-qullamaggie-rules-delisted-{baseline.VERSION}.md"
 
 
 @dataclass(frozen=True)
@@ -111,10 +107,12 @@ VERSIONS = (
     Version("Price (now: $5 to $250)", "> $5", ("price",), (PRICE > qm.MIN_PRICE,)),
     Version("Price (now: $5 to $250)", "$10 to $250", (), (PRICE > 10,)),
     Version("Price (now: $5 to $250)", "$20 to $250", (), (PRICE > 20,)),
-    *(
-        Version(f"20-day average volume{text} (now: no limit)", label, extra=(pl.col(column) >= v,))
-        for text, column in (("", "avg_vol_20"), (" in shares really traded at the time", "_real_vol_20"))
-        for label, v in ((">= 100K", 100_000), (">= 500K", 500_000), (">= 1M", 1_000_000))
+    *limits(
+        "Shares traded a day over 20 days, as traded at the time (now: at least 1M)",
+        "avg_vol",
+        "shares_traded",
+        {">= 500K": 500_000, ">= 2M": 2_000_000, ">= 3M": 3_000_000},
+        minimum=True,
     ),
     *(Version("Traded value a day (now: $10M / $12M / $15M)", f">= {n:g} times", extra=(tu.traded_enough(n),)) for n in (1.5, 2, 3)),
     Version("SPY above its average (now: 200 days)", "no limit", ("regime",)),
@@ -130,7 +128,7 @@ CONFIG_ROWS = cohorts.traded_config_rows(
             "roc_12m<100%, vol_surge<2.0x",
             "Period": "",
             "Ranking gate": "not applied",
-            "Min avg vol (20d)": "no limit",
+            "Min avg vol (20d)": f">= {baseline.MIN_SHARES // 1000}K, as traded at the time",
             "Company checks": "cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
             "Versions": f"**{len(VERSIONS)}**, fixed before this run",
             "Range": f"90% range from {comparison.DRAWS:,} draws of whole months",
@@ -142,11 +140,8 @@ INTRO = f"""Every row is a full run with one rule changed. {comparison.LEGEND}
 A Sortino needs at least 5 losing trades; below that it shows n/a and counts as not better. A version with so few trades in
 a period that some draws have none gets no range.
 
-The first period has few trades, so its figures depend much on luck, and both company checks were chosen after seeing the
-results from 2016 on.
-
-The stored volume counts shares after later splits, so it knows which stocks later merged their shares, mostly
-losers. Judge a volume limit by the table with the shares really traded at the time.
+The first period has few trades, so its figures depend much on luck, and both company checks and the share limit were
+chosen after seeing the results from 2016 on.
 
 """
 
@@ -192,11 +187,7 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
     bull = {None: stocks.bull_dates} | {v.market_days: market_dates(stocks, v.market_days) for v in versions if v.market_days}
     found: list[list[pl.DataFrame]] = [[] for _ in versions]
     for part in stocks.parts():
-        real_volume = pl.col("volume") * pl.col("adj_close") / pl.col("raw_close")  # undoes later splits
-        df = qm.add_indicators(part).with_columns(
-            (pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"),
-            real_volume.shift(1).rolling_mean(20, min_samples=20).over("symbol").alias("_real_vol_20"),
-        )
+        df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"))
         # No version changes the 50-day high or lowers the traded value, and what a breakout returned is the same in all of them
         high = qm.entry_filters(set(), qm.SMA_THRESH)["breakout"]
         breakouts = df.filter(high, tu.traded_enough())

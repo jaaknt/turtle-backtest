@@ -142,5 +142,5 @@ On 2026-12-29 the live scan, the strategy's default and the baseline moved to mo
 without a ranking limit (`bk50d_s20_v2.0`). It is the better of the two, not a strategy that beats SPY. "Rules now" on this
 page and in the studies means the rules until then.
 
-On 2027-01-01 the baseline moved on to [`bk50d_s20_v3.0`](baseline-v3.md), which adds two checks of the company and chooses
-stocks by their traded value at the time.
+On 2027-01-01 the baseline moved on to `bk50d_s20_v3.0`, which adds two checks of the company and chooses
+stocks by their traded value at the time, and then to [`bk50d_s20_v3.1`](baseline-v3.md), which also needs 1M shares a day.

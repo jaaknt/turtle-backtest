@@ -14,16 +14,38 @@ from .base import TradingStrategy
 
 logger = logging.getLogger(__name__)
 
+# How much adjusted close / raw close must grow from one bar to the next to be a split and not a dividend
+SPLIT_STEP = 1.2
+
+
+def split_factor(adjusted_close: pl.Expr, close: pl.Expr) -> pl.Expr:
+    """What EODHD's volume, which counts shares after later splits, times this gives the shares really traded.
+
+    Bars carry no splits, only the adjusted close, which also undoes dividends. Both change adjusted/raw close from one
+    bar to the next: a dividend raises it by its yield, a split by its ratio, and only a reverse split lowers it. So this
+    multiplies the large steps alone; a split below SPLIT_STEP (a stock dividend) is missed, and a larger special dividend
+    counts as a split. The last bar's own factor can't be taken apart and is
+    used whole, so a scan that ends on a past date still counts too few shares of a stock that paid dividends after it.
+
+    Args:
+        adjusted_close: Close adjusted for splits and dividends, one stock in date order
+        close: Raw close
+    """
+    factor = adjusted_close / close
+    step = (factor / factor.shift(1)).fill_null(1.0)
+    splits = pl.when((step >= SPLIT_STEP) | (step <= 0.95)).then(step).otherwise(1.0).cum_prod()
+    return factor.last() * splits / splits.last()
+
 
 class QullamaggieStrategy(TradingStrategy):
-    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.0).
+    """Qullamaggie-style 50-day-high breakout strategy (bk50d_s20_v3.1).
 
     The rules are in docs/research/baseline-v3.md:
     adjusted close breaks above the max of the prior 50 closes while sitting
     more than `sma_thresh` (20% by default) above the 50-day SMA, with a
     volume-surge cap, a 12-month ROC cap, RSI/ADR filters, a $5-$250
     raw-close band, and a SPY > 200d SMA market-regime gate. The stock must
-    have traded enough at the time (`TRADED_VALUE_LIMITS`), and its company
+    have traded enough at the time (`TRADED_VALUE_LIMITS` and `MIN_SHARES`), and its company
     must pass both checks of `CompanyChecks`; unknown counts as failed. Signals
     within 30 calendar days of the previous accepted trigger are suppressed.
 
@@ -48,6 +70,10 @@ class QullamaggieStrategy(TradingStrategy):
     # future, and the minimum volume of 100K shares on 2027-01-01. The first also covers earlier dates.
     TRADED_VALUE_LIMITS = ((date(2010, 1, 1), 10_000_000), (date(2016, 1, 1), 12_000_000), (date(2021, 1, 1), 15_000_000))
     TRADED_VALUE_DAYS = 50
+    # Mean shares a day over the prior SHARES_DAYS, as really traded: EODHD's volume counts the shares after
+    # later splits, so it knows which stocks later merged theirs. Added on 2027-01-01 (v3.1).
+    MIN_SHARES = 1_000_000
+    SHARES_DAYS = 20
     MIN_PRICE = 5.0
     MAX_PRICE = 250.0
     COOLDOWN_DAYS = 30
@@ -116,6 +142,7 @@ class QullamaggieStrategy(TradingStrategy):
         return super().describe_parameters() | {
             "sma_thresh": self.sma_thresh,
             "traded_value_limits": {str(first): value for first, value in self.TRADED_VALUE_LIMITS},
+            "min_shares": self.MIN_SHARES,
             "min_price": self.MIN_PRICE,
             "max_price": self.MAX_PRICE,
             "cooldown_days": self.COOLDOWN_DAYS,
@@ -194,6 +221,7 @@ class QullamaggieStrategy(TradingStrategy):
         - sma50: 50-day SMA of the prior-day adjusted close
         - avg_vol_10 / avg_vol_50: rolling means of prior-day volume
         - traded_value: median dollars traded a day over the prior TRADED_VALUE_DAYS
+        - shares_traded: mean shares traded a day over the prior SHARES_DAYS, as really traded (`split_factor`)
         - max_c_50d: rolling max of the prior 50 adjusted closes (breakout level)
         - adr_pct: 20-day mean of prior-day (high-low)/low on adjusted prices
         - adr_pct_change: 10-day / 50-day ADR ratio (contraction check)
@@ -234,6 +262,10 @@ class QullamaggieStrategy(TradingStrategy):
             .shift(1)
             .rolling_median(self.TRADED_VALUE_DAYS, min_samples=self.TRADED_VALUE_DAYS)
             .alias("traded_value"),
+            (pl.col("volume") * split_factor(pl.col("adj_close"), pl.col("close")))
+            .shift(1)
+            .rolling_mean(self.SHARES_DAYS, min_samples=self.SHARES_DAYS)
+            .alias("shares_traded"),
         )
         # RSI(14) on the prior-day close, simple rolling means (not Wilder smoothing)
         df = df.with_columns(pl.col("_c1").diff(1).alias("_diff"))
@@ -293,6 +325,7 @@ class QullamaggieStrategy(TradingStrategy):
             & (pl.col("close") > self.MIN_PRICE)
             & (pl.col("close") < self.MAX_PRICE)
             & (pl.col("traded_value") >= self._traded_value_limit())
+            & (pl.col("shares_traded") >= self.MIN_SHARES)
             & (pl.col("adr_pct") >= self.ADR_MIN)
             & (pl.col("adr_pct_change") < self.ADR_CHANGE_CAP)
             & (pl.col("adj_close") > pl.col("max_c_50d"))

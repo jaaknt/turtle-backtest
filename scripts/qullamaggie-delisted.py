@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Survivorship check: bk50d_s20_v3.0 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
+Survivorship check: the baseline bk50d_s20_v3.1 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
 Spec: docs/specs/point-in-time-fundamentals.md, step A4.
 
 The first studies read today's large stocks, so they missed nearly every company that shrank, failed
@@ -22,7 +22,7 @@ a local copy of the bars. --build-cache makes that copy first, from the full his
       systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=0 \\
       uv run scripts/qullamaggie-delisted.py --build-cache
 
-The company checks of v3.0 read the reports of download-sec-reports. Until 2027-01-01 this compared the v2.0
+The company checks of the baseline read the reports of download-sec-reports. Until 2027-01-01 this compared the v2.0
 versions at 20, 16 and 12%; that result is in the git history, at commit c047477.
 
 Entries, filters, hold and exit are each version's own, from turtlex.research. A stock
@@ -74,11 +74,11 @@ SIGNAL_COLUMNS = ["symbol", "date", "raw_close", "adr_pct", "pct_vs_sma50"]
 DEFINITIONS = f"""Two versions are compared: **`{baseline.LABEL}`**, the baseline, and **`{V2.label}`**, the baseline until 2026-12-29.
 
 {comparison.version_rules("run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit")}
-A company with an unknown figure gives no v3.0 signal. That is more common among delisted stocks, and both checks were
-chosen after seeing the results from 2016 on, so the lead of v3.0 is no proof.
+A company with an unknown figure gives no {baseline.VERSION} signal. That is more common among delisted stocks, and both checks
+and the share limit were chosen after seeing the results from 2016 on, so the lead of {baseline.VERSION} is no proof.
 
-The runs of a version differ only in which stocks they may buy; its other rules are the same. v3.0 has no run A, because it has
-no market cap or sector filter.
+The runs of a version differ only in which stocks they may buy; its other rules are the same. {baseline.VERSION} has no run A, because
+it has no market cap or sector filter.
 
 - **A, today's universe (v2.0 only):** stocks whose market cap is at least $1.5B **today**, outside Communication
   Services and Real Estate. The first studies used it. It looks ahead: a 2012 signal counts
@@ -89,7 +89,8 @@ no market cap or sector filter.
   any sector and have any market cap today. The size no longer looks ahead, but companies that were
   delisted since are still missing.
 - **C, with delisted:** the stocks of B **plus those delisted since**, by the same traded value limits. Neither
-  the size nor the survival of a company is known in advance, so this is the most realistic run. Run C of v3.0 is the baseline itself.
+  the size nor the survival of a company is known in advance, so this is the most realistic run.
+  Run C of {baseline.VERSION} is the baseline itself.
 
 B minus A shows the effect of choosing by size at the time instead of today (and of including all
 sectors), C minus B the effect of the missing delisted stocks.
@@ -108,7 +109,7 @@ in `turtlex/research/price_corrections.csv` and corrected too.
 
 """
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-delisted-v3.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / f"result-qullamaggie-delisted-{baseline.VERSION}.md"
 
 
 @dataclass
@@ -212,7 +213,7 @@ def run_part(
         )
         for version in VERSIONS
         for size, size_filter in size_filters(today).items()
-        if size != "today" or version != baseline.LABEL  # v3.0 has no market cap or sector filter
+        if size != "today" or version != baseline.LABEL  # the baseline has no market cap or sector filter
     )
     trades = cohorts.forward_returns(qm.resolve_entries(signals, df), df, days[-1])
     columns = ["symbol", "date", "entry_date", "exit_date", "ret", "stopped", "jump", "version", "size"]
@@ -239,7 +240,7 @@ def run_filters(listed: frozenset[str], size: str = "limits") -> dict[str, pl.Ex
 
 
 def version_runs(listed: frozenset[str]) -> list[tuple[str, str, pl.Expr]]:
-    """The runs of each version. v3.0 has no run A, because it has no market cap or sector filter.
+    """The runs of each version. The baseline has no run A, because it has no market cap or sector filter.
 
     Args:
         listed: Codes of the listed stocks
@@ -483,8 +484,8 @@ def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
             "Period": f"{tu.PERIODS[0][0]} – {tu.PERIODS[-1][1]}, bars to {tu.DATA_END}",
             "Cohorts": f"{versions} ({qm.HOLD_CAL}d)",
             "Ranking gate": f"v2.0 only: QullamaggieRanking >= {qm.MIN_RANKING}",
-            "Company checks": "v3.0 only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
-            "Min avg vol (20d)": f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K",
+            "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
+            "Min avg vol (20d)": comparison.SHARE_LIMITS,
             "Universe": f"A (v2.0 only): market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
             "Traded value": f"{tu.TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "

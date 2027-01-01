@@ -147,8 +147,8 @@ Needs no migration and no purchase. The live signal scan and the `v4` baseline s
 - Report s12, with s16 and s20 alongside, and repeat with fixed limits of $10M, $15M and $20M.
 - `scripts/qullamaggie-delisted.py` wrote `docs/research/result-qullamaggie-delisted.md` (removed after `c047477`). Its run A
   repeats the trades of `result-qullamaggie-backtest-v4*.md`. It also reports the traded value limits,
-  the stress test and a portfolio simulation of the three runs. Since 2027-01-01 it compares `bk50d_s20_v3.0` with
-  `bk50d_s12_v2.0` instead, in `docs/research/result-qullamaggie-delisted-v3.md`.
+  the stress test and a portfolio simulation of the three runs. Since 2027-01-01 it compares the baseline with
+  `bk50d_s12_v2.0` instead: v3.0 in `docs/research/result-qullamaggie-delisted-v3.md`, v3.1 in `…-v3.1.md`.
 - **False prices:** after a merger or conversion, EODHD can keep bars at a meaningless price, which shows
   as a false loss of over 90%. It also has foreign companies under the tickers of former US ones, and
   splits applied twice. 98 stocks were checked by hand; they are corrected when the local copy of the bars

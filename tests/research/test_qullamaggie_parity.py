@@ -43,7 +43,7 @@ def _symbol_bars(
 
     Mirrors the fixture in tests/strategy/trading/test_qullamaggie.py: close alternates
     100/101 so RSI sits near 50 and the 50-day max is 101, and the last QUIET bars carry
-    600K volume against 1M before (dry-up, no surge) with a 3.5% range against 5% (ADR
+    2.4M volume against 4M before (dry-up, no surge) with a 3.5% range against 5% (ADR
     >= 3% while ADR10/ADR50 < 0.9).
 
     Args:
@@ -58,7 +58,7 @@ def _symbol_bars(
     adj_close = np.array([100.0 + (i % 2) for i in range(n)])
     adj_close[breakout_idx] = breakout_close
     ranges = np.where(np.arange(n) >= n - QUIET, 0.035, 0.05)
-    volumes = np.where(np.arange(n) >= n - QUIET, 600_000.0, 1_000_000.0)
+    volumes = np.where(np.arange(n) >= n - QUIET, 2_400_000.0, 4_000_000.0)
     if zero_volume_idx is not None:
         volumes[zero_volume_idx] = 0.0
 
@@ -158,6 +158,8 @@ class TestSignalParity:
     def test_thresholds_match_the_production_strategy(self) -> None:
         """The research module's constants must not drift from the strategy's class attributes."""
         assert tu.TRADED_VALUE_LIMITS == QullamaggieStrategy.TRADED_VALUE_LIMITS
+        assert baseline.MIN_SHARES == QullamaggieStrategy.MIN_SHARES
+        assert research.SHARES_DAYS == QullamaggieStrategy.SHARES_DAYS
         assert tu.TRADED_VALUE_DAYS == QullamaggieStrategy.TRADED_VALUE_DAYS
         assert research.MIN_PRICE == QullamaggieStrategy.MIN_PRICE
         assert research.MAX_PRICE == QullamaggieStrategy.MAX_PRICE
@@ -255,13 +257,22 @@ class TestSignalParity:
         """Failed and unknown companies, and stocks that trade too little, give no entry on either side."""
         last_date = max(df["date"][-1] for df in universe.values())
         clean = universe["CLEAN.US"]
-        small = clean.with_columns(pl.col("volume") * 0.1)
-        universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small}
+        # About $12M a day, but at least 1.2M shares
+        small = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * 0.06, pl.col("volume") * 0.5)
+        few = clean.with_columns(pl.col("volume") * 0.4)  # $96M a day, but 960K shares
+        # Later splits change the stored volume: 2.9M shares really traded before a 3-to-1 merger, 720K before a 2-for-1 split
+        merged = few.with_columns(pl.col("open", "high", "low", "close") / 3)
+        later_split = clean.with_columns(pl.col("open", "high", "low", "close") * 2, pl.col("volume") * 0.6)
+        universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small, "FEW.US": few}
+        # Three dividends of 13% after the signal don't change the 1.2M shares traded before it
+        unpaid = 1 / 1.15 ** (N - 1 - pl.int_range(pl.len())).clip(upper_bound=3)
+        dividends = clean.with_columns(pl.col("open", "high", "low", "close") / unpaid, pl.col("volume") * 0.5)
+        universe |= {"MERGED.US": merged, "LATERSPLIT.US": later_split, "LATERDIVID.US": dividends}
         spy, start_date = _spy_bull(last_date), last_date - timedelta(days=10)
 
         library = _library_entries(universe, spy, start_date)
 
-        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US"}
+        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US", "MERGED.US", "LATERDIVID.US"}
         assert _research_entries(universe, spy, start_date, QullamaggieStrategy.SMA_THRESH) == library
 
     def test_zero_volume_bar_is_dropped_by_both_paths(self, universe: dict[str, pl.DataFrame]) -> None:

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Results of bk50d_s20_v3.0 by the value one entry rule limits, with that rule removed: one document per rule.
+Results of the baseline (bk50d_s20_v3.1) by the value one entry rule limits, with that rule removed: one document per rule.
 
 The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
-algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because v3.0 has none, and because false prices
+algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because the baseline has none, and because false prices
 of 713 stocks were corrected after those runs.
 
 Every signal is raised without the rule, so a signal the rule would reject also starts the 30-day cooldown. The `(kept)`
 row therefore holds fewer trades than the version itself, which is the `all rules` row: up to a quarter fewer for the distance.
 
 The stocks come from the local copy of turtlex.research.traded_universe, the company checks from
-download-sec-reports. A company whose figures are unknown is no v3.0 signal; each document says how many trades that leaves out.
+download-sec-reports. A company whose figures are unknown is no baseline signal; each document says how many trades that leaves out.
 """
 
 from dataclasses import dataclass
@@ -23,7 +23,7 @@ from turtlex.cli.common import load_company_reports
 from turtlex.common.report import config_table
 from turtlex.config.logging import setup_logging
 from turtlex.config.settings import Settings
-from turtlex.research import baseline, cohorts
+from turtlex.research import baseline, cohorts, comparison
 from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
@@ -166,10 +166,10 @@ def intro(stocks: tu.TradedUniverse, trades: pl.DataFrame, company_checks: basel
 The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
 can suppress a later one that passes. `all rules` is the version with the rule in place.
 
-v3.0 leaves out companies with an unknown figure. Of the v2.0 trades below, that is {unknown(trades.filter(listed))} in stocks
+{baseline.VERSION} leaves out companies with an unknown figure. Of the v2.0 trades below, that is {unknown(trades.filter(listed))} in stocks
 still listed, {unknown(trades.filter(~listed))} in stocks delisted since, and {unknown(trades.filter(first))} in the first period.
 The delisted ones without both figures returned {missing:+.0%} on average, those with figures {present:+.0%}, so part of the lead of
-v3.0 over v2.0 can come from figures that are missing rather than bad.
+{baseline.VERSION} over v2.0 can come from figures that are missing rather than bad.
 
 """
 
@@ -191,10 +191,10 @@ def config(rule: Rule) -> str:
         "Cohorts": f"{baseline.LABEL}, {V2.label} ({qm.HOLD_CAL}d)",
         "Cohort variable": rule.variable,
         "Filter under study": f"**{rule.kept_label} — removed; returns as the `{rule.kept_label} (kept)` row**",
-        "Company checks": "v3.0 only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
+        "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
         "Fixed filters": ", ".join(text for name, text in fixed.items() if name != rule.name) + " (no tight_range)",
         "Ranking gate": "not applied",
-        "Min avg vol (20d)": f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K",
+        "Min avg vol (20d)": comparison.SHARE_LIMITS,
     }
     if rule.name == "price":
         rows["Price range"] = "**removed — this is the cohort variable**"
@@ -263,7 +263,7 @@ def main() -> None:
         lines = [
             line for label in (baseline.LABEL, V2.label) for line in tables(rule, label, trades[rule.name, label], trades[NO_DROP, label])
         ]
-        path = RESULT_DIR / f"qullamaggie-cohort-{rule.file}-v3.md"
+        path = RESULT_DIR / f"qullamaggie-cohort-{rule.file}-{baseline.VERSION}.md"
         cohorts.write_result(path, f"{rule.title} of {baseline.LABEL}, With Delisted Stocks", config(rule), lines, results_intro=notes)
 
 

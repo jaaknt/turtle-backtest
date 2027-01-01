@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Current-period signal report for bk50d_s20_v3.0.
+Current-period signal report for bk50d_s20_v3.1.
 
 Every signal is listed: the baseline has had no ranking limit since 2026-12-29. The ranking is still
 shown, and all cohort tables cover the same signals. Their low ranking buckets stay empty, since a
