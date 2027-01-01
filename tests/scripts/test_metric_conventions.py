@@ -46,7 +46,7 @@ _RMS_IDIOM = re.compile(r"np\.sqrt\(\s*np\.mean\(")
 
 def _imports_delegate(source: str, module: str) -> bool:
     """Whether `source` imports `module` — an import, never a mere mention of its name."""
-    return re.search(rf"(from|import)\s+[\w.]*{re.escape(module.rsplit('.', 1)[1])}\b", source) is not None
+    return re.search(rf"(from|import)\s+[\w., ]*\b{re.escape(module.rsplit('.', 1)[1])}\b", source) is not None
 
 
 def _scripts() -> list[Path]:

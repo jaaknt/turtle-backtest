@@ -85,7 +85,8 @@ Seven limits were checked on their own, by removing one and grouping the trades 
 
 With and without delisted stocks, next to `bk50d_s12_v2.0`:
 [delisted stocks](result-qullamaggie-delisted-v3.md). Both as a portfolio, with other sizes, paces and exits:
-[portfolio](result-qullamaggie-portfolio-delisted-v3.md).
+[portfolio](result-qullamaggie-portfolio-delisted-v3.md). Every entry rule with other limits:
+[entry rules](result-qullamaggie-rules-delisted-v3.md).
 
 The signals of each month and their mean return, next to v2.0: [signals by month](signals-by-month.md).
 

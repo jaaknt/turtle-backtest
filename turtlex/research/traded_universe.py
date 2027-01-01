@@ -93,13 +93,17 @@ def read_part(repo: DailyBarsQueryRepository, symbols: list[str], first_bar: dat
     return add_traded_value(qm.prepare_bars(raw.rename({"close": "raw_close"})))
 
 
-def traded_enough() -> pl.Expr:
-    """The universe's size filter: the traded value reaches the limit of its date (`TRADED_VALUE_LIMITS`)."""
+def traded_enough(times: float = 1.0) -> pl.Expr:
+    """The universe's size filter: the traded value reaches the limit of its date (`TRADED_VALUE_LIMITS`).
+
+    Args:
+        times: Factor on every limit, for a study of other limits; below 1 the cache lacks some of the stocks
+    """
     # The first limit also covers the bars before it, where a signal can start a cooldown
     limit = pl.lit(TRADED_VALUE_LIMITS[0][1])
     for first, value in TRADED_VALUE_LIMITS[1:]:
         limit = pl.when(pl.col("date") >= first).then(value).otherwise(limit)
-    return pl.col("traded_value") >= limit
+    return pl.col("traded_value") >= limit * times
 
 
 def corrected(df: pl.DataFrame) -> pl.DataFrame:

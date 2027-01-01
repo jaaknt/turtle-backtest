@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of bk50d_s12_v2.0 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of bk50d_s20_v3.0 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -12,28 +12,35 @@ by Sortino). With this many versions some pass by luck: about one in eight if no
 `Range` column guards against that. It is the 90% range of the mean trade's difference, averaged over
 the periods, from resampling whole months, since trades of the same month rise and fall together.
 
-The volume rule counts shares after later splits, which looks ahead: a stock that falls and then
+The stored volume counts shares after later splits, which looks ahead: a stock that falls and then
 merges its shares ends up with a small volume in the past. A second volume table therefore counts the
-shares really traded at the time. It was added after the first run, to check the first table.
+shares really traded at the time.
 
-The stocks come from the local copy of turtlex.research.traded_universe.
+Until 2027-01-01 this changed the rules of bk50d_s12_v2.0; that result is docs/research/result-qullamaggie-rules-delisted.md.
+The tables of the company checks and the traded value are new, because v2.0 had neither rule.
+
+The stocks come from the local copy of turtlex.research.traded_universe, the company checks from download-sec-reports.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 import polars as pl
 
+from turtlex.cli.common import load_company_reports
 from turtlex.common.report import config_table
 from turtlex.config.logging import setup_logging
-from turtlex.research import cohorts, comparison
+from turtlex.config.settings import Settings
+from turtlex.model import CompanyChecks
+from turtlex.research import baseline, cohorts, comparison
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 
-BASELINE = cohorts.STANDARD_ARMS[-1]  # s12
+PASSED = CompanyChecks(date.min, 1.0, 0.0)  # what a version reports for a company it lets through
 
-RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-rules-delisted.md"
+RESULT_PATH = Path(__file__).parent.parent / "docs" / "research" / "result-qullamaggie-rules-delisted-v3.md"
 
 
 @dataclass(frozen=True)
@@ -47,14 +54,16 @@ class Version:
         extra: Conditions it adds, usually the dropped filter with another limit
         sma_thresh: Minimum fraction above the 50-day SMA
         market_days: Days of SPY's average in the regime gate; the baseline's 200 when None
+        company: Whether a company may be bought, given its checks (None when it has no report); both must pass when None
     """
 
     rule: str
     label: str
     drop: tuple[str, ...] = ()
     extra: tuple[pl.Expr, ...] = field(default=(), compare=False)
-    sma_thresh: float = BASELINE.sma_thresh
+    sma_thresh: float = qm.SMA_THRESH
     market_days: int | None = None
+    company: Callable[[CompanyChecks | None], bool] | None = None
 
 
 def limits(rule: str, name: str, column: str, values: dict[str, float], *, minimum: bool) -> list[Version]:
@@ -74,10 +83,16 @@ def limits(rule: str, name: str, column: str, values: dict[str, float], *, minim
 
 CURRENT = Version("", comparison.CURRENT)
 PRICE = pl.col("raw_close")
+COMPANY_RULES: dict[str, Callable[[CompanyChecks | None], bool]] = {
+    "no checks": lambda c: True,
+    "cash flow only": lambda c: c is not None and c.cash_flow_ok is True,
+    "shares only": lambda c: c is not None and c.no_dilution_ok is True,
+    "unknown passes": lambda c: c is None or (c.cash_flow_ok is not False and c.no_dilution_ok is not False),
+}
 VERSIONS = (
     *(
-        Version("Distance above the 50-day average (now: more than 12%)", f"> {t}%", sma_thresh=t / 100)
-        for t in (0, 5, 10, 14, 16, 20, 25, 30)
+        Version("Distance above the 50-day average (now: at least 20%)", f">= {t}%", sma_thresh=t / 100)
+        for t in (0, 5, 10, 12, 14, 16, 25, 30)
     ),
     *limits("RSI(14) (now: below 70)", "rsi", "rsi14", {"< 60": 60, "< 65": 65, "< 75": 75, "< 80": 80}, minimum=False),
     *limits(
@@ -96,30 +111,41 @@ VERSIONS = (
     Version("Price (now: $5 to $250)", "> $5", ("price",), (PRICE > qm.MIN_PRICE,)),
     Version("Price (now: $5 to $250)", "$10 to $250", (), (PRICE > 10,)),
     Version("Price (now: $5 to $250)", "$20 to $250", (), (PRICE > 20,)),
-    *limits("20-day average volume (now: at least 100K)", "avg_vol", "avg_vol_20", {">= 500K": 500_000, ">= 1M": 1_000_000}, minimum=True),
     *(
-        Version("20-day average volume in shares really traded at the time", label, ("avg_vol",), (pl.col("_real_vol_20") >= v,))
+        Version(f"20-day average volume{text} (now: no limit)", label, extra=(pl.col(column) >= v,))
+        for text, column in (("", "avg_vol_20"), (" in shares really traded at the time", "_real_vol_20"))
         for label, v in ((">= 100K", 100_000), (">= 500K", 500_000), (">= 1M", 1_000_000))
     ),
+    *(Version("Traded value a day (now: $10M / $12M / $15M)", f">= {n:g} times", extra=(tu.traded_enough(n),)) for n in (1.5, 2, 3)),
     Version("SPY above its average (now: 200 days)", "no limit", ("regime",)),
     *(Version("SPY above its average (now: 200 days)", f"{n} days", market_days=n) for n in (50, 100, 150, 250, 300)),
+    *(Version("Company checks (now: both must pass, unknown fails)", label, company=allowed) for label, allowed in COMPANY_RULES.items()),
 )
 
 CONFIG_ROWS = cohorts.traded_config_rows(
     cohorts.config_rows(
         {
-            "Cohorts": f"{BASELINE.label} ({qm.HOLD_CAL}d), one rule changed at a time",
-            "Fixed filters": "all other rules of the baseline: distance>12%, RSI<70, ADR>=3.0%, ADR_change<90%, "
+            "Cohorts": f"{baseline.LABEL} ({qm.HOLD_CAL}d), one rule changed at a time",
+            "Fixed filters": "all other rules of the baseline: distance>=20%, RSI<70, ADR>=3.0%, ADR_change<90%, "
             "roc_12m<100%, vol_surge<2.0x",
             "Period": "",
-            "Versions": f"**{len(VERSIONS)}**, fixed before the first run except the check of the volume rule in shares really traded",
+            "Ranking gate": "not applied",
+            "Min avg vol (20d)": "no limit",
+            "Company checks": "cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
+            "Versions": f"**{len(VERSIONS)}**, fixed before this run",
             "Range": f"90% range from {comparison.DRAWS:,} draws of whole months",
         }
     )
 )
 
 INTRO = f"""Every row is a full run with one rule changed. {comparison.LEGEND}
-The volume rule counts shares after later splits, so it knows which stocks later merged their shares, mostly
+A Sortino needs at least 5 losing trades; below that it shows n/a and counts as not better. A version with so few trades in
+a period that some draws have none gets no range.
+
+The first period has few trades, so its figures depend much on luck, and both company checks were chosen after seeing the
+results from 2016 on.
+
+The stored volume counts shares after later splits, so it knows which stocks later merged their shares, mostly
 losers. Judge a volume limit by the table with the shares really traded at the time.
 
 """
@@ -136,12 +162,29 @@ def market_dates(stocks: tu.TradedUniverse, days: int) -> set[date]:
     return set(stocks.market.filter(pl.col("raw_close") > average)["date"])
 
 
-def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...]) -> list[pl.DataFrame]:
+def company_filter(version: Version, company_checks: baseline.Checks) -> baseline.Checks:
+    """The company checks as a version applies them.
+
+    Args:
+        version: The version
+        company_checks: Returns the checks of a ticker as known on a date, None when unknown
+
+    Returns:
+        The same checks, or for a version with its own rule PASSED for a company it lets through and None for any other.
+    """
+    allowed = version.company
+    if allowed is None:
+        return company_checks
+    return lambda symbol, day: PASSED if allowed(company_checks(symbol, day)) else None
+
+
+def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], company_checks: baseline.Checks) -> list[pl.DataFrame]:
     """Raise every version's trades over all periods.
 
     Args:
         stocks: The cached universe
         versions: The versions to run
+        company_checks: Returns the checks of a ticker as known on a date, None when unknown
 
     Returns:
         One frame per version with date, ret and spy_ret.
@@ -154,11 +197,25 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...]) -> li
             (pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"),
             real_volume.shift(1).rolling_mean(20, min_samples=20).over("symbol").alias("_real_vol_20"),
         )
+        # No version changes the 50-day high or lowers the traded value, and what a breakout returned is the same in all of them
+        high = qm.entry_filters(set(), qm.SMA_THRESH)["breakout"]
+        breakouts = df.filter(high, tu.traded_enough())
+        bought = cohorts.forward_returns(qm.resolve_entries(breakouts, df), df, stocks.days[-1]).select(
+            "symbol", "date", "entry_date", "ret"
+        )
+        breakouts = breakouts.join(bought, on=["symbol", "date"], how="left")
         for version, trades in zip(versions, found, strict=True):
-            t = cohorts.traded_part_trades(
-                df, bull[version.market_days], version.sma_thresh, stocks.days[-1], drop=version.drop, extra=version.extra
+            signals = baseline.get_signals(
+                breakouts,
+                bull[version.market_days],
+                tu.PERIODS[0][0],
+                company_filter(version, company_checks),
+                version.sma_thresh,
+                version.drop,
+                pl.all_horizontal(tu.traded_enough(), *version.extra),
             )
-            trades.append(t.select("date", "entry_date", "ret"))
+            completed = signals.filter(pl.col("date") <= tu.PERIODS[-1][1], pl.col("ret").is_not_null())
+            trades.append(completed.select("date", "entry_date", "ret"))
     return [tu.add_market_return(pl.concat(trades), stocks.market) for trades in found]
 
 
@@ -166,10 +223,11 @@ def main() -> None:
     setup_logging()
     config = config_table(CONFIG_ROWS)
     print(config, flush=True)
-    base, *others = run_versions(tu.load_cache(), (CURRENT, *VERSIONS))
+    company_checks = load_company_reports(Settings.from_toml(), tu.PERIODS[-1][1]).checks
+    base, *others = run_versions(tu.load_cache(), (CURRENT, *VERSIONS), company_checks)
     lines = comparison.tables(base, [(version.rule, version.label, trades) for version, trades in zip(VERSIONS, others, strict=True)])
     print("\n".join(lines))
-    cohorts.write_result(RESULT_PATH, "Qullamaggie Entry Rules With Delisted Stocks", config, lines, results_intro=INTRO)
+    cohorts.write_result(RESULT_PATH, f"Entry Rules of {baseline.LABEL}, With Delisted Stocks", config, lines, results_intro=INTRO)
 
 
 if __name__ == "__main__":

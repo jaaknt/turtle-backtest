@@ -71,7 +71,7 @@ def difference_range(base: pl.DataFrame, trades: pl.DataFrame) -> tuple[float, f
         trades: Trades of the version
 
     Returns:
-        (difference, lower end, upper end), in percentage points.
+        (difference, lower end, upper end), in percentage points; the ends are nan if the trades are so few that a draw can have none.
     """
     rng = np.random.default_rng(SEED)
     point, draws = 0.0, np.zeros(DRAWS)
@@ -79,7 +79,8 @@ def difference_range(base: pl.DataFrame, trades: pl.DataFrame) -> tuple[float, f
         (base_sum, base_n), (own_sum, own_n) = monthly(base, period), monthly(trades, period)
         weights = rng.multinomial(len(base_n), np.full(len(base_n), 1 / len(base_n)), DRAWS)
         point += own_sum.sum() / own_n.sum() - base_sum.sum() / base_n.sum()
-        draws += weights @ own_sum / (weights @ own_n) - weights @ base_sum / (weights @ base_n)
+        with np.errstate(invalid="ignore"):  # a draw without a trade
+            draws += weights @ own_sum / (weights @ own_n) - weights @ base_sum / (weights @ base_n)
     scale = 100 / len(tu.PERIODS)
     low, high = np.quantile(draws, [0.05, 0.95])
     return point * scale, float(low) * scale, float(high) * scale
@@ -104,7 +105,7 @@ def tables(base: pl.DataFrame, results: list[tuple[str, str, pl.DataFrame]]) -> 
             if m is None:
                 raise ValueError(f"fewer than {cohorts.MIN_TRADES} trades in {tu.period_label(period)}")
             excess = m.mean_pct - cohorts.returns(t.with_columns(pl.col("spy_ret").alias("ret"))).mean() * 100
-            text += f" │ {m.n:>5} {m.mean_pct:>+7.2f} {excess:>+7.2f} {m.sortino:>6.3f}"
+            text += f" │ {m.n:>5} {m.mean_pct:>+7.2f} {excess:>+7.2f} {'n/a' if np.isnan(m.sortino) else f'{m.sortino:.3f}':>6}"
             scores.append((m.mean_pct, m.sortino))
         return text, scores
 
@@ -124,6 +125,7 @@ def tables(base: pl.DataFrame, results: list[tuple[str, str, pl.DataFrame]]) -> 
             text, scores = cells(trades)
             better = [sum(own[i] > now[i] for own, now in zip(scores, base_scores, strict=True)) for i in (0, 1)]
             diff, low, high = difference_range(base, trades)
-            lines.append(f"{label:<18}{text} │ {better[0]:>4}/{better[1]} {diff:>+6.1f} {low:>+6.1f} to {high:>+5.1f}")
+            spread = f"{'too few trades':>15}" if np.isnan(low) else f"{low:>+6.1f} to {high:>+5.1f}"
+            lines.append(f"{label:<18}{text} │ {better[0]:>4}/{better[1]} {diff:>+6.1f} {spread}")
         lines.append("")
     return lines
