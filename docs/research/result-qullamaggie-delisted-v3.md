@@ -1,6 +1,6 @@
 # bk50d_s20_v3.0 and bk50d_s12_v2.0 With Delisted Stocks
 
-Run date: 2027-01-01 16:46:48 Tallinn time
+Run date: 2027-01-01 17:10:12 Tallinn time
 
 ## Configuration
 
@@ -17,7 +17,7 @@ Run date: 2027-01-01 16:46:48 Tallinn time
 | Price range | > $5 and < $250 |
 | Min avg vol (20d) | v2.0 only: >= 100K |
 | Cooldown | 30 calendar days |
-| Universe | A: market_cap >= 1.5B, excl. Comm/RE (2,012 stocks, 60 of them delisted since); B and C: **traded value, no sector filter** |
+| Universe | A (v2.0 only): market_cap >= 1.5B, excl. Comm/RE (2,012 stocks, 60 of them delisted since); B and C: **traded value, no sector filter** |
 | Traded value | 50-day median of adj_close x volume before the signal date at least **$10M from 2010, $12M from 2016, $15M from 2021**; also fixed at $10M, $15M, $20M |
 | Stocks with bars | 5,414 listed, **4,825 delisted** |
 | Sortino | mean / RMS(min(r,0)) over all N x sqrt(365/hold), min 5 losers (turtlex/backtest/metrics.py) |
@@ -32,14 +32,16 @@ Two versions are compared: **`bk50d_s20_v3.0`**, the baseline, and **`bk50d_s12_
 | Ranking | no limit | at least 44 |
 | Cash flow of the last 12 months | above 0 | not checked |
 | Share count over a year | up less than 5% | not checked |
+| Market cap and sector | no limit | run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit |
 | Shares traded a day | no limit | at least 100,000 |
 
 A company with an unknown figure gives no v3.0 signal. That is more common among delisted stocks, and both checks were
 chosen after seeing the results from 2016 on, so the lead of v3.0 is no proof.
 
-Each version has three runs, which differ only in which stocks they may buy. The other rules are the same.
+The runs of a version differ only in which stocks they may buy; its other rules are the same. v3.0 has no run A, because it has
+no market cap or sector filter.
 
-- **A, today's universe:** stocks whose market cap is at least $1.5B **today**, outside Communication
+- **A, today's universe (v2.0 only):** stocks whose market cap is at least $1.5B **today**, outside Communication
   Services and Real Estate. The first studies used it. It looks ahead: a 2012 signal counts
   only if the company is large now, so most companies that shrank or failed since are missing. Delisted
   stocks are in it only if the database still has a market cap for them.
@@ -55,7 +57,7 @@ sectors), C minus B the effect of the missing delisted stocks.
 
 The rows below the line of a table are parts of a run, not further runs:
 
-- **B, not in today's universe:** the trades of B in stocks that A leaves out.
+- **B, not in today's universe (v2.0 only):** the trades of B in stocks that A leaves out.
 - **C, delisted only:** the trades that C has and B doesn't.
 
 These prices were checked by hand, found false and corrected in every run:
@@ -122,19 +124,16 @@ in `turtlex/research/price_corrections.csv` and corrected too.
 
 Period                    Version         Run                      N   Mean%    SPY%    Diff  Beat SPY%
 ───────────────────────────────────────────────────────────────────────────────────────────────────────
-2010-01-01 – 2015-12-31   bk50d_s20_v3.0  A today's universe      67  +17.95  +12.01   +5.94       49.3
 2010-01-01 – 2015-12-31   bk50d_s20_v3.0  B listed                51   +7.88  +10.78   -2.91       41.2
 2010-01-01 – 2015-12-31   bk50d_s20_v3.0  C with delisted         87   +9.92  +10.43   -0.51       41.4
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  A today's universe     286  +19.91  +11.39   +8.51       50.3
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  B listed               167   +9.01  +10.90   -1.89       41.9
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  C with delisted        351   +5.09  +10.87   -5.78       36.8
-2016-01-01 – 2020-12-31   bk50d_s20_v3.0  A today's universe     626  +62.46  +30.93  +31.53       67.7
 2016-01-01 – 2020-12-31   bk50d_s20_v3.0  B listed               531  +60.11  +31.18  +28.93       64.4
 2016-01-01 – 2020-12-31   bk50d_s20_v3.0  C with delisted        696  +57.36  +30.30  +27.06       63.6
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  A today's universe     978  +58.67  +28.33  +30.33       66.0
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  B listed               730  +57.19  +29.64  +27.55       64.4
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  C with delisted       1124  +49.44  +27.62  +21.82       59.1
-2021-01-01 – 2025-12-31   bk50d_s20_v3.0  A today's universe     328  +56.45  +19.73  +36.72       53.4
 2021-01-01 – 2025-12-31   bk50d_s20_v3.0  B listed               296  +41.59  +19.54  +22.04       45.3
 2021-01-01 – 2025-12-31   bk50d_s20_v3.0  C with delisted        335  +39.79  +19.25  +20.54       46.3
 2021-01-01 – 2025-12-31   bk50d_s12_v2.0  A today's universe     755  +56.12  +18.25  +37.87       53.4
@@ -148,21 +147,18 @@ Right: median of 60 runs, 5 in random buying order from each of the first 12 mon
 
 Period                    Version         Run                     Final$   CAGR%  MaxDD%  Sortino  taken   skip │   CAGR%         5 to 95%  MaxDD%
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-2010-01-01 – 2015-12-31   bk50d_s20_v3.0  A today's universe      40,112   +4.97  -13.66    0.846     67      0 │   +5.37     +5.0 to +6.0  -13.66
 2010-01-01 – 2015-12-31   bk50d_s20_v3.0  B listed                33,506   +1.86  -14.06    0.403     51      0 │   +2.00     +1.9 to +2.3  -14.06
 2010-01-01 – 2015-12-31   bk50d_s20_v3.0  C with delisted         35,356   +2.78  -17.96    0.437     83      4 │   +2.99     +2.8 to +3.4  -17.96
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  A today's universe      65,241  +13.85  -27.83    0.953    162    124 │  +15.95   +13.7 to +20.0  -28.43
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  B listed                40,923   +5.32  -28.66    0.510    122     45 │   +4.57     +4.0 to +5.7  -28.66
 2010-01-01 – 2015-12-31   bk50d_s12_v2.0  C with delisted         35,707   +2.95  -35.42    0.331    184    167 │   +2.85     +0.6 to +5.3  -38.54
 2010-01-01 – 2015-12-31   SPY                                     61,485  +12.57  -18.61    1.170               │  +13.45   +12.2 to +15.3  -18.61
-2016-01-01 – 2020-12-31   bk50d_s20_v3.0  A today's universe      65,737  +17.02  -35.26    1.148    121    505 │  +14.26   +11.1 to +16.1  -35.03
 2016-01-01 – 2020-12-31   bk50d_s20_v3.0  B listed                58,998  +14.51  -37.38    1.019    114    417 │  +11.30    +8.0 to +14.0  -37.32
 2016-01-01 – 2020-12-31   bk50d_s20_v3.0  C with delisted         63,340  +16.15  -46.57    1.040    139    556 │  +14.51    +9.3 to +16.2  -46.57
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  A today's universe     130,878  +34.32  -23.16    1.986    140    837 │  +30.15   +22.8 to +36.0  -24.04
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  B listed                50,781  +11.12  -49.71    0.775    138    591 │   +7.24    +2.7 to +10.7  -49.71
 2016-01-01 – 2020-12-31   bk50d_s12_v2.0  C with delisted         58,606  +14.36  -54.21    0.944    154    967 │   +1.52    -3.0 to +13.6  -55.70
 2016-01-01 – 2020-12-31   SPY                                     61,617  +15.45  -33.72    1.178               │  +15.78   +15.4 to +16.8  -33.72
-2021-01-01 – 2025-12-31   bk50d_s20_v3.0  A today's universe     113,727  +30.71  -23.59    1.832    139    189 │  +24.02   +21.8 to +30.6  -23.59
 2021-01-01 – 2025-12-31   bk50d_s20_v3.0  B listed                70,178  +18.62  -23.17    1.243    139    157 │  +10.74    +8.1 to +18.5  -24.07
 2021-01-01 – 2025-12-31   bk50d_s20_v3.0  C with delisted         68,346  +17.99  -25.21    1.178    149    186 │   +9.46    +5.8 to +16.6  -25.21
 2021-01-01 – 2025-12-31   bk50d_s12_v2.0  A today's universe     253,794  +53.59  -28.52    2.289    163    592 │  +37.23   +33.1 to +55.7  -26.80
@@ -174,11 +170,9 @@ Period                    Version         Run                     Final$   CAGR%
 
 Run                                 N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ───────────────────────────────────────────────────────────────────────────────────────────
-A today's universe                 67   +13.43   +17.95    62.7     0.764    2.47    -62.84
 B listed                           51    +3.34    +7.88    54.9     0.319    1.57    -63.98
 C with delisted                    87    +4.24    +9.92    54.0     0.380    1.72    -77.00
 ───────────────────────────────────────────────────────────────────────────────────────────
-B, not in today's universe         11   -13.73    -5.10    27.3    -0.220    0.69    -42.74
 C, delisted only                   36    +5.90   +12.82    52.8     0.457    1.92    -93.75
 
 ### bk50d_s12_v2.0, 2010-01-01 – 2015-12-31
@@ -196,11 +190,9 @@ C, delisted only                  184    -6.31    +1.53    44.6     0.046    1.0
 
 Run                                 N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ───────────────────────────────────────────────────────────────────────────────────────────
-A today's universe                626   +50.36   +62.46    88.8     7.194   28.67    -35.21
 B listed                          531   +47.73   +60.11    87.0     5.186   19.60    -46.86
 C with delisted                   696   +46.09   +57.36    85.3     4.434   15.97    -50.85
 ───────────────────────────────────────────────────────────────────────────────────────────
-B, not in today's universe        100   +34.98   +45.72    81.0     2.320    7.20    -66.60
 C, delisted only                  165   +42.98   +48.51    80.0     2.933    9.41    -62.60
 
 ### bk50d_s12_v2.0, 2016-01-01 – 2020-12-31
@@ -218,11 +210,9 @@ C, delisted only                  394   +24.00   +35.09    62.9     1.255    3.5
 
 Run                                 N     Med%    Mean%    Win%   Sortino      PF   CVaR95%
 ───────────────────────────────────────────────────────────────────────────────────────────
-A today's universe                328   +25.52   +56.45    68.0     3.587    8.81    -50.94
 B listed                          296   +14.19   +41.59    59.8     1.784    4.47    -71.62
 C with delisted                   335   +16.27   +39.79    60.3     1.769    4.47    -69.93
 ───────────────────────────────────────────────────────────────────────────────────────────
-B, not in today's universe         63   -16.23    -9.24    39.7    -0.243    0.64    -84.01
 C, delisted only                   39   +24.64   +26.18    64.1     1.762    4.48    -39.81
 
 ### bk50d_s12_v2.0, 2021-01-01 – 2025-12-31

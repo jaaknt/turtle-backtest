@@ -57,3 +57,9 @@ def test_month_starts(study: ModuleType) -> None:
     days = [date(2020, 1, 2) + timedelta(days=i) for i in range(500)]
     starts = [days[i] for i in study.month_starts(days)]
     assert starts == [date(2020, 1, 2), *(date(2020, month, 1) for month in range(2, 13))]
+
+
+def test_v3_has_no_run_with_market_cap_and_sector_filter(study: ModuleType) -> None:
+    runs = [(version, run) for version, run, _condition in study.version_runs(frozenset())]
+    v3, v2 = study.VERSIONS
+    assert runs == [(v3, "B"), (v3, "C"), (v2, "A"), (v2, "B"), (v2, "C")]

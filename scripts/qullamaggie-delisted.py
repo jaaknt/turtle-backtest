@@ -4,9 +4,9 @@ Survivorship check: bk50d_s20_v3.0 and the former baseline bk50d_s12_v2.0, with 
 Spec: docs/specs/point-in-time-fundamentals.md, step A4.
 
 The first studies read today's large stocks, so they missed nearly every company that shrank, failed
-or was taken over since. This one compares three runs of each version on the same data:
+or was taken over since. This one compares up to three runs of each version on the same data:
 
-  A  today's universe, as in those studies: current market cap >= 1.5B, without the excluded
+  A  v2.0 only: today's universe, as in those studies: current market cap >= 1.5B, without the excluded
      sectors. It holds a few delisted stocks whose company row still has a market cap
   B  listed stocks, chosen by their traded value on the signal date instead
   C  the same with delisted stocks added
@@ -79,14 +79,16 @@ DEFINITIONS = f"""Two versions are compared: **`{baseline.LABEL}`**, the baselin
 | Ranking | no limit | at least {qm.MIN_RANKING} |
 | Cash flow of the last 12 months | above 0 | not checked |
 | Share count over a year | up less than 5% | not checked |
+| Market cap and sector | no limit | run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit |
 | Shares traded a day | no limit | at least {qm.MIN_AVG_VOL:,} |
 
 A company with an unknown figure gives no v3.0 signal. That is more common among delisted stocks, and both checks were
 chosen after seeing the results from 2016 on, so the lead of v3.0 is no proof.
 
-Each version has three runs, which differ only in which stocks they may buy. The other rules are the same.
+The runs of a version differ only in which stocks they may buy; its other rules are the same. v3.0 has no run A, because it has
+no market cap or sector filter.
 
-- **A, today's universe:** stocks whose market cap is at least $1.5B **today**, outside Communication
+- **A, today's universe (v2.0 only):** stocks whose market cap is at least $1.5B **today**, outside Communication
   Services and Real Estate. The first studies used it. It looks ahead: a 2012 signal counts
   only if the company is large now, so most companies that shrank or failed since are missing. Delisted
   stocks are in it only if the database still has a market cap for them.
@@ -102,7 +104,7 @@ sectors), C minus B the effect of the missing delisted stocks.
 
 The rows below the line of a table are parts of a run, not further runs:
 
-- **B, not in today's universe:** the trades of B in stocks that A leaves out.
+- **B, not in today's universe (v2.0 only):** the trades of B in stocks that A leaves out.
 - **C, delisted only:** the trades that C has and B doesn't.
 
 These prices were checked by hand, found false and corrected in every run:
@@ -218,6 +220,7 @@ def run_part(
         )
         for version in VERSIONS
         for size, size_filter in size_filters(today).items()
+        if size != "today" or version != baseline.LABEL  # v3.0 has no market cap or sector filter
     )
     trades = cohorts.forward_returns(qm.resolve_entries(signals, df), df, days[-1])
     columns = ["symbol", "date", "entry_date", "exit_date", "ret", "stopped", "jump", "version", "size"]
@@ -243,6 +246,22 @@ def run_filters(listed: frozenset[str], size: str = "limits") -> dict[str, pl.Ex
     return {"A": pl.col("size") == "today", "B": large & pl.col("symbol").is_in(list(listed)), "C": large}
 
 
+def version_runs(listed: frozenset[str]) -> list[tuple[str, str, pl.Expr]]:
+    """The runs of each version. v3.0 has no run A, because it has no market cap or sector filter.
+
+    Args:
+        listed: Codes of the listed stocks
+
+    Returns:
+        (version, run name, condition over a frame with `version`, `symbol` and `size`) per run.
+    """
+    return [
+        (version, run, condition & (pl.col("version") == version))
+        for version, (run, condition) in product(VERSIONS, run_filters(listed).items())
+        if run != "A" or version != baseline.LABEL
+    ]
+
+
 def stressed(trades: pl.DataFrame, total_loss: pl.Expr) -> np.ndarray:
     """The returns, with some of the trades counted as a total loss.
 
@@ -257,7 +276,7 @@ def stressed(trades: pl.DataFrame, total_loss: pl.Expr) -> np.ndarray:
 
 
 def comparison_tables(trades: pl.DataFrame, stocks: tu.TradedUniverse) -> list[str]:
-    """One table per period and version: the three runs, then what B and C add to today's universe.
+    """One table per period and version: its runs, then what B adds to today's universe (v2.0 only) and C to B.
 
     Args:
         trades: All trades
@@ -272,11 +291,10 @@ def comparison_tables(trades: pl.DataFrame, stocks: tu.TradedUniverse) -> list[s
     for period in tu.PERIODS:
         for version in VERSIONS:
             t = trades.filter(pl.col("version") == version, pl.col("date").is_between(*period))
-            groups = [(LABELS[run], cohorts.returns(t, condition)) for run, condition in runs.items()]
-            missing = [
-                ("B, not in today's universe", cohorts.returns(t, runs["B"] & ~in_today)),
-                ("C, delisted only", cohorts.returns(t, runs["C"] & ~runs["B"])),
-            ]
+            groups = [(LABELS[run], cohorts.returns(t, condition)) for v, run, condition in version_runs(stocks.listed) if v == version]
+            missing = [("C, delisted only", cohorts.returns(t, runs["C"] & ~runs["B"]))]
+            if version != baseline.LABEL:
+                missing.insert(0, ("B, not in today's universe", cohorts.returns(t, runs["B"] & ~in_today)))
             lines += cohorts.render_table(f"{version}, {tu.period_label(period)}", groups, missing, LABEL_WIDTH, "Run")
     return lines
 
@@ -295,8 +313,8 @@ def market_table(trades: pl.DataFrame, listed: frozenset[str]) -> list[str]:
     lines = ["### Against SPY over the same days, with dividends", "", header, "─" * len(header)]
     for period in tu.PERIODS:
         t = trades.filter(pl.col("date").is_between(*period))
-        for version, (run, condition) in product(VERSIONS, run_filters(listed).items()):
-            chosen = t.filter(condition, pl.col("version") == version)
+        for version, run, condition in version_runs(listed):
+            chosen = t.filter(condition)
             ret, spy = chosen["ret"].to_numpy() * 100, chosen["spy_ret"].to_numpy() * 100
             lines.append(
                 f"{tu.period_label(period):<25} {version:<15} {LABELS[run]:<20} {chosen.height:>5} {ret.mean():>+7.2f} {spy.mean():>+7.2f} "
@@ -423,8 +441,8 @@ def portfolio_table(stocks: tu.TradedUniverse, collected: Collected) -> list[str
         spy = stocks.market.filter(pl.col("date").is_between(*period))
         label = tu.period_label(period)
         market = SimMarket.from_bars(bars.filter(pl.col("date").is_between(*period)), spy["date"].to_list())
-        for version, (run, condition) in product(VERSIONS, run_filters(stocks.listed).items()):
-            chosen = signals.filter(condition, pl.col("version") == version, pl.col("date").is_between(*period)).sort("date", "symbol")
+        for version, run, condition in version_runs(stocks.listed):
+            chosen = signals.filter(condition, pl.col("date").is_between(*period)).sort("date", "symbol")
             by_day, _, _ = gate_signals(resolve_signals(market, chosen), 0)  # the ranking gate of v2.0 is already applied
             r = run_sim(market, by_day, SimParams(POS_FRACTION, INIT_EQUITY))
             lines.append(
@@ -475,7 +493,7 @@ def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
             "Ranking gate": f"v2.0 only: QullamaggieRanking >= {qm.MIN_RANKING}",
             "Company checks": "v3.0 only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
             "Min avg vol (20d)": f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K",
-            "Universe": f"A: market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
+            "Universe": f"A (v2.0 only): market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
             "Traded value": f"{tu.TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "
             f"at least **{tu.LIMITS_TEXT}**; also fixed at {limits}",
