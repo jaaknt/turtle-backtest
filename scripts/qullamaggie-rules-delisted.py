@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.2 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.3 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -49,6 +49,7 @@ class Version:
         drop: Names from `qm.entry_filters` it removes
         extra: Conditions it adds, usually the dropped filter with another limit
         sma_thresh: Minimum fraction above the 50-day SMA
+        traded_value: Factor on the baseline's traded value limits, at least 0.5 (`baseline.traded_enough`)
         market_days: Days of SPY's average in the regime gate; the baseline's 200 when None
         company: Whether a company may be bought, given its checks (None when it has no report); both must pass when None
     """
@@ -58,6 +59,7 @@ class Version:
     drop: tuple[str, ...] = ()
     extra: tuple[pl.Expr, ...] = field(default=(), compare=False)
     sma_thresh: float = qm.SMA_THRESH
+    traded_value: float = 1.0
     market_days: int | None = None
     company: Callable[[CompanyChecks | None], bool] | None = None
 
@@ -107,14 +109,7 @@ VERSIONS = (
     Version("Price (now: $5 to $250)", "> $5", ("price",), (PRICE > qm.MIN_PRICE,)),
     Version("Price (now: $5 to $250)", "$10 to $250", (), (PRICE > 10,)),
     Version("Price (now: $5 to $250)", "$20 to $250", (), (PRICE > 20,)),
-    *limits(
-        "Shares traded a day over 20 days, as traded at the time (now: at least 1M)",
-        "avg_vol",
-        "shares_traded",
-        {">= 500K": 500_000, ">= 2M": 2_000_000, ">= 3M": 3_000_000},
-        minimum=True,
-    ),
-    *(Version("Traded value a day (now: $10M / $12M / $15M)", f">= {n:g} times", extra=(tu.traded_enough(n),)) for n in (1.5, 2, 3)),
+    *(Version("Traded value a day (now: $20M / $24M / $30M)", f">= {n:g} times", traded_value=n) for n in (0.5, 0.75, 1.5, 2)),
     Version("SPY above its average (now: 200 days)", "no limit", ("regime",)),
     *(Version("SPY above its average (now: 200 days)", f"{n} days", market_days=n) for n in (50, 100, 150, 250, 300)),
     *(Version("Company checks (now: both must pass, unknown fails)", label, company=allowed) for label, allowed in COMPANY_RULES.items()),
@@ -127,20 +122,21 @@ CONFIG_ROWS = cohorts.traded_config_rows(
             "Fixed filters": "all other rules of the baseline: distance>=20%, RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x",
             "Period": "",
             "Ranking gate": "not applied",
-            "Min avg vol (20d)": f">= {baseline.MIN_SHARES // 1000}K, as traded at the time",
+            "Min avg vol (20d)": "no limit",
             "Company checks": "cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
             "Versions": f"**{len(VERSIONS)}**, fixed before this run",
             "Range": f"90% range from {comparison.DRAWS:,} draws of whole months",
         }
-    )
+    ),
+    baseline.LIMITS_TEXT,
 )
 
 INTRO = f"""Every row is a full run with one rule changed. {comparison.LEGEND}
 A Sortino needs at least 5 losing trades; below that it shows n/a and counts as not better. A version with so few trades in
 a period that some draws have none gets no range.
 
-The first period has few trades, so its figures depend much on luck, and both company checks and the share limit were
-chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
+The first period has few trades, so its figures depend much on luck, and both company checks and the traded value
+limits were chosen, and the limit on the 12-month return dropped, after seeing the results from 2016 on.
 
 """
 
@@ -187,7 +183,8 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
     found: list[list[pl.DataFrame]] = [[] for _ in versions]
     for part in stocks.parts():
         df = qm.add_indicators(part).with_columns((pl.col("volume") / pl.col("avg_vol_50")).alias("_surge"))
-        # No version changes the 50-day high or lowers the traded value, and what a breakout returned is the same in all of them
+        # No version changes the 50-day high or lowers the traded value below the universe's, and what a
+        # breakout returned is the same in all of them
         high = qm.entry_filters(set(), qm.SMA_THRESH)["breakout"]
         breakouts = df.filter(high, tu.traded_enough())
         bought = cohorts.forward_returns(qm.resolve_entries(breakouts, df), df, stocks.days[-1]).select(
@@ -202,7 +199,7 @@ def run_versions(stocks: tu.TradedUniverse, versions: tuple[Version, ...], compa
                 company_filter(version, company_checks),
                 version.sma_thresh,
                 version.drop,
-                pl.all_horizontal(tu.traded_enough(), *version.extra),
+                pl.all_horizontal(baseline.traded_enough(version.traded_value), *version.extra),
             )
             completed = signals.filter(pl.col("date") <= tu.PERIODS[-1][1], pl.col("ret").is_not_null())
             trades.append(completed.select("date", "entry_date", "ret"))

@@ -8,6 +8,7 @@ from types import ModuleType
 import pytest
 
 from turtlex.model import CompanyChecks
+from turtlex.research import baseline
 from turtlex.research import qullamaggie as qm
 
 _PATH = Path(__file__).parents[2] / "scripts" / "qullamaggie-rules-delisted.py"
@@ -25,6 +26,10 @@ def study() -> ModuleType:
 def test_every_version_drops_a_known_rule(study: ModuleType) -> None:
     known = qm.entry_filters(set(), 0.12).keys()
     assert all(set(version.drop) <= known for version in study.VERSIONS)
+
+
+def test_no_version_needs_stocks_the_cache_lacks(study: ModuleType) -> None:
+    assert min(version.traded_value for version in study.VERSIONS) * baseline.TRADED_VALUE_TIMES >= 1
 
 
 @pytest.mark.parametrize(

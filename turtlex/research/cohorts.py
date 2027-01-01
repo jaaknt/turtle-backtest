@@ -288,11 +288,12 @@ def write_result(path: Path, title: str, config: str, lines: Sequence[str], resu
     print(f"\nResults saved to {path}", flush=True)
 
 
-def traded_config_rows(rows: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+def traded_config_rows(rows: Sequence[tuple[str, str]], limits: str = tu.LIMITS_TEXT) -> list[tuple[str, str]]:
     """Replace the period and universe of a study's configuration rows by those of the traded universe.
 
     Args:
         rows: The study's own rows, from `config_rows`
+        limits: The traded value limits as text, for a study of a version with other ones
 
     Returns:
         The rows in the same order.
@@ -300,7 +301,7 @@ def traded_config_rows(rows: Sequence[tuple[str, str]]) -> list[tuple[str, str]]
     own = {
         "Period": f"{tu.PERIODS[0][0]} – {tu.PERIODS[-1][1]}, one table per period",
         "Universe": f"**US common stocks, listed and delisted, with a {tu.TRADED_VALUE_DAYS}-day median traded value before "
-        f"the signal date of at least {tu.LIMITS_TEXT}; no sector filter**",
+        f"the signal date of at least {limits}; no sector filter**",
     }
     return [(name, own.get(name, value)) for name, value in rows]
 

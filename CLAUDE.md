@@ -39,14 +39,14 @@ relax sweep) peaks at ~3.5 GB.
 
 ## Baseline algorithm
 
-**`bk50d_s20_v3.2`** is the reference for every comparison, example, study and doc, so quoted
+**`bk50d_s20_v3.3`** is the reference for every comparison, example, study and doc, so quoted
 numbers stay comparable: a 50-day-high breakout at least 20% above the 50-day SMA, of a stock that traded
-enough at the time (dollars, and 1M shares a day) and a company that passes both SEC checks, entered at the next day's adjusted open,
+enough at the time (dollars a day) and a company that passes both SEC checks, entered at the next day's adjusted open,
 held 366 calendar days, with no ranking, sector, market cap or 12-month return limit. Rules and results:
-`docs/research/baseline-v3.md`. Before it: `bk50d_s20_v3.1` with a 12-month return below 100% (the `*-v3.1.md` studies), `bk50d_s20_v3.0` also without the share limit (the `*-v3.md` studies), `bk50d_s20_v2.0` until 2027-01-01, and until 2026-12-29
+`docs/research/baseline-v3.md`. Before it, each with its own studies: `bk50d_s20_v3.2` with half the dollars and 1M shares a day (`*-v3.2.md`), `bk50d_s20_v3.1` also with a 12-month return below 100% (`*-v3.1.md`), `bk50d_s20_v3.0` also without the share limit (`*-v3.md`), `bk50d_s20_v2.0` until 2027-01-01, and until 2026-12-29
 `bk50d_s12_v2.0` (12%) gated at `QullamaggieRanking` `MIN_RANKING >= 44`, which the `*-delisted` studies and
 older documents still mean by "rules now". The 2.0 versions don't beat SPY
-(`docs/research/summary-delisted-stocks.md`); 3.0 to 3.2 did in 2016-2026, but their rules were picked on those years.
+(`docs/research/summary-delisted-stocks.md`); 3.0 to 3.3 did in 2016-2026, but their rules were picked on those years.
 
 ## Architecture
 

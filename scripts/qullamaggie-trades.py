@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Current-period trade report for bk50d_s20_v3.2.
+Current-period trade report for bk50d_s20_v3.3.
 
 Signal logic is imported from turtlex.research.baseline, which is parity-tested against
 QullamaggieStrategy (the strategy behind `backtest-runner --trading-strategy qullamaggie`), so

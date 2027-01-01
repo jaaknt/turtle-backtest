@@ -6,7 +6,7 @@
 > year from 2010 to 2025, against 14% for SPY. This applies to every study that uses these stocks. See the
 > [summary with delisted stocks](summary-delisted-stocks.md).
 >
-> **The baseline is now [`bk50d_s20_v3.2`](baseline-v3.md).** From 2026-12-29 to 2027-01-01 it was `bk50d_s20_v2.0`
+> **The baseline is now [`bk50d_s20_v3.3`](baseline-v3.md).** From 2026-12-29 to 2027-01-01 it was `bk50d_s20_v2.0`
 > without a ranking limit (Step 1 with X = 20%, `ungated`). Before that it was `bk50d_s12_v2.0` gated at `R>=44`, which
 > this document calls the reference algorithm.
 
@@ -19,8 +19,8 @@ Using the `turtle.daily_bars`, `turtle.company` and `turtle.ticker` PostgreSQL t
 ## Data Scope
 
 > **This scope has changed.** The current one is under [Rules in baseline-v3.md](baseline-v3.md#rules). It includes delisted
-> stocks, has no market cap or sector limit, and instead requires enough traded value and shares a day at the time of the
-> signal, and both company checks. The list below is the scope of v2.0, which the results of this document use.
+> stocks, has no market cap or sector limit, and instead requires enough traded value at the time of the signal, and
+> both company checks. The list below is the scope of v2.0, which the results of this document use.
 
 - Universe: US common stocks (`turtle.ticker` where `country = 'USA'` and `type = 'Common Stock'`),
   without the old tickers of renamed companies (`turtle.ticker_group` where `code = 'renamed'`)

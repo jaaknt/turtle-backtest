@@ -157,9 +157,8 @@ def _research_entries(universe: dict[str, pl.DataFrame], spy: pl.DataFrame, star
 class TestSignalParity:
     def test_thresholds_match_the_production_strategy(self) -> None:
         """The research module's constants must not drift from the strategy's class attributes."""
-        assert tu.TRADED_VALUE_LIMITS == QullamaggieStrategy.TRADED_VALUE_LIMITS
-        assert baseline.MIN_SHARES == QullamaggieStrategy.MIN_SHARES
-        assert research.SHARES_DAYS == QullamaggieStrategy.SHARES_DAYS
+        limits = tuple((first, value * baseline.TRADED_VALUE_TIMES) for first, value in tu.TRADED_VALUE_LIMITS)
+        assert limits == QullamaggieStrategy.TRADED_VALUE_LIMITS
         assert tu.TRADED_VALUE_DAYS == QullamaggieStrategy.TRADED_VALUE_DAYS
         assert research.MIN_PRICE == QullamaggieStrategy.MIN_PRICE
         assert research.MAX_PRICE == QullamaggieStrategy.MAX_PRICE
@@ -256,17 +255,9 @@ class TestSignalParity:
         """Failed and unknown companies, and stocks that trade too little, give no entry on either side."""
         last_date = max(df["date"][-1] for df in universe.values())
         clean = universe["CLEAN.US"]
-        # About $12M a day, but at least 1.2M shares
-        small = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * 0.06, pl.col("volume") * 0.5)
-        few = clean.with_columns(pl.col("volume") * 0.4)  # $96M a day, but 960K shares
-        # Later splits change the stored volume: 2.9M shares really traded before a 3-to-1 merger, 720K before a 2-for-1 split
-        merged = few.with_columns(pl.col("open", "high", "low", "close") / 3)
-        later_split = clean.with_columns(pl.col("open", "high", "low", "close") * 2, pl.col("volume") * 0.6)
-        universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small, "FEW.US": few}
-        # Three dividends of 13% after the signal don't change the 1.2M shares traded before it
-        unpaid = 1 / 1.15 ** (N - 1 - pl.int_range(pl.len())).clip(upper_bound=3)
-        dividends = clean.with_columns(pl.col("open", "high", "low", "close") / unpaid, pl.col("volume") * 0.5)
-        universe |= {"MERGED.US": merged, "LATERSPLIT.US": later_split, "LATERDIVID.US": dividends}
+        # At most $20M a day: enough for the studies' universe, but not for the baseline
+        small = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * 0.1, pl.col("volume") * 0.5)
+        universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small}
         # Up 140% over the year before the signal: v3.2 has no limit on that
         early = pl.when(pl.int_range(pl.len()) < N - 200).then(0.5).otherwise(1.0)
         universe["DOUBLED.US"] = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * early)
@@ -274,7 +265,7 @@ class TestSignalParity:
 
         library = _library_entries(universe, spy, start_date)
 
-        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US", "MERGED.US", "LATERDIVID.US", "DOUBLED.US"}
+        assert {symbol for symbol, _, _, _ in library} == {"CLEAN.US", "SPLIT.US", "DIVID.US", "DOUBLED.US"}
         assert _research_entries(universe, spy, start_date, QullamaggieStrategy.SMA_THRESH) == library
 
     def test_zero_volume_bar_is_dropped_by_both_paths(self, universe: dict[str, pl.DataFrame]) -> None:

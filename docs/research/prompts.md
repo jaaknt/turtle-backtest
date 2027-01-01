@@ -8,7 +8,7 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 
 ### Signals: s20 with cohorts
 
-**Goal:** Provide `bk50d_s20_v3.2` signals ([rules](baseline-v3.md)) for period 2026-06-01 : today.
+**Goal:** Provide `bk50d_s20_v3.3` signals ([rules](baseline-v3.md)) for period 2026-06-01 : today.
 
 - **Output columns:**
 
@@ -80,7 +80,7 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 
 ### Trades: s20 open-trade performance
 
-**Goal:** Provide `bk50d_s20_v3.2` signals ([rules](baseline-v3.md)) for period 2025-07-01 : today.
+**Goal:** Provide `bk50d_s20_v3.3` signals ([rules](baseline-v3.md)) for period 2025-07-01 : today.
 
 - **Output columns:**
 

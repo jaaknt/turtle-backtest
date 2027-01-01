@@ -1,6 +1,5 @@
 """Polars path signal tests for QullamaggieStrategy."""
 
-import math
 from datetime import date, timedelta
 from unittest.mock import MagicMock
 
@@ -9,7 +8,7 @@ import polars as pl
 import pytest
 
 from turtlex.model import CompanyChecks
-from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy, split_factor
+from turtlex.strategy.trading.qullamaggie import QullamaggieStrategy
 
 N = 320  # > min_bars=300, > 253 bars needed for roc_252d
 QUIET = 30  # last QUIET bars: low volume (dry-up) and contracted range (ADR change)
@@ -230,33 +229,16 @@ def test_a_breakout_that_fails_the_checks_starts_no_cooldown() -> None:
     assert [s.date for s in strategy.get_signals("TEST.US", first_breakout, last_date)] == [last_date]
 
 
-@pytest.mark.parametrize(("price_scale", "expected"), [(0.05, 1), (0.045, 0)])
+@pytest.mark.parametrize(("price_scale", "expected"), [(0.1, 1), (0.09, 0)])
 def test_traded_value_limit_follows_the_date(price_scale: float, expected: int) -> None:
-    # the bars are from 2020, when the limit is $12M; the second case would pass the $10M of 2010
+    # the bars are from 2020, when the limit is $24M; the second case would pass the $20M of 2010
     ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}).with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * price_scale)
     last_date = ohlcv["date"][-1]
     assert last_date.year == 2020
     value = (ohlcv["adjusted_close"] * ohlcv["volume"])[-51:-1].median()
     assert isinstance(value, float)
-    assert (value >= 12_000_000) == bool(expected)
+    assert (value >= 24_000_000) == bool(expected)
     assert len(_make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date)) == expected
-
-
-@pytest.mark.parametrize(("volume_scale", "expected"), [(0.42, 1), (0.41, 0)])
-def test_a_stock_must_trade_a_million_shares_a_day(volume_scale: float, expected: int) -> None:
-    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}).with_columns(pl.col("volume") * volume_scale)
-    last_date = ohlcv["date"][-1]
-    assert (ohlcv["volume"][-2] >= 1_000_000) == bool(expected)
-    assert len(_make_strategy(ohlcv, _build_spy(last_date)).get_signals("TEST.US", last_date, last_date)) == expected
-
-
-def test_split_factor_undoes_splits_but_not_dividends() -> None:
-    # A 10% dividend, a 2-for-1 split, another 10% dividend and a 1-for-5 reverse split
-    steps = [1.0, 1 / 0.9, 2.0, 1 / 0.9, 0.2]
-    factor = [math.prod(steps[i + 1 :]) ** -1 for i in range(len(steps))]
-    bars = pl.DataFrame({"adjusted": factor, "raw": [1.0] * len(steps)})
-    shares = bars.select(split_factor(pl.col("adjusted"), pl.col("raw"))).to_series().to_list()
-    assert shares == pytest.approx([2.5, 2.5, 5.0, 5.0, 1.0])
 
 
 def test_a_stock_delisted_before_the_period_is_skipped() -> None:

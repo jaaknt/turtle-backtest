@@ -18,8 +18,9 @@ DRAWS = 4000
 SEED = 20261226
 CURRENT = "current rules"
 
-# The studies' configuration row for both versions' share limits
-SHARE_LIMITS = f"{baseline.VERSION}: >= {baseline.MIN_SHARES // 1000}K as traded at the time; v2.0: >= {qm.MIN_AVG_VOL // 1000}K"
+# The studies' configuration rows for the size limits, in which the versions differ
+SHARE_LIMIT = f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K"
+TRADED_VALUE_TEXT = f"{baseline.LIMITS_TEXT} ({baseline.VERSION}), or {tu.LIMITS_TEXT} (v2.0)"
 
 LEGEND = """For each period: number of trades, mean trade, the mean
 trade minus SPY over the same days, and Sortino.
@@ -46,7 +47,8 @@ def version_rules(v2_market_cap: str) -> str:
 | Cash flow of the last 12 months | above 0 | not checked |
 | Share count over a year | up less than 5% | not checked |
 | Market cap and sector | no limit | {v2_market_cap} |
-| Shares traded a day | at least {baseline.MIN_SHARES:,}, as traded at the time | at least {qm.MIN_AVG_VOL:,}, adjusted for later splits |
+| Traded value a day at the time | at least {baseline.LIMITS_TEXT} | at least {tu.LIMITS_TEXT} |
+| Shares traded a day | no limit | at least {qm.MIN_AVG_VOL:,}, adjusted for later splits |
 | 12-month return | no limit | below {qm.ROC_CAP:.0%} |
 """
 

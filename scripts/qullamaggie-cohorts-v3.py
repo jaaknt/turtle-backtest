@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Results of the baseline (bk50d_s20_v3.2) by the value one entry rule limits, with that rule removed: one document per rule.
+Results of the baseline (bk50d_s20_v3.3) by the value one entry rule limits, with that rule removed: one document per rule.
 
 The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
 algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because the baseline has none, and because false prices
@@ -198,11 +198,11 @@ def config(rule: Rule) -> str:
         "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
         "Fixed filters": ", ".join(text for name, text in fixed.items() if name != rule.name) + " (no tight_range)",
         "Ranking gate": "not applied",
-        "Min avg vol (20d)": comparison.SHARE_LIMITS,
+        "Min avg vol (20d)": comparison.SHARE_LIMIT,
     }
     if rule.name == "price":
         rows["Price range"] = "**removed — this is the cohort variable**"
-    return config_table(cohorts.traded_config_rows(cohorts.config_rows(rows)))
+    return config_table(cohorts.traded_config_rows(cohorts.config_rows(rows), comparison.TRADED_VALUE_TEXT))
 
 
 def raise_trades(stocks: tu.TradedUniverse, company_checks: baseline.Checks) -> dict[tuple[str, str], pl.DataFrame]:

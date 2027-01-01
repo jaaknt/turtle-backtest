@@ -40,9 +40,20 @@ PERIODS: tuple[Period, ...] = (
 
 TRADED_VALUE_DAYS = 50
 # (first signal date, dollars a day). It rises with inflation; today's $15M selects about as many of
-# today's stocks as a market cap of 1.5B.
+# today's stocks as a market cap of 1.5B. The baseline asks for more: `baseline.TRADED_VALUE_TIMES`.
 TRADED_VALUE_LIMITS = ((PERIODS[0][0], 10_000_000), (PERIODS[1][0], 12_000_000), (PERIODS[2][0], 15_000_000))
-LIMITS_TEXT = ", ".join(f"${limit / 1e6:.0f}M from {first.year}" for first, limit in TRADED_VALUE_LIMITS)
+
+
+def limits_text(times: float = 1.0) -> str:
+    """The traded value limits as text, `$10M from 2010, $12M from 2016, …`.
+
+    Args:
+        times: Factor on every limit
+    """
+    return ", ".join(f"${limit * times / 1e6:g}M from {first.year}" for first, limit in TRADED_VALUE_LIMITS)
+
+
+LIMITS_TEXT = limits_text()
 
 MARKET_WARMUP_DAYS = 900  # more SPY history before the bars, for the longest average the SPY filter study tries
 PART_SIZE = 500

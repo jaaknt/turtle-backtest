@@ -1,8 +1,8 @@
-"""The signals of the baseline bk50d_s20_v3.2, for studies and reports; the rules are in docs/research/baseline-v3.md.
+"""The signals of the baseline bk50d_s20_v3.3, for studies and reports; the rules are in docs/research/baseline-v3.md.
 
 `turtlex.research.qullamaggie` keeps the entry filters of the v2.0 algorithms, which the studies with
-delisted stocks compare. This puts the changes of v3.0 to v3.2 on top of them: the traded value of
-`traded_universe`, both company checks, a minimum number of shares as really traded at the time, and no limit on the 12-month return.
+delisted stocks compare. This puts the changes of v3.0 to v3.3 on top of them: twice the traded value
+of `traded_universe` instead of a number of shares, both company checks, and no limit on the 12-month return.
 `tests/research/test_qullamaggie_parity.py` keeps it identical to `QullamaggieStrategy`.
 """
 
@@ -19,11 +19,21 @@ from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 
-VERSION = "v3.2"  # also the end of the names of the studies' result documents
+VERSION = "v3.3"  # also the end of the names of the studies' result documents
 LABEL = f"bk50d_s20_{VERSION}"
-MIN_SHARES = 1_000_000  # mean shares traded a day over the qm.SHARES_DAYS before
+TRADED_VALUE_TIMES = 2  # the baseline's traded value limits, as a multiple of `tu.TRADED_VALUE_LIMITS`
+LIMITS_TEXT = tu.limits_text(TRADED_VALUE_TIMES)
 
 Checks = Callable[[str, date], CompanyChecks | None]
+
+
+def traded_enough(times: float = 1.0) -> pl.Expr:
+    """The baseline's size filter: the traded value reaches its limit of the date.
+
+    Args:
+        times: Factor on every limit, for a study of other limits; the cache lacks stocks below 1 / TRADED_VALUE_TIMES
+    """
+    return tu.traded_enough(TRADED_VALUE_TIMES * times)
 
 
 def get_signals(
@@ -38,21 +48,19 @@ def get_signals(
     """Apply the rules of the baseline.
 
     Args:
-        df: Indicator frame from `qm.add_indicators`, with its `shares_traded` and with `traded_value`
+        df: Indicator frame from `qm.add_indicators`, with `traded_value`
         bull_dates: Dates passing the SPY regime gate, from `qm.load_spy_regime`
         start_date: Earliest date a signal may be emitted for
         company_checks: Returns the checks of a ticker as known on a date, None when unknown
         sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
         drop: Names from `qm.entry_filters` to leave out, for a study that measures one of them;
-            "avg_vol" stands for the baseline's own MIN_SHARES, and "roc" is always left out
-        size: The size filter, for a study that compares others; None for the baseline's, `tu.traded_enough()`
+            "avg_vol" and "roc" are always left out
+        size: The size filter, for a study that compares others; None for the baseline's, `traded_enough()`
 
     Returns:
         The signals sorted by (date, symbol), as from `qm.get_signals`.
     """
-    extra = [tu.traded_enough() if size is None else size]
-    if "avg_vol" not in drop:
-        extra.append(pl.col("shares_traded") >= MIN_SHARES)
+    extra = [traded_enough() if size is None else size]
     breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop={"avg_vol", "roc", *drop}, extra=extra, cooldown=0)
     checks = [company_checks(fixes.company_ticker(symbol), day) for symbol, day in breakouts.select("symbol", "date").iter_rows()]
     passed = pl.Series([c is not None and c.passed == 2 for c in checks], dtype=pl.Boolean)

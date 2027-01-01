@@ -18,7 +18,7 @@ Fixed before the first run:
   dropped filters put back.
 - 2001-2009 isn't touched. The versions here add to the more than 50 already tried on 2010-2025.
 
-The volume rule is counted in shares really traded, as the live scan sees them: the stored volume is adjusted for
+The volume rule of v2.0 is counted in shares really traded, as a live scan would have seen them: the stored volume is adjusted for
 later splits, so it knows which stocks later merged their shares.
 """
 

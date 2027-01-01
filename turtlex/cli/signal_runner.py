@@ -177,7 +177,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         metavar="LABEL",
-        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s20_v3.2 "
+        help="Value written to turtle.signal.trading_strategy, e.g. bk50d_s20_v3.3 "
         "(default: the --trading-strategy name). Ignored without --persist",
     )
     parser.add_argument("--max-tickers", type=int, default=None, help="Maximum number of universe tickers to scan (default: all)")

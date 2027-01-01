@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Survivorship check: the baseline bk50d_s20_v3.2 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
+Survivorship check: the baseline bk50d_s20_v3.3 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
 Spec: docs/specs/point-in-time-fundamentals.md, step A4.
 
 The first studies read today's large stocks, so they missed nearly every company that shrank, failed
@@ -52,7 +52,7 @@ from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 from turtlex.research.portfolio_sim import SimMarket, SimParams, equity_curve_metrics, gate_signals, resolve_signals, run_sim
 
-FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000)  # the same limit in every period, for comparison
+FIXED_LIMITS = (10_000_000, 15_000_000, 20_000_000, 30_000_000)  # the same limit in every period, for comparison
 
 V2 = comparison.V2
 VERSIONS = (baseline.LABEL, V2.label)
@@ -75,7 +75,7 @@ DEFINITIONS = f"""Two versions are compared: **`{baseline.LABEL}`**, the baselin
 
 {comparison.version_rules("run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit")}
 A company with an unknown figure gives no {baseline.VERSION} signal. That is more common among delisted stocks, and both checks
-and the share limit were chosen, and the limit on the 12-month return dropped, after seeing the
+and the traded value limits were chosen, and the limit on the 12-month return dropped, after seeing the
 results from 2016 on, so the lead of {baseline.VERSION} is no proof.
 
 The runs of a version differ only in which stocks they may buy; its other rules are the same. {baseline.VERSION} has no run A, because
@@ -86,7 +86,7 @@ it has no market cap or sector filter.
   only if the company is large now, so most companies that shrank or failed since are missing. Delisted
   stocks are in it only if the database still has a market cap for them.
 - **B, listed:** stocks that are **still listed today** and reached a minimum traded value a day **at the
-  time of the signal**: {tu.LIMITS_TEXT}, following inflation. They can be in
+  time of the signal**: {comparison.TRADED_VALUE_TEXT}, following inflation. They can be in
   any sector and have any market cap today. The size no longer looks ahead, but companies that were
   delisted since are still missing.
 - **C, with delisted:** the stocks of B **plus those delisted since**, by the same traded value limits. Neither
@@ -155,10 +155,11 @@ def add_history_flags(trades: pl.DataFrame, bars: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def size_filters(today: frozenset[str]) -> dict[str, pl.Expr]:
+def size_filters(version: str, today: frozenset[str]) -> dict[str, pl.Expr]:
     """The size filters by name: today's universe, the traded value limits and the fixed ones.
 
     Args:
+        version: A label from VERSIONS
         today: Codes of today's universe
 
     Returns:
@@ -166,7 +167,7 @@ def size_filters(today: frozenset[str]) -> dict[str, pl.Expr]:
     """
     return {
         "today": pl.col("symbol").is_in(list(today)),
-        "limits": tu.traded_enough(),
+        "limits": baseline.traded_enough() if version == baseline.LABEL else tu.traded_enough(),
         **{str(value): pl.col("traded_value") >= value for value in FIXED_LIMITS},
     }
 
@@ -213,7 +214,7 @@ def run_part(
             pl.lit(version).alias("version"), pl.lit(size).alias("size")
         )
         for version in VERSIONS
-        for size, size_filter in size_filters(today).items()
+        for size, size_filter in size_filters(version, today).items()
         if size != "today" or version != baseline.LABEL  # the baseline has no market cap or sector filter
     )
     trades = cohorts.forward_returns(qm.resolve_entries(signals, df), df, days[-1])
@@ -487,11 +488,11 @@ def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
             "Fixed filters": "RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x (no tight_range); v2.0 only: roc_12m<100%",
             "Ranking gate": f"v2.0 only: QullamaggieRanking >= {qm.MIN_RANKING}",
             "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
-            "Min avg vol (20d)": comparison.SHARE_LIMITS,
+            "Min avg vol (20d)": comparison.SHARE_LIMIT,
             "Universe": f"A (v2.0 only): market_cap >= 1.5B, excl. Comm/RE ({len(stocks.today):,} stocks, "
             f"{len(stocks.today - stocks.listed)} of them delisted since); B and C: **traded value, no sector filter**",
             "Traded value": f"{tu.TRADED_VALUE_DAYS}-day median of adj_close x volume before the signal date "
-            f"at least **{tu.LIMITS_TEXT}**; also fixed at {limits}",
+            f"at least **{comparison.TRADED_VALUE_TEXT}**; also fixed at {limits}",
             "Stocks with bars": f"{len(stocks.listed):,} listed, **{len(stocks.names) - len(stocks.listed):,} delisted**",
         }
     )

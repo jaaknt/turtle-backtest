@@ -139,7 +139,7 @@ Identifies weekly momentum breakouts with EMA trend confirmation.
 
 **File**: `turtlex/strategy/trading/qullamaggie.py`
 
-Qullamaggie-style 50-day-high breakout (`bk50d_s20_v3.2`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
+Qullamaggie-style 50-day-high breakout (`bk50d_s20_v3.3`); the rules and results are in [baseline-v3.md](research/baseline-v3.md). Unlike the other strategies its universe is every US common stock with bars, listed or delisted, without the old tickers of renamed companies, instead of a symbol group. It gates entries on market regime and on the company's SEC reports, so it needs `download-sec-reports` to have run. All rolling indicators are computed on prior-day (shift-1) values so filters only use information available at the previous close.
 
 Bars with a non-positive close or adjusted close, or zero volume, are dropped before the minimum-history check — keeping them would skew the rolling volume averages.
 
@@ -157,8 +157,7 @@ Bars with a non-positive close or adjusted close, or zero volume, are dropped be
 | ---------- | ----------- |
 | Breakout | Adjusted close > max of prior 50 closes |
 | Trend distance | Adjusted close more than 20% above the 50-day SMA — the default of the `sma_thresh` constructor parameter, overridable with `--trading-param sma_thresh=0.12` |
-| Traded value | Median of the prior 50 days ≥ $10M, $12M from 2016, $15M from 2021 |
-| Shares traded | Mean of the prior 20 days ≥ 1,000,000, as really traded at the time |
+| Traded value | Median of the prior 50 days ≥ $20M, $24M from 2016, $30M from 2021 |
 | Volume | Surge capped at 2.0× |
 | Company | Operating cash flow of 12 months > 0; share count up < 5% over a year; unknown fails |
 | Momentum cap | RSI(14) < 70 |
