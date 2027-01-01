@@ -61,16 +61,19 @@ with a random buying order. One-off calculation; no script in `scripts/` repeats
 
 | | v3.0 | SPY |
 | --- | --- | --- |
-| Return a year, median | 19.8% (90% of runs: 17.8 to 21.1%) | 14.4% |
-| Return a year over 12 start months in 2016, median | 19.0% | 14.5% |
-| End value, median | $218,024 | $131,104 |
-| Value at the end of 2025, median | $128,105 | $120,094 |
+| Return a year, median | 20.2% (90% of runs: 18.2 to 21.4%) | 14.4% |
+| Return a year over 12 start months in 2016, median | 19.5% | 14.5% |
+| End value, median | $226,385 | $131,104 |
+| Value at the end of 2025, median | $132,894 | $120,094 |
 | Deepest fall, median | −47% | −34% |
 
-There were 1,167 signals, 505 of them in 2020. The 1,014 finished trades made 51.8% on average (median 36.8%, 77%
+There were 1,183 signals, 515 of them in 2020. The 1,030 finished trades made 51.7% on average (median 36.9%, 77%
 winners), against 26.7% for SPY over the same days.
 
-A daily range of at least 4% instead of 3% was tried and rejected: 13.3% a year, with 816 signals. The minimum of 100,000
+Until 2027-01-01 companies with a new SEC number were unknown for up to a year, or for good before the change. Linking the
+old numbers (`turtlex/service/company_report_service.csv`) added 15 signals and took the return from 19.9% to 20.2% a year.
+
+A daily range of at least 4% instead of 3% was tried and rejected before that: 13.3% a year, with 816 signals. The minimum of 100,000
 shares a day made no difference.
 
 Seven limits were checked on their own, by removing one and grouping the trades by its value
@@ -84,7 +87,7 @@ Seven limits were checked on their own, by removing one and grouping the trades 
 
 - **It is no proof.** Both company checks were chosen after seeing the results of these years. Only new signals can confirm
   them.
-- **2026 provides most of the lead over SPY.** Without the five best stocks (BE, LITE, MU, AMC, SIG) it makes 15.4% a year.
+- **2026 provides most of the lead over SPY.** Without the five best stocks (BE, LITE, MU, AMC, SIG) it makes 15.9% a year.
 - The fall of 47% was deeper than SPY's.
 - The live scan gets new reports once a week, so for a few days it can still use a company's previous report. A stored
   signal stays when the newer report would have rejected it.

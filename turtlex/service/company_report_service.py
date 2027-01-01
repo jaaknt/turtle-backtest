@@ -5,6 +5,9 @@ than a year earlier. Since 2027-01-01 the baseline only takes signals that pass 
 looking at past results, so those can't prove it.
 
 `refresh` turns the SEC's company facts into one small file with a row per report, and `checks` reads it.
+
+A company that gets a new SEC number, mostly with a new holding company, starts there without any history.
+`company_report_service.csv` lists the earlier numbers, so that both parts count as one company.
 """
 
 import json
@@ -12,7 +15,7 @@ import logging
 import tempfile
 import zipfile
 from bisect import bisect_left
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import date
 from functools import cached_property
 from itertools import batched, groupby
@@ -47,6 +50,11 @@ REPORT_SCHEMA = {"cik": pl.String, "filed": pl.Date, "period_end": pl.Date, "cas
 # What the SEC stores with each number, and with it the company, tag and unit it is filed under
 FACT_FIELDS = {"val": pl.Float64, "start": pl.String, "end": pl.String, "filed": pl.String, "accn": pl.String, "form": pl.String}
 FACT_SCHEMA = {"cik": pl.String, "tag": pl.String, "unit": pl.String, **FACT_FIELDS}
+
+# The earlier numbers of a company (`old_cik`), each with the last filing date (`until`) that is read from it: many old
+# companies go on reporting as a subsidiary. Only those whose figures the new company repeats as its own are listed,
+# not takeovers where the accounts go on with the other company's (WWE in TKO, Impax in Amneal)
+OLD_NUMBERS = pl.read_csv(Path(__file__).with_suffix(".csv"), infer_schema=False)
 
 MONTH_DAYS = 30.44
 YEAR_DAYS = 365
@@ -176,6 +184,43 @@ def extract_reports(facts: pl.DataFrame) -> pl.DataFrame:
     return pl.DataFrame(found, schema=schema, orient="row").with_columns(pl.col("filed", "period_end").cast(pl.Date))
 
 
+def join_old_numbers(facts: pl.DataFrame, old_numbers: pl.DataFrame = OLD_NUMBERS) -> pl.DataFrame:
+    """The facts of the companies with an earlier number, all under the new one.
+
+    Args:
+        facts: Company facts with the columns of FACT_SCHEMA
+        old_numbers: Columns cik, old_cik and until, as in OLD_NUMBERS
+
+    Returns:
+        The old number's facts up to `until`, then the new number's. What the new company filed before is left out: it
+        was still an empty shell, or a part of another company.
+    """
+    old = (
+        facts.rename({"cik": "old_cik"})
+        .join(old_numbers.select("cik", "old_cik", "until"), on="old_cik")
+        .filter(pl.col("filed") <= pl.col("until"))
+    )
+    new = facts.join(old_numbers.group_by("cik").agg(pl.col("until").max()), on="cik").filter(pl.col("filed") > pl.col("until"))
+    return pl.concat([old.select(facts.columns), new.select(facts.columns)])
+
+
+def company_reports(batches: Iterable[pl.DataFrame], old_numbers: pl.DataFrame = OLD_NUMBERS) -> pl.DataFrame:
+    """The reports of all companies, those with an earlier number as one.
+
+    Args:
+        batches: Frames from `read_facts`
+        old_numbers: Columns cik, old_cik and until, as in OLD_NUMBERS
+
+    Returns:
+        One row per company and newly reported period, with REPORT_SCHEMA. An old number also keeps its own reports.
+    """
+    reports, joined = [], []
+    for facts in batches:
+        reports.append(extract_reports(facts.filter(~pl.col("cik").is_in(old_numbers["cik"].to_list()))))
+        joined.append(join_old_numbers(facts, old_numbers))  # the two numbers are rarely in the same batch
+    return pl.concat([*reports, extract_reports(pl.concat(joined))])
+
+
 class CompanyReportService:
     """Answers the two checks for a stock and a day, and keeps the file behind them up to date."""
 
@@ -207,7 +252,7 @@ class CompanyReportService:
             client.download_tickers(temp / "tickers.json")
             read_tickers(temp / "tickers.json").write_parquet(temp / "tickers.parquet")
             client.download_facts(temp / "facts.zip")
-            reports = pl.concat([extract_reports(facts) for facts in read_facts(temp / "facts.zip")])
+            reports = company_reports(read_facts(temp / "facts.zip"))
             if reports.is_empty():
                 raise ValueError("The SEC file has no reports; its layout may have changed")
             reports.write_parquet(temp / "reports.parquet")

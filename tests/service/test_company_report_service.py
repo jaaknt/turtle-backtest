@@ -10,7 +10,7 @@ import polars as pl
 import pytest
 
 from turtlex.model import CompanyChecks
-from turtlex.service.company_report_service import CompanyReportService, extract_reports
+from turtlex.service.company_report_service import OLD_NUMBERS, CompanyReportService, company_reports, extract_reports
 
 CASH = "NetCashProvidedByUsedInOperatingActivities"
 SHARES = "WeightedAverageNumberOfSharesOutstandingBasic"
@@ -62,6 +62,31 @@ def test_a_correction_is_not_a_new_report() -> None:
 
 def test_other_forms_do_not_count() -> None:
     assert extract_reports(_facts([(CASH, 1.0, "2024-01-01", "2024-12-31", "2025-02-01", "8-K")])).is_empty()
+
+
+def test_a_new_number_goes_on_with_the_old_one() -> None:
+    old, new = "0000000001", "0000000002"
+    shell: Fact = (CASH, 1.0, "2024-01-01", "2024-12-31", "2025-02-10", "10-K")
+    subsidiary: Fact = (CASH, 7.0, "2025-01-01", "2025-06-30", "2025-08-01", "10-Q")
+    batches = [_facts([*ANNUAL, subsidiary], old), _facts([shell, *QUARTER], new)]
+    links = pl.DataFrame({"cik": [new], "old_cik": [old], "until": ["2025-02-20"]})
+
+    reports = company_reports(batches, links)
+
+    joined = reports.filter(pl.col("cik") == new)
+    assert joined["filed"].to_list() == [date(2024, 5, 1), date(2025, 2, 20), date(2025, 5, 2)]
+    # the year comes from the old number; neither the shell's year nor the subsidiary's half counts
+    assert joined["cash_flow"].to_list() == [None, 100.0, -20.0]
+    assert reports.filter(pl.col("cik") == old)["filed"].to_list() == [date(2024, 5, 1), date(2025, 2, 20), date(2025, 8, 1)]
+
+
+def test_the_list_of_old_numbers() -> None:
+    numbers = OLD_NUMBERS["cik"].to_list() + OLD_NUMBERS["old_cik"].to_list()
+
+    assert all(len(cik) == 10 and cik.isdigit() for cik in numbers)
+    assert OLD_NUMBERS["old_cik"].is_unique().all()
+    assert not set(OLD_NUMBERS["cik"]) & set(OLD_NUMBERS["old_cik"])  # a chain lists every old number under the last
+    assert OLD_NUMBERS["until"].str.to_date().is_not_null().all()
 
 
 def test_only_reports_filed_before_the_signal_count(tmp_path: Path) -> None:

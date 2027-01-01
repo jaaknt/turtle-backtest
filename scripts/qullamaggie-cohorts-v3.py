@@ -149,7 +149,8 @@ def intro(stocks: tu.TradedUniverse, trades: pl.DataFrame, company_checks: basel
         trades: The trades of v2.0 with every rule, from `raise_trades`
         company_checks: Returns the checks of a ticker as known on a date, None when unknown
     """
-    known = [company_checks(fixes.company_ticker(symbol), day) is not None for symbol, day in trades.select("symbol", "date").iter_rows()]
+    checks = [company_checks(fixes.company_ticker(symbol), day) for symbol, day in trades.select("symbol", "date").iter_rows()]
+    known = [c is not None and c.passed is not None for c in checks]  # a report can lack one of the two figures
     trades = trades.with_columns(pl.Series("known", known, dtype=pl.Boolean))
 
     def unknown(group: pl.DataFrame) -> str:
@@ -165,9 +166,9 @@ def intro(stocks: tu.TradedUniverse, trades: pl.DataFrame, company_checks: basel
 The `(kept)` row isn't the version itself: without the rule, a signal it would reject also starts the 30-day cooldown and
 can suppress a later one that passes. `all rules` is the version with the rule in place.
 
-v3.0 leaves out companies with unknown figures. Of the v2.0 trades below, that is {unknown(trades.filter(listed))} in stocks
+v3.0 leaves out companies with an unknown figure. Of the v2.0 trades below, that is {unknown(trades.filter(listed))} in stocks
 still listed, {unknown(trades.filter(~listed))} in stocks delisted since, and {unknown(trades.filter(first))} in the first period.
-The delisted ones without figures returned {missing:+.0%} on average, those with figures {present:+.0%}, so part of the lead of
+The delisted ones without both figures returned {missing:+.0%} on average, those with figures {present:+.0%}, so part of the lead of
 v3.0 over v2.0 can come from figures that are missing rather than bad.
 
 """

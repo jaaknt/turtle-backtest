@@ -152,6 +152,11 @@ late. The command logs the newest filing date, and the signal report prints it.
 **Unknown (`--`)** means the company files no 10-Q or 10-K, as is usual for foreign ones, or its newest stored report
 is more than 135 days old, so that a newer one must be missing from the data.
 
+**Old SEC numbers.** A company that gets a new holding company mostly gets a new SEC number, and its older reports stay
+under the old one. `turtlex/service/company_report_service.csv` lists the old numbers of 81 companies, so that their
+checks don't go unknown for up to a year, and `download-sec-reports` reads both as one. A new case has to be added by
+hand, with the last filing date to read from the old number.
+
 The command also stores the SEC's company number (CIK) of every current ticker in `turtle.ticker.cik`; the
 checks don't read it yet. A delisted
 stock drops off the SEC's ticker list but keeps the number it has. If its code goes to another company, the number is
