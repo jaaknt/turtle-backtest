@@ -152,12 +152,13 @@ def test_volume_surge_blocks_signal() -> None:
     assert strategy.get_signals("TEST.US", last_date, last_date) == []
 
 
-def test_stock_that_more_than_doubled_gives_a_signal() -> None:
-    # close 252 bars ago is scaled down so the 12-month ROC exceeds 100%, the limit until v3.2
-    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, early_close_scale=0.45)
+@pytest.mark.parametrize(("early_close_scale", "expected"), [(0.45, 1), (0.39, 0)])
+def test_stock_up_less_than_200_percent_gives_a_signal(early_close_scale: float, expected: int) -> None:
+    # the close 252 bars ago is scaled down, for a 12-month return of about 170% and 212%; the limit was 100% until v3.2
+    ohlcv = _build_ohlcv(breakouts={N - 1: 123.0}, early_close_scale=early_close_scale)
     last_date = ohlcv["date"][-1]
     strategy = _make_strategy(ohlcv, _build_spy(last_date))
-    assert [s.date for s in strategy.get_signals("TEST.US", last_date, last_date)] == [last_date]
+    assert len(strategy.get_signals("TEST.US", last_date, last_date)) == expected
 
 
 # 14 diffs: 12 gains of +0.5 and 2 losses of 1.0 → avg_gain/avg_loss = 3 → RSI = 75 (>= 70, blocked)

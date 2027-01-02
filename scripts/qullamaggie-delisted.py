@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Survivorship check: the baseline bk50d_s20_v3.4 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
+Survivorship check: the baseline bk50d_s20_v3.5 and the former baseline bk50d_s12_v2.0, with and without delisted stocks.
 Spec: docs/specs/point-in-time-fundamentals.md, step A4.
 
 The first studies read today's large stocks, so they missed nearly every company that shrank, failed
@@ -75,7 +75,7 @@ DEFINITIONS = f"""Two versions are compared: **`{baseline.LABEL}`**, the baselin
 
 {comparison.version_rules("run A: at least $1.5B today, without Communication Services and Real Estate; runs B and C: no limit")}
 A company with an unknown figure gives no {baseline.VERSION} signal. That is more common among delisted stocks, and both checks,
-the traded value limits and the 20-day high were chosen, and the limits on the price and the 12-month return dropped, after
+the traded value limits, the 20-day high and the limit on the 12-month return were chosen, and the price limit dropped, after
 seeing the results from 2016 on, so the lead of {baseline.VERSION} is no proof.
 
 The runs of a version differ only in which stocks they may buy; its other rules are the same. {baseline.VERSION} has no run A, because
@@ -485,7 +485,7 @@ def config_rows(stocks: tu.TradedUniverse) -> list[tuple[str, str]]:
         {
             "Period": f"{tu.PERIODS[0][0]} – {tu.PERIODS[-1][1]}, bars to {tu.DATA_END}",
             "Cohorts": f"{versions} ({qm.HOLD_CAL}d)",
-            "Fixed filters": "RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x (no tight_range); v2.0 only: roc_12m<100%",
+            "Fixed filters": "RSI<70, ADR>=3.0%, ADR_change<90%, vol_surge<2.0x (no tight_range); " + comparison.ROC_LIMIT,
             "Ranking gate": f"v2.0 only: QullamaggieRanking >= {qm.MIN_RANKING}",
             "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
             "Price range": comparison.PRICE_LIMIT,

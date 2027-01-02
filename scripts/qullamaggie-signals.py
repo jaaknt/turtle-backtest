@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Current-period signal report for bk50d_s20_v3.4.
+Current-period signal report for bk50d_s20_v3.5.
 
 Every signal is listed: the baseline has had no ranking limit since 2026-12-29. The ranking is still
 shown, and all cohort tables cover the same signals. Their low ranking buckets stay empty, since a
@@ -22,9 +22,9 @@ The signals come from turtlex.research.baseline (parity-tested against Qullamagg
 ranking from turtlex.research.qullamaggie; TR% and VOL_DRY are added on top, since only this report
 shows them.
 
-Entry $/Curr Price/Change % use the raw (unadjusted) close, the real tradeable price;
-indicators run on adjusted prices, and so does the holdings'
-Day change %, so a split or dividend on the latest bar is not read as a move.
+Entry $ and Curr Price are the raw (unadjusted) close, the real tradeable price. Indicators, Change %, MaxDD%,
+the benchmarks and the holdings' Day change % run on adjusted prices, so a split is not read as a move and
+dividends count. After a split Change % therefore doesn't follow from the two prices; the report names those stocks.
 
 Ranking is the 0-100 QullamaggieRanking score (turtlex/strategy/ranking/qullamaggie.py) on the
 entry date's indicators. Four cohort tables are reported: Change % by bucket of %abv SMA50, ADR%(20),
@@ -34,7 +34,7 @@ Current investments come from turtle.lightyear_transaction (real Buy/Sell execut
 by lightyear-import), netted per ticker and marked to the latest raw close. Their Signal date /
 Ranking are the newest signal in the SIGNAL_LOOKBACK_CAL calendar days strictly before the buy. The rules until v3.3 are
 applied at HOLDING_SMA_T, the 12% of the baseline until 2026-12-29, with and without the 12-month return limit that
-ended with v3.2; those of v3.4 at its own 20%; none with the company checks. So
+ended with v3.2; those of v3.4 and v3.5 at their own 20%; none with the company checks. So
 positions bought off the signals of every baseline find theirs; a "--" means that no signal precedes the buy inside the window.
 
 The whole report — signal table, exclusions, the cohort tables, current investments and the
@@ -69,7 +69,8 @@ DISPLAY_START = date(2026, 6, 1)
 DISPLAY_END = date.today()
 CANDIDATE_START = date(2025, 1, 1)  # holdings table: first signal date; bars load from qm.WARMUP_DAYS before this
 
-SUSPICIOUS_DAY_MOVE = 0.50  # exclude signals with a >50% single-day raw-close move between entry and latest date
+SUSPICIOUS_DAY_MOVE = 0.50  # exclude signals with a >50% single-day move of the adjusted close between entry and latest date
+SPLIT_CHANGE = 0.20  # name a stock whose price adjustment changed by more than this since the signal: most splits, but no normal dividend
 
 BASE_LABEL = baseline.LABEL
 HOLDING_SMA_T = 0.12  # holdings table: also finds the signals of the baseline until 2026-12-29
@@ -290,14 +291,21 @@ def format_holdings_table(rows: list[dict]) -> str:
 
 
 def load_benchmark_return(bars_history: DailyBarsQueryRepository, symbol: str) -> tuple[float, date, date]:
-    """Raw-close buy-and-hold return for `symbol` from the first available date >= DISPLAY_START
-    through the latest available date <= DISPLAY_END (no dividend reinvestment, matching how
-    Entry $/Curr Price/Change % are computed for the signal tickers)."""
+    """Buy-and-hold return for `symbol`, dividends included like Change % of the signals, from the first
+    available date >= DISPLAY_START through the latest available date <= DISPLAY_END.
+
+    Args:
+        bars_history: Repository to read the bars from
+        symbol: Benchmark symbol, e.g. "SPY.US"
+
+    Returns:
+        tuple[float, date, date]: Return in percent, and the dates of its first and last bar
+    """
     bars = bars_history.get_bars_pl(symbol, DISPLAY_START, DISPLAY_END)
     if bars.is_empty():
         raise ValueError(f"no {symbol} bars between {DISPLAY_START} and {DISPLAY_END}; the benchmark return needs at least one")
-    start_date, start_close = bars["date"][0], float(bars["close"][0])
-    end_date, end_close = bars["date"][-1], float(bars["close"][-1])
+    start_date, start_close = bars["date"][0], float(bars["adjusted_close"][0])
+    end_date, end_close = bars["date"][-1], float(bars["adjusted_close"][-1])
     ret = (end_close / start_close - 1.0) * 100.0
     return ret, start_date, end_date
 
@@ -325,51 +333,54 @@ def add_report_columns(df: pl.DataFrame) -> pl.DataFrame:
 
 
 class SignalOutcome(NamedTuple):
-    """How one signal has done from its entry date to its symbol's latest bar, on raw closes."""
+    """How one signal has done from its entry date to its symbol's latest bar, on adjusted closes except for `curr`."""
 
     last_date: date
     curr: float
     change_pct: float
     mdd: float
     max_day_chg: float
+    split: bool
 
 
-def load_price_history(df: pl.DataFrame) -> dict[str, tuple[list[date], list[float]]]:
-    """Each symbol's bar dates and raw closes, oldest first.
+def load_price_history(df: pl.DataFrame) -> dict[str, tuple[list[date], list[float], list[float]]]:
+    """Each symbol's bar dates, raw closes and adjusted closes, oldest first.
 
     Args:
-        df: Bar frame with symbol, date and raw_close columns
+        df: Bar frame with symbol, date, raw_close and adj_close columns
 
     Returns:
-        dict[str, tuple[list[date], list[float]]]: symbol -> (dates, raw closes), index-aligned
+        dict[str, tuple[list[date], list[float], list[float]]]: symbol -> (dates, raw closes, adjusted closes), index-aligned
     """
-    history: dict[str, tuple[list[date], list[float]]] = {}
-    for (sym,), grp in df.select("symbol", "date", "raw_close").group_by(["symbol"], maintain_order=False):
+    history: dict[str, tuple[list[date], list[float], list[float]]] = {}
+    for (sym,), grp in df.select("symbol", "date", "raw_close", "adj_close").group_by(["symbol"], maintain_order=False):
         g = grp.sort("date")
-        history[sym] = (g["date"].to_list(), g["raw_close"].to_list())
+        history[sym] = (g["date"].to_list(), g["raw_close"].to_list(), g["adj_close"].to_list())
     return history
 
 
-def evaluate_signal(entry_date: date, entry: float, dates: list[date], closes: list[float]) -> SignalOutcome:
-    """Mark one signal to its symbol's latest raw close.
+def evaluate_signal(entry_date: date, dates: list[date], raw: list[float], adjusted: list[float]) -> SignalOutcome:
+    """Mark one signal to its symbol's latest close.
 
     Args:
-        entry_date: Signal date
-        entry: Raw close on the signal date
+        entry_date: Signal date, one of `dates`
         dates: The symbol's bar dates, oldest first
-        closes: Raw closes aligned with `dates`
+        raw: Raw closes aligned with `dates`
+        adjusted: Adjusted closes aligned with `dates`
 
     Returns:
         SignalOutcome: Change %, max drawdown and largest single-day move since entry
     """
-    window = np.array(closes[bisect_left(dates, entry_date) :])
+    entry = bisect_left(dates, entry_date)
+    window = np.array(adjusted[entry:])
     running_max = np.maximum.accumulate(window)
     return SignalOutcome(
         last_date=dates[-1],
-        curr=closes[-1],
-        change_pct=(closes[-1] / entry - 1.0) * 100 if entry else float("nan"),
+        curr=raw[-1],
+        change_pct=float(window[-1] / window[0] - 1.0) * 100,
         mdd=float((1.0 - window / running_max).max()),
         max_day_chg=float(np.abs(window[1:] / window[:-1] - 1.0).max()) if len(window) > 1 else 0.0,
+        split=abs((adjusted[-1] / raw[-1]) / (adjusted[entry] / raw[entry]) - 1.0) > SPLIT_CHANGE,
     )
 
 
@@ -406,7 +417,7 @@ def format_excluded(excluded: list[tuple[dict, SignalOutcome]]) -> str:
     if not excluded:
         return "No signals excluded as suspicious."
     lines = [
-        f"=== Excluded as suspicious data — single-day |Δraw_close| > {SUSPICIOUS_DAY_MOVE * 100:.0f}% "
+        f"=== Excluded as suspicious data — single-day |Δadj_close| > {SUSPICIOUS_DAY_MOVE * 100:.0f}% "
         f"between entry and latest available date (N={len(excluded)}) ===\n"
     ]
     for row, outcome in excluded:
@@ -449,6 +460,12 @@ def report_signals(
     print(f"\n=== {BASE_LABEL} — Signal Report ===")
     print(f"Run date: {run_timestamp()}  |  Period: {DISPLAY_START} – {DISPLAY_END}")
     print("\n" + "\n".join([hdr, sep, *rows, sep, summary]))
+    splits = sorted({row["symbol"] for row, outcome in kept if outcome.split})
+    if splits:
+        print(
+            "Split, spin-off or large dividend since the signal, so Entry $ and Curr Price can't be compared (Change % is right): "
+            f"{', '.join(splits)}"
+        )
     print(f"Company checks: newest SEC report in the data was filed {reports.newest_report or '-- (run download-sec-reports)'}")
     print("\n" + format_excluded(excluded))
 
@@ -504,13 +521,15 @@ def report_holdings(
     # Whatever their size or sector, and also under the old ticker of a renamed company
     held_bars = bars_history.get_symbols_bars_pl(held, CANDIDATE_START - timedelta(days=qm.WARMUP_DAYS), DISPLAY_END)
     held_df = qm.add_indicators(qm.prepare_bars(held_bars.rename({"close": "raw_close"})))
-    # With the rules until v3.1, without the 12-month return limit (v3.2 and v3.3), and those of v3.4: a breakout that one
+    # With the rules until v3.1, without the 12-month return limit (v3.2 and v3.3), those of v3.4 and of v3.5: a breakout that one
     # version rejected must not hide, by its cooldown, the signal another one gave
+    replaced = baseline.NOT_USED.union(baseline.OWN_FILTERS)
     found = pl.concat(
         [
             qm.get_signals(held_df, bull_dates, CANDIDATE_START, HOLDING_SMA_T, drop={"avg_vol"}),
             qm.get_signals(held_df, bull_dates, CANDIDATE_START, HOLDING_SMA_T, drop={"avg_vol", "roc"}),
-            qm.get_signals(held_df, bull_dates, CANDIDATE_START, drop=baseline.NOT_USED, extra=[baseline.BREAKOUT]),
+            qm.get_signals(held_df, bull_dates, CANDIDATE_START, drop=replaced, extra=[baseline.BREAKOUT]),
+            qm.get_signals(held_df, bull_dates, CANDIDATE_START, drop=replaced, extra=list(baseline.OWN_FILTERS.values())),
         ]
     )
     holding_sig = qm.add_ranking(found.unique(["symbol", "date"]))
@@ -564,7 +583,7 @@ def main() -> None:
     print(f"  {len(base_sig)} signals in display window", flush=True)
 
     history = load_price_history(df)
-    evaluated = [(row, evaluate_signal(row["date"], row["raw_close"], *history[row["symbol"]])) for row in base_sig.iter_rows(named=True)]
+    evaluated = [(row, evaluate_signal(row["date"], *history[row["symbol"]])) for row in base_sig.iter_rows(named=True)]
     kept = [(row, outcome) for row, outcome in evaluated if not outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
     excluded = [(row, outcome) for row, outcome in evaluated if outcome.max_day_chg > SUSPICIOUS_DAY_MOVE]
     report_signals(kept, excluded, sectors, reports)

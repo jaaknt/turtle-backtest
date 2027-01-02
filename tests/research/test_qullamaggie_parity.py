@@ -161,6 +161,7 @@ class TestSignalParity:
         assert limits == QullamaggieStrategy.TRADED_VALUE_LIMITS
         assert tu.TRADED_VALUE_DAYS == QullamaggieStrategy.TRADED_VALUE_DAYS
         assert research.BASELINE_BREAKOUT_DAYS == QullamaggieStrategy.BREAKOUT_DAYS
+        assert research.BASELINE_ROC_CAP == QullamaggieStrategy.ROC_CAP
         assert research.COOLDOWN_DAYS == QullamaggieStrategy.COOLDOWN_DAYS
         assert research.VOL_SURGE_MAX == QullamaggieStrategy.VOL_SURGE_MAX
         assert research.RSI_CAP == QullamaggieStrategy.RSI_CAP
@@ -266,15 +267,16 @@ class TestSignalParity:
         assert bulk == library
 
     def test_companies_and_sizes_are_judged_alike(self, universe: dict[str, pl.DataFrame]) -> None:
-        """Failed and unknown companies, and stocks that trade too little, give no entry on either side."""
+        """Failed and unknown companies, and stocks that trade too little or rose too much, give no entry on either side."""
         last_date = max(df["date"][-1] for df in universe.values())
         clean = universe["CLEAN.US"]
         # At most $20M a day: enough for the studies' universe, but not for the baseline
         small = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * 0.1, pl.col("volume") * 0.5)
         universe = {**universe, "FAIL.US": clean, "UNKNOWN.US": clean, "SMALL.US": small}
-        # Up 140% over the year before the signal: v3.2 has no limit on that
-        early = pl.when(pl.int_range(pl.len()) < N - 200).then(0.5).otherwise(1.0)
-        universe["DOUBLED.US"] = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * early)
+        # Up about 140% and 310% over the year before the signal; the limit is 200%
+        for name, start in (("DOUBLED.US", 0.5), ("QUADRUPLED.US", 0.3)):
+            early = pl.when(pl.int_range(pl.len()) < N - 200).then(start).otherwise(1.0)
+            universe[name] = clean.with_columns(pl.col("open", "high", "low", "close", "adjusted_close") * early)
         spy, start_date = _spy_bull(last_date), last_date - timedelta(days=10)
 
         library = _library_entries(universe, spy, start_date)

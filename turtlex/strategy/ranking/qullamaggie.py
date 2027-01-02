@@ -109,7 +109,7 @@ class QullamaggieRanking(RankingStrategy):
     - Entry price         (0-25 pts): cheaper entries carry higher Sortino
 
     Total: 0-100, but a signal that passed the v2.0 entry filters scores at least 20 and a
-    bk50d_s20_v3.4 one at least 25 -- see the anchor note above the band constants. Expects the shift-1 indicator columns produced by
+    bk50d_s20_v3.5 one at least 25 -- see the anchor note above the band constants. Expects the shift-1 indicator columns produced by
     ``QullamaggieStrategy.calculate_indicators_pl`` (``adr_pct``, ``pct_vs_sma50``); a
     missing column or null value scores that component 0.
 

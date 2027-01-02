@@ -21,6 +21,7 @@ CURRENT = "current rules"
 # The studies' configuration rows for the limits in which the versions differ
 PRICE_LIMIT = f"v2.0 only: > ${qm.MIN_PRICE:.0f} and < ${qm.MAX_PRICE:.0f}"
 SHARE_LIMIT = f"v2.0 only: >= {qm.MIN_AVG_VOL // 1000}K"
+ROC_LIMIT = f"roc_12m<{qm.BASELINE_ROC_CAP:.0%} ({baseline.VERSION}) or <{qm.ROC_CAP:.0%} (v2.0)"
 TRADED_VALUE_TEXT = f"{baseline.LIMITS_TEXT} ({baseline.VERSION}), or {tu.LIMITS_TEXT} (v2.0)"
 
 LEGEND = """For each period: number of trades, mean trade, the mean
@@ -50,7 +51,7 @@ def version_rules(v2_market_cap: str) -> str:
 | Market cap and sector | no limit | {v2_market_cap} |
 | Traded value a day at the time | at least {baseline.LIMITS_TEXT} | at least {tu.LIMITS_TEXT} |
 | Shares traded a day | no limit | at least {qm.MIN_AVG_VOL:,}, adjusted for later splits |
-| 12-month return | no limit | below {qm.ROC_CAP:.0%} |
+| 12-month return | below {qm.BASELINE_ROC_CAP:.0%} | below {qm.ROC_CAP:.0%} |
 | Price | no limit | above ${qm.MIN_PRICE:.0f} and below ${qm.MAX_PRICE:.0f} |
 | Close above the highest close of | {qm.BASELINE_BREAKOUT_DAYS} days | 50 days |
 """

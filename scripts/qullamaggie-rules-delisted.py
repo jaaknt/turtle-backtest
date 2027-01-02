@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.4 against other versions of it.
+Entry rules on the universe with delisted stocks: every rule of the baseline bk50d_s20_v3.5 against other versions of it.
 
 The entry rules were chosen on today's large stocks, which leaves out most companies that failed or
 were taken over. This study changes one rule at a time on the stocks that traded enough on the signal
@@ -113,7 +113,13 @@ VERSIONS = (
     *limits(
         "ADR(10) / ADR(50) (now: below 90%)", "adr_change", "adr_pct_change", {"< 70%": 0.7, "< 80%": 0.8, "< 100%": 1.0}, minimum=False
     ),
-    *(Version("12-month return (now: no limit)", f"< {n}%", extra=(pl.col("roc_252d") < n / 100,)) for n in (50, 75, 100, 150)),
+    *limits(
+        "12-month return (now: below 200%)",
+        "roc",
+        "roc_252d",
+        {"< 50%": 0.5, "< 75%": 0.75, "< 100%": 1.0, "< 150%": 1.5, "< 250%": 2.5, "< 300%": 3.0},
+        minimum=False,
+    ),
     *limits("Volume / 50-day average (now: below 2)", "vol_surge", "_surge", {"< 1": 1.0, "< 1.5": 1.5, "< 3": 3.0}, minimum=False),
     *(
         Version(
@@ -138,7 +144,7 @@ CONFIG_ROWS = cohorts.traded_config_rows(
         {
             "Cohorts": f"{baseline.LABEL} ({qm.HOLD_CAL}d), one rule changed at a time",
             "Fixed filters": f"all other rules of the baseline: {qm.BASELINE_BREAKOUT_DAYS}-day high, distance>=20%, RSI<70, ADR>=3.0%, "
-            "ADR_change<90%, vol_surge<2.0x",
+            f"ADR_change<90%, vol_surge<2.0x, roc_12m<{qm.BASELINE_ROC_CAP:.0%}",
             "Period": "",
             "Ranking gate": "not applied",
             "Price range": "no limit",
@@ -156,7 +162,7 @@ A Sortino needs at least 5 losing trades; below that it shows n/a and counts as 
 a period that some draws have none gets no range.
 
 The first period has few trades, so its figures depend much on luck, and both company checks, the traded value
-limits and the 20-day high were chosen, and the limits on the price and the 12-month return dropped, after seeing the results
+limits, the 20-day high and the limit on the 12-month return were chosen, and the price limit dropped, after seeing the results
 from 2016 on.
 
 "Most traded stocks of the day" replaces the dollar limits by a fixed number of stocks, those with the highest median traded

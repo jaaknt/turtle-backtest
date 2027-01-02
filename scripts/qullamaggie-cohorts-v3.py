@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Results of the baseline (bk50d_s20_v3.4) by the value one entry rule limits, with that rule removed: one document per rule.
+Results of the baseline (bk50d_s20_v3.5) by the value one entry rule limits, with that rule removed: one document per rule.
 
 The same tables as the `-delisted` cohort documents in docs/research/archive-v2/, which have them for the v2.0
 algorithms. bk50d_s20_v2.0 is repeated here without its ranking gate, because the baseline has none, and because false prices
@@ -45,6 +45,7 @@ class Rule:
         variable: Description of the value
         edges: Limits between the cohorts, ascending; the first and last cohort are open
         kept_label: The values the rule lets through, as text
+        baseline_label: The same for the baseline, if it has another limit than v2.0
         edge_format: Format of an edge in the cohort labels
         note: Text to add to the notes above the tables
     """
@@ -58,6 +59,18 @@ class Rule:
     kept_label: str
     edge_format: str = "g"
     note: str = ""
+    baseline_label: str = ""
+
+    def kept(self, label: str) -> tuple[str, pl.Expr]:
+        """The values a version lets through, as text and as condition.
+
+        Args:
+            label: The version's label
+        """
+        limit = qm.entry_filters(set(), qm.SMA_THRESH)[self.name]
+        if label == baseline.LABEL:
+            return self.baseline_label or self.kept_label, baseline.OWN_FILTERS.get(self.name, limit)
+        return self.kept_label, limit
 
     def groups(self) -> list[tuple[str, pl.Expr]]:
         """Label and condition of each cohort; together they hold every value once."""
@@ -118,11 +131,10 @@ RULES = (
         title="12-Month Return",
         column="roc_252d",
         variable="roc_252d = close / close[-252] - 1, on the signal date",
-        edges=(-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6),
+        edges=(-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 2.0, 3.0),
         kept_label=f"<{qm.ROC_CAP:.0%}",
         edge_format=".0%",
-        note=f"{baseline.VERSION} itself has no limit on the 12-month return, so its `all rules` row equals `ALL`. "
-        "Only v2.0 has the limit.\n\n",
+        baseline_label=f"<{qm.BASELINE_ROC_CAP:.0%}",
     ),
     Rule(
         name="vol_surge",
@@ -189,13 +201,14 @@ def config(rule: Rule) -> str:
         "rsi": f"RSI<{qm.RSI_CAP:g}",
         "adr_min": f"ADR>={qm.ADR_MIN:.1%}",
         "adr_change": f"ADR_change<{qm.ADR_CHANGE_CAP:.0%}",
-        "roc": f"roc_12m<{qm.ROC_CAP:.0%} (v2.0 only)",
+        "roc": comparison.ROC_LIMIT,
         "vol_surge": f"vol_surge<{qm.VOL_SURGE_MAX}x",
     }
+    studied = f"{rule.baseline_label} ({baseline.VERSION}) or {rule.kept_label} (v2.0)" if rule.baseline_label else rule.kept_label
     rows: dict[str, str | None] = {
         "Cohorts": f"{baseline.LABEL}, {V2.label} ({qm.HOLD_CAL}d)",
         "Cohort variable": rule.variable,
-        "Filter under study": f"**{rule.kept_label} — removed; returns as the `{rule.kept_label} (kept)` row**",
+        "Filter under study": f"**{studied} — removed; returns as the `(kept)` row**",
         "Company checks": f"{baseline.VERSION} only: cash flow of 12 months > 0, shares up < 5% over a year, unknown fails",
         "Fixed filters": ", ".join(text for name, text in fixed.items() if name != rule.name) + " (no tight_range)",
         "Breakout": f"close above the highest close of {qm.BASELINE_BREAKOUT_DAYS} days ({baseline.VERSION}) or 50 days (v2.0)",
@@ -249,14 +262,14 @@ def tables(rule: Rule, label: str, trades: pl.DataFrame, all_rules: pl.DataFrame
         trades: Its trades without the rule, from `raise_trades`
         all_rules: Its trades with every rule
     """
-    kept = qm.entry_filters(set(), qm.SMA_THRESH)[rule.name]
+    kept_label, kept = rule.kept(label)
     lines: list[str] = []
     for period in tu.PERIODS:
         inside = trades.filter(pl.col("date").is_between(*period))
         groups = [(name, cohorts.returns(inside, condition)) for name, condition in rule.groups()]
         footer = [
             ("ALL", cohorts.returns(inside)),
-            (f"{rule.kept_label} (kept)", cohorts.returns(inside, kept)),
+            (f"{kept_label} (kept)", cohorts.returns(inside, kept)),
             ("all rules", cohorts.returns(all_rules, pl.col("date").is_between(*period))),
         ]
         lines += cohorts.render_table(f"{label}, {tu.period_label(period)}", groups, footer)

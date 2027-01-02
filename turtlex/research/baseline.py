@@ -1,9 +1,9 @@
-"""The signals of the baseline bk50d_s20_v3.4, for studies and reports; the rules are in docs/research/baseline-v3.md.
+"""The signals of the baseline bk50d_s20_v3.5, for studies and reports; the rules are in docs/research/baseline-v3.md.
 
 `turtlex.research.qullamaggie` keeps the entry filters of the v2.0 algorithms, which the studies with
-delisted stocks compare. This puts the changes of v3.0 to v3.4 on top of them: twice the traded value
-of `traded_universe` instead of a number of shares, both company checks, a 20-day instead of a 50-day high, and no limit
-on the price or the 12-month return.
+delisted stocks compare. This puts the changes of v3.0 to v3.5 on top of them: twice the traded value
+of `traded_universe` instead of a number of shares, both company checks, a 20-day instead of a 50-day high, a
+limit of 200% instead of 100% on the 12-month return, and no limit on the price.
 `tests/research/test_qullamaggie_parity.py` keeps it identical to `QullamaggieStrategy`.
 """
 
@@ -20,10 +20,11 @@ from turtlex.research import price_corrections as fixes
 from turtlex.research import qullamaggie as qm
 from turtlex.research import traded_universe as tu
 
-VERSION = "v3.4"  # also the end of the names of the studies' result documents
+VERSION = "v3.5"  # also the end of the names of the studies' result documents
 LABEL = f"bk50d_s20_{VERSION}"
 BREAKOUT = pl.col("adj_close") > pl.col("max_c_baseline")
-NOT_USED = frozenset({"avg_vol", "breakout", "price", "roc"})  # filters of v2.0; BREAKOUT replaces its 50-day high
+OWN_FILTERS = {"breakout": BREAKOUT, "roc": pl.col("roc_252d") < qm.BASELINE_ROC_CAP}  # replace v2.0's filters of the same name
+NOT_USED = frozenset({"avg_vol", "price"})  # filters of v2.0 without a replacement
 TRADED_VALUE_TIMES = 2  # the baseline's traded value limits, as a multiple of `tu.TRADED_VALUE_LIMITS`
 LIMITS_TEXT = tu.limits_text(TRADED_VALUE_TIMES)
 
@@ -57,14 +58,14 @@ def get_signals(
         company_checks: Returns the checks of a ticker as known on a date, None when unknown
         sma_thresh: Minimum fraction the adjusted close must sit above the 50-day SMA
         drop: Names from `qm.entry_filters` to leave out, for a study that measures one of them;
-            those of `NOT_USED` are always left out, and `BREAKOUT` always applies
+            leaves out the one of `OWN_FILTERS` too. Those of `NOT_USED` never apply
         size: The size filter, for a study that compares others; None for the baseline's, `traded_enough()`
 
     Returns:
         The signals sorted by (date, symbol), as from `qm.get_signals`.
     """
-    extra = [traded_enough() if size is None else size, BREAKOUT]
-    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop=NOT_USED.union(drop), extra=extra, cooldown=0)
+    extra = [traded_enough() if size is None else size, *(rule for name, rule in OWN_FILTERS.items() if name not in drop)]
+    breakouts = qm.get_signals(df, bull_dates, date.min, sma_thresh, drop=NOT_USED.union(OWN_FILTERS, drop), extra=extra, cooldown=0)
     checks = [company_checks(fixes.company_ticker(symbol), day) for symbol, day in breakouts.select("symbol", "date").iter_rows()]
     passed = pl.Series([c is not None and c.passed == 2 for c in checks], dtype=pl.Boolean)
     # The cooldown comes last: a breakout of a company that fails the checks is no signal, so it starts none
