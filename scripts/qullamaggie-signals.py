@@ -27,8 +27,8 @@ indicators run on adjusted prices, and so does the holdings'
 Day change %, so a split or dividend on the latest bar is not read as a move.
 
 Ranking is the 0-100 QullamaggieRanking score (turtlex/strategy/ranking/qullamaggie.py) on the
-entry date's indicators. Two cohort tables are reported: Change % by %abv SMA50 bucket and by
-Ranking bucket -- both mark-to-latest-price, not annualized (see cohort_stats()).
+entry date's indicators. Four cohort tables are reported: Change % by bucket of %abv SMA50, ADR%(20),
+ADR(10) / ADR(50) and Ranking -- all mark-to-latest-price, not annualized (see cohort_stats()).
 
 Current investments come from turtle.lightyear_transaction (real Buy/Sell executions imported
 by lightyear-import), netted per ticker and marked to the latest raw close. Their Signal date /
@@ -80,6 +80,24 @@ COHORTS = [
     (25.0, 30.0, "[25-30)"),
     (30.0, 40.0, "[30-40)"),
     (40.0, float("inf"), "[>=40)"),
+]
+
+ADR_COHORTS = [
+    (3.0, 4.0, "[3-4)"),
+    (4.0, 5.0, "[4-5)"),
+    (5.0, 6.0, "[5-6)"),
+    (6.0, 7.0, "[6-7)"),
+    (7.0, 8.0, "[7-8)"),
+    (8.0, 9.0, "[8-9)"),
+    (9.0, 10.0, "[9-10)"),
+    (10.0, float("inf"), "[>=10)"),
+]
+
+ADR_CHANGE_COHORTS = [
+    (0.0, 60.0, "[<60)"),
+    (60.0, 70.0, "[60-70)"),
+    (70.0, 80.0, "[70-80)"),
+    (80.0, 90.0, "[80-90)"),
 ]
 
 RANKING_COHORTS = [
@@ -436,9 +454,9 @@ def report_signals(
 
 
 def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
-    """Print the %abv SMA50 and Ranking cohort tables.
+    """Print the %abv SMA50, ADR%(20), ADR(10) / ADR(50) and Ranking cohort tables.
 
-    Both cover every non-suspicious signal.
+    All cover every non-suspicious signal.
 
     Args:
         kept: Every non-suspicious signal with its outcome
@@ -446,26 +464,25 @@ def report_cohorts(kept: list[tuple[dict, SignalOutcome]]) -> list[float]:
     Returns:
         list[float]: Mean Change % of each non-empty %abv SMA50 cohort
     """
-    cohort_returns: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
-    cohort_mdds: dict[str, list[float]] = {label: [] for _, _, label in COHORTS}
-    ranking_returns: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
-    ranking_mdds: dict[str, list[float]] = {label: [] for _, _, label in RANKING_COHORTS}
-    for row, outcome in kept:
-        sma_label = cohort_label(row["pct_vs_sma50"] * 100, COHORTS)
-        cohort_returns[sma_label].append(outcome.change_pct)
-        cohort_mdds[sma_label].append(outcome.mdd)
-        ranking_label = cohort_label(float(row["ranking"]), RANKING_COHORTS)
-        ranking_returns[ranking_label].append(outcome.change_pct)
-        ranking_mdds[ranking_label].append(outcome.mdd)
-
-    cohort_output, cohort_means = build_cohort_table(COHORTS, cohort_returns, cohort_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by %abv SMA50 cohort (mark-to-latest-price) ===")
-    print(cohort_output)
-
-    ranking_output, _ranking_means = build_cohort_table(RANKING_COHORTS, ranking_returns, ranking_mdds)
-    print(f"\n=== {BASE_LABEL} — Change % by Ranking cohort (mark-to-latest-price) ===")
-    print(ranking_output)
-    return cohort_means
+    tables = [
+        ("%abv SMA50", COHORTS, [row["pct_vs_sma50"] * 100 for row, _ in kept]),
+        ("ADR%(20)", ADR_COHORTS, [row["adr_pct"] * 100 for row, _ in kept]),
+        ("ADR(10) / ADR(50) in %", ADR_CHANGE_COHORTS, [row["adr_pct_change"] * 100 for row, _ in kept]),
+        ("Ranking", RANKING_COHORTS, [float(row["ranking"]) for row, _ in kept]),
+    ]
+    means: list[list[float]] = []
+    for name, cohorts, values in tables:
+        returns: dict[str, list[float]] = {label: [] for _, _, label in cohorts}
+        mdds: dict[str, list[float]] = {label: [] for _, _, label in cohorts}
+        for value, (_, outcome) in zip(values, kept, strict=True):
+            label = cohort_label(value, cohorts)
+            returns[label].append(outcome.change_pct)
+            mdds[label].append(outcome.mdd)
+        output, table_means = build_cohort_table(cohorts, returns, mdds)
+        means.append(table_means)
+        print(f"\n=== {BASE_LABEL} — Change % by {name} cohort (mark-to-latest-price) ===")
+        print(output)
+    return means[0]
 
 
 def report_holdings(

@@ -75,7 +75,7 @@ Prompts for the live scan and maintenance. Those behind the studies of the v2.0 
 - **Script:** `scripts/qullamaggie-signals.py`
 - **Output:** screen
 - **References:** `docs/research/baseline-v3.md`
-- **Note:** the script prints the full report — signal table, exclusions, both cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
+- **Note:** the script prints the full report — signal table, exclusions, the cohort tables, current investments and the benchmark comparison — to stdout. It used to also write `docs/research/result-qullamaggie-signals-v4.md`; that doc was deleted 2026-07-25 because the report is only meaningful for the day it is run.
 - **Note:** the ranking is shown but no longer limits the signals. The buckets below 20 stay empty: a signal at least 20% above its 50-day SMA scores at least 25, or 34 if it costs less than $250.
 
 ### Trades: s20 open-trade performance
