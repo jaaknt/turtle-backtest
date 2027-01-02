@@ -425,6 +425,8 @@ def report_signals(
     summary = f"{BASE_LABEL} signals: {len(rows)}"
     if excluded:
         summary += f"  |  Excluded as suspicious: {len(excluded)}"
+    if kept:
+        summary += f"  |  Average change: {np.mean([outcome.change_pct for _, outcome in kept]):+.1f}%"
 
     print(f"\n=== {BASE_LABEL} — Signal Report ===")
     print(f"Run date: {run_timestamp()}  |  Period: {DISPLAY_START} – {DISPLAY_END}")
